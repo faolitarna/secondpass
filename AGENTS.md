@@ -5,13 +5,16 @@ pass.
 
 ## Status
 
-The framing is settled. Research comes next. No code and no data yet. The MVP
-is defined after the research, in its own issue.
+The framing is settled. The dataset research is done: see
+`research/datasets.md`. The research on evaluation, stack and the primer comes
+next. No code yet. The MVP is defined after the research, in #5 (Define the
+MVP).
 
 ## Goal
 
-Learn how BM25 and rerankers work, and publish a write-up with measured results.
-Learning comes first. AI writes most of the code.
+Learn how BM25 and rerankers work by building a simple pipeline. It reranks
+BM25 results with 2 or 3 rerankers on one dataset and shows the measured
+results. Learning comes first. AI writes most of the code.
 
 ## Research question
 
@@ -22,19 +25,25 @@ Sub-question: can a general decision model replace a dedicated reranker?
 
 ## Settled decisions
 
+Add a line here only when the owner states the decision. Quote the owner's
+words, with the date.
+
 - The first stage is BM25.
-- The project compares three rerankers:
+- The candidate rerankers are:
   1. A local open cross-encoder.
   2. A dedicated reranker through the OpenRouter rerank endpoint.
   3. The OpenAI Decisions API, used as a relevance scorer.
+
+  The MVP picks 2 or 3 of them.
 - Each reranker reorders the top 100 candidates of the first stage.
 - The content comes from existing datasets with relevance labels.
 
 ## Open research items
 
-Each item is a GitHub issue. Do not pick an answer before the research is done.
+Each item is a GitHub issue. A research note lists facts and options. The owner
+chooses in #5 (Define the MVP).
 
-- Datasets: what exists, what is inside, and the license.
+- Datasets: done, see `research/datasets.md`.
 - Evaluation: how search quality is measured, and what each metric shows.
 - Stack: the tools for BM25, rerankers and evaluation.
 - Primer: how BM25 and cross-encoders work.
@@ -55,8 +64,9 @@ Each item is a GitHub issue. Do not pick an answer before the research is done.
 - At each milestone, write a short note on what was surprising.
 - The tool can run on any local content. Keep non-public content, its results
   and its indexes in `local/`. Git ignores this folder.
-- The published results use only datasets whose license allows publication.
-  Record each dataset, its source and its license.
+- Record each dataset, its source and its license.
+- Run Python only through uv. For a one-off script, use
+  `uv run --with <package>`.
 - Do not commit API keys.
 - Keep the project free of ties to any employer: no company or brand names.
 
