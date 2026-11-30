@@ -260,6 +260,23 @@ TVR has it (subtitles).
   as the document text. Its test labels are withheld; val_1 is usable
   (computed: 4,917 videos, 17,505 sentences).
 
+**Generated segment text.** Observations from discussion on 2026-11-30, not
+from a source.
+
+- Every dataset in this group except TVR needs generated text for each
+  segment. The generation step adds variables that are not the reranker:
+  - the caption method: the model and the prompt;
+  - the number of frames per segment;
+  - the segment length, which the retrieval framing sets (see
+    measuring-rerankers.md, QVHighlights).
+- Each variable changes the text that BM25 and the rerankers read. A reranker
+  comparison then holds only for the one generation setting used.
+  measuring-rerankers.md lists this as a pitfall.
+- Each variable is a research question of its own.
+- The API cost of generation is small: see #3 (Research: stack). The larger
+  costs are getting the videos, extracting frames, and building and checking
+  the generation step.
+
 **Examples.** The first usable record in each file.
 
 - TVR, query 90200, type "v" (describes only what is visible).
