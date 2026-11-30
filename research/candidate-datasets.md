@@ -33,8 +33,8 @@ reranker. How that maps to API calls and price depends on the API: see
 
 | Dataset | Type | Domain | Document text | Docs | Test queries | Relevant per query | Graded |
 |---|---|---|---|---|---|---|---|
-| TREC DL 2019 | text | web passages | passage | 8,841,823 | 43 | ~95 | yes, 0–3 |
-| TREC DL 2020 | text | web passages | passage | 8,841,823 | 54 | ~67 | yes, 0–3 |
+| TREC DL 2019 | text | web passages | passage | 8,841,823 | 43 | ~95 (~58 at grade 2+) | yes, 0–3 |
+| TREC DL 2020 | text | web passages | passage | 8,841,823 | 54 | ~67 (~31 at grade 2+) | yes, 0–3 |
 | SciFact | text | science claims | paper abstract | 5,183 | 300 | 1.1 | no |
 | NFCorpus | text | nutrition, medicine | article | 3,633 | 323 | 38.2 | yes, 2 levels |
 | FiQA-2018 | text | finance questions | forum answer | 57,638 | 648 | 2.6 | no |
@@ -59,6 +59,8 @@ How to read the table:
   For moment datasets it counts videos; the number of segments depends on
   the segment length.
 - Relevant per query counts every document with a label of 1 or higher.
+- TREC DL counts only grades 2 and 3 as relevant in its binary metrics. The
+  table gives that count in brackets. See `measuring-rerankers.md`.
 - For caption datasets, "test queries" is the number of clips. Each clip
   gives one query; any of its captions can play that role.
 - DiDeMo, QVHighlights and ActivityNet Captions fail criterion 1: their

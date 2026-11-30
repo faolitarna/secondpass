@@ -6,7 +6,8 @@ pass.
 ## Status
 
 The framing is settled. The dataset research is done: see
-`research/datasets.md`. The research on evaluation, stack and the primer comes
+`research/candidate-datasets.md`. The evaluation research is done: see
+`research/measuring-rerankers.md`. The research on stack and the primer comes
 next. No code yet. The MVP is defined after the research, in #5 (Define the
 MVP).
 
@@ -43,8 +44,8 @@ words, with the date.
 Each item is a GitHub issue. A research note lists facts and options. The owner
 chooses in #5 (Define the MVP).
 
-- Datasets: done, see `research/datasets.md`.
-- Evaluation: how search quality is measured, and what each metric shows.
+- Datasets: done, see `research/candidate-datasets.md`.
+- Evaluation: done, see `research/measuring-rerankers.md`.
 - Stack: the tools for BM25, rerankers and evaluation.
 - Primer: how BM25 and cross-encoders work.
 
