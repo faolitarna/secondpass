@@ -198,7 +198,7 @@ unit decides how the 100 pairs map to cost.
 | Search unit | One query with up to 100 documents is one search unit. A long document is split into chunks (see the first note below). | [16] |
 | Tokens (rerank API) | Query tokens × number of documents + the tokens of all documents | [17] |
 | Per search or per token, by model | The OpenRouter model page states the unit for each rerank model and provider | [18] |
-| Input tokens (decision API) | Billed on input tokens; output tokens are not billed. One request holds one shared input and 1 to 400 questions. | [19] |
+| Input tokens (decision endpoint) | Billed on input tokens; output tokens are not billed. One request holds one `state` and a map of questions. | [19] |
 | GPU or CPU time (local model) | One forward pass per pair, so 100 passes per query | inference |
 
 **Notes (inference).**
@@ -211,7 +211,7 @@ unit decides how the 100 pairs map to cost.
 - With token pricing, the query is counted once per document. A long query,
   such as an ArguAna argument of about 193 words (candidate-datasets.md), costs about
   100 times its length.
-- The decision API can carry 100 candidates as 100 questions in one request,
+- The decision endpoint can carry 100 candidates as 100 questions in one request,
   or as separate requests. The token count, and so the cost, differs between
   the two layouts.
 - The cost of one run is about (test queries × cost per query). candidate-datasets.md
@@ -583,8 +583,9 @@ much does that distort a comparison of rerankers?
 18. OpenRouter rerank model pages (per search, per token):
     https://openrouter.ai/cohere/rerank-v3.5,
     https://openrouter.ai/voyageai/rerank-2.5
-19. OpenAI Decisions API guide:
-    https://developers.openai.com/api/docs/guides/decisions
+19. OpenRouter decisions endpoint and its catalog:
+    https://openrouter.ai/docs/client-sdks/python/sdks/decisions/README.md,
+    https://openrouter.ai/api/v1/models?output_modalities=decisions
 20. Smucker, Allan and Carterette, A Comparison of Statistical Significance
     Tests for IR Evaluation (CIKM 2007):
     https://ciir-publications.cs.umass.edu/getpdf.php?id=744

@@ -3,14 +3,6 @@
 Experiments on rerankers: models that reorder the candidates of a first search
 pass.
 
-## Status
-
-The framing is settled. The dataset research is done: see
-`research/candidate-datasets.md`. The evaluation research is done: see
-`research/measuring-rerankers.md`. The research on stack and the primer comes
-next. No code yet. The MVP is defined after the research, in #5 (Define the
-MVP).
-
 ## Goal
 
 Learn how BM25 and rerankers work by building a simple pipeline. It reranks
@@ -41,15 +33,10 @@ words, with the date.
 - Each reranker reorders the top 100 candidates of the first stage.
 - The content comes from existing datasets with relevance labels.
 
-## Open research items
+## Research items
 
-Each item is a GitHub issue. A research note lists facts and options. The owner
-chooses in #5 (Define the MVP).
-
-- Datasets: done, see `research/candidate-datasets.md`.
-- Evaluation: done, see `research/measuring-rerankers.md`.
-- Stack: the tools for BM25, rerankers and evaluation.
-- Primer: how BM25 and cross-encoders work.
+Research items are GitHub issues. Each one ends in a note in `research/`. A
+note lists facts and options. The owner chooses in #5 (Define the MVP).
 
 ## Terms
 
