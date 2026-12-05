@@ -33,7 +33,9 @@ words, with the date.
 - The candidate rerankers are:
   1. A local open cross-encoder.
   2. A dedicated reranker through the OpenRouter rerank endpoint.
-  3. The OpenAI Decisions API, used as a relevance scorer.
+  3. A decision model through the OpenRouter decisions endpoint, used as a
+     relevance scorer. The owner: "I don't want openai api at all."
+     (2026-12-05)
 
   The MVP picks 2 or 3 of them.
 - Each reranker reorders the top 100 candidates of the first stage.
