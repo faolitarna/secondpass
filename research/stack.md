@@ -1,10 +1,10 @@
 # Stack
 
-Issue #3 (Research: stack). Status: draft, in review by the owner.
+Issue #3 (Research: stack). This note lists the options for each part of the
+pipeline. Each option has its current version, setup cost and license. No
+tool is chosen. #5 (Define the MVP) makes the choice.
 
-This note lists the options for each part of the pipeline. Each option has
-its current version, setup cost and license. No tool is chosen. #5 (Define
-the MVP) makes the choice.
+Status: reviewed.
 
 Numbers in brackets, such as [3], point to the Sources section. "Computed"
 marks a number that this research computed from sourced numbers. "Inference"
