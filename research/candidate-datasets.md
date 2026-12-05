@@ -4,6 +4,8 @@ Issue #1 (Research: datasets). This note lists candidate datasets and their
 facts. Each dataset type below is one option, with its trade-off first. The
 dataset is chosen in #5 (Define the MVP), based on this note.
 
+Status: reviewed.
+
 All candidates are in English.
 
 ## Criteria
