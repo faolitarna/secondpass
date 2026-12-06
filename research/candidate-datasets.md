@@ -369,7 +369,3 @@ Questions this note raised that it cannot answer.
 The Hugging Face copies `BeIR/<name>` all carry the tag `cc-by-sa-4.0`
 (checked). That tag is set on the copies and conflicts with several original
 licenses.
-
-## What surprised me
-
-_Left for the project owner to write._

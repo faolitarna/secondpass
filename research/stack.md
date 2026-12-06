@@ -41,19 +41,18 @@ stage, candidate set, qrels and run. This note adds:
 
 ## BM25
 
-| Tool | Version, date | Setup | Default k1 / b | Default tokenizer | License |
-|---|---|---|---|---|---|
-| Pyserini | 2.5.0, 2026-11-30 [1] | Needs Java 21. The README says it is built on Python 3.12 and newer versions "might work" [5]. The install also installs torch 2.9 or later, transformers 5.x and onnxruntime [1]. Not installed in the test run, because the laptop has no Java [15]. | k1=0.9, b=0.4 [3] | Porter stemming and the Lucene default English stopwords [4] | Apache-2.0 [2] |
-| bm25s | 0.3.17, 2026-11-27 [1] | `pip install bm25s`. It needs NumPy and SciPy. Stemming needs PyStemmer [8]. Installed and imported in the test run [15]. | k1=1.5, b=0.75, variant `lucene` [6] | Lowercase and English stopwords. No stemming unless a stemmer is passed [7]. | MIT [2] |
-| rank_bm25 | 0.2.2, 2022-02-16 [1] | `pip install rank_bm25`. It is pure Python. Installed and imported in the test run [15]. | k1=1.5, b=0.75 for `BM25Okapi` [9] | None. The caller passes words that are already split [9]. | Apache-2.0 [2] |
-| tantivy-py | 0.27.0, 2026-10-22 [1] | `pip install tantivy`. A wheel exists for macOS arm64 [1]. Installed and imported in the test run [15]. | K1=1.2, B=0.75, constants in the Rust source [10] | It splits, lowercases and removes words over 40 characters. It removes no stopwords and does not stem. The `en_stem` tokenizer adds English stemming [11]. | MIT [2] |
+| Tool | Version, date | Setup | License |
+|---|---|---|---|
+| Pyserini | 2.5.0, 2026-11-30 [1] | Needs Java 21. The README says it is built on Python 3.12 and newer versions "might work" [5]. The install also installs torch 2.9 or later, transformers 5.x and onnxruntime [1]. Not installed in the test run, because the laptop has no Java [15]. | Apache-2.0 [2] |
+| bm25s | 0.3.17, 2026-11-27 [1] | `pip install bm25s`. It needs NumPy and SciPy. Stemming needs PyStemmer [8]. Installed and imported in the test run [15]. | MIT [2] |
+| rank_bm25 | 0.2.2, 2022-02-16 [1] | `pip install rank_bm25`. It is pure Python. Installed and imported in the test run [15]. | Apache-2.0 [2] |
+| tantivy-py | 0.27.0, 2026-10-22 [1] | `pip install tantivy`. A wheel exists for macOS arm64 [1]. Installed and imported in the test run [15]. | MIT [2] |
 
 - Two more tools do not install on this laptop. retriv 0.2.3 (2023-08-24)
   failed to build on Python 3.13 in the test run [1][15]. pyterrier_pisa
   0.4.9 has wheels for Linux x86_64 only [1].
-- The tokenizer decides which words can match. So two tools with the same k1
-  and b can return a different top 100 (inference). A run record needs the
-  tokenizer settings next to k1 and b.
+- `research/bm25-scoring.md` gives the default k1, b and tokenizer of each
+  tool.
 
 ### MS MARCO on a laptop
 
@@ -558,15 +557,15 @@ TREC DL on a laptop, and how long does it take?
    note: version, upload date, Python requirement, license, wheels.
 2. `https://api.github.com/repos/<owner>/<repo>` for each project named in
    this note: license; and `.../releases` for trec_eval.
-3. https://raw.githubusercontent.com/castorini/pyserini/master/pyserini/search/lucene/_searcher.py : `set_bm25(k1=0.9, b=0.4)`.
-4. https://raw.githubusercontent.com/castorini/anserini/master/src/main/java/io/anserini/search/SimpleSearcher.java, `.../index/IndexCollection.java` and `.../analysis/DefaultEnglishAnalyzer.java` : default analyzer, "Porter stemming, Lucene's default stopwords".
+3. Moved to `research/bm25-scoring.md`.
+4. Moved to `research/bm25-scoring.md`.
 5. https://raw.githubusercontent.com/castorini/pyserini/master/README.md : Python 3.12, Java 21.
-6. https://raw.githubusercontent.com/xhluca/bm25s/main/bm25s/__init__.py : default k1, b and variant.
-7. https://raw.githubusercontent.com/xhluca/bm25s/main/bm25s/tokenization.py : `tokenize` defaults.
+6. Moved to `research/bm25-scoring.md`.
+7. Moved to `research/bm25-scoring.md`.
 8. https://raw.githubusercontent.com/xhluca/bm25s/main/README.md : install, PyStemmer.
-9. https://raw.githubusercontent.com/dorianbrown/rank_bm25/master/rank_bm25.py : defaults, tokenizer argument.
-10. https://raw.githubusercontent.com/quickwit-oss/tantivy/main/src/query/bm25.rs : K1 and B.
-11. https://raw.githubusercontent.com/quickwit-oss/tantivy/main/src/tokenizer/tokenizer_manager.rs : `default` and `en_stem` tokenizers.
+9. Moved to `research/bm25-scoring.md`.
+10. Moved to `research/bm25-scoring.md`.
+11. Moved to `research/bm25-scoring.md`.
 12. https://raw.githubusercontent.com/xhluca/bm25-benchmarks/main/README.md : hardware, indexing and query speed.
 13. https://raw.githubusercontent.com/castorini/pyserini/master/docs/experiments-msmarco-passage.md : RAM, disk, indexing time.
 14. https://raw.githubusercontent.com/castorini/prebuilt-indexes/main/lucene/msmarco-v1-passage-inverted.json : index size, document count.
@@ -627,7 +626,3 @@ TREC DL on a laptop, and how long does it take?
 69. Test run on 2026-12-05: `uv run --no-project --python 3.13 --with ir-measures` (ir_measures 0.4.3) on a 3-document example; provider order.
 70. `https://huggingface.co/api/datasets?search=<term>` for "qvhighlights", "QVHighlights" and "qvh", 2026-12-05 : dataset list.
 71. https://raw.githubusercontent.com/jayleicn/moment_detr/main/data/highlight_val_release.jsonl : val query and video counts.
-
-## What surprised me
-
-_Left for the project owner to write._

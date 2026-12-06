@@ -621,7 +621,3 @@ much does that distort a comparison of rerankers?
     https://github.com/jayleicn/moment_detr/blob/main/standalone_eval/utils.py
 34. GitHub API, commit history of `data/highlight_test_with_gt.jsonl`:
     https://api.github.com/repos/jayleicn/moment_detr/commits?path=data/highlight_test_with_gt.jsonl
-
-## What surprised me
-
-_Left for the project owner to write._
