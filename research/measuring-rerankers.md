@@ -5,7 +5,7 @@ measuring search quality, the ceiling of the first stage, latency, cost and
 significance, with QVHighlights in its own section. The metrics are chosen in
 #5 (Define the MVP).
 
-Status: draft.
+Status: reviewed.
 
 Numbers in brackets, such as [3], point to the Sources section. "Computed"
 marks a number that this research computed from the data files. "Inference"
