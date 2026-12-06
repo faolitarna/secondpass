@@ -51,7 +51,6 @@ note lists facts and options. The owner chooses in #5 (Define the MVP).
 
 - Write the hypothesis and the predicted numbers of an experiment before you
   run it.
-- At each milestone, write a short note on what was surprising.
 - The tool can run on any local content. Keep non-public content, its results
   and its indexes in `local/`. Git ignores this folder.
 - Record each dataset, its source and its license.
