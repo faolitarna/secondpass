@@ -54,6 +54,26 @@ words, with the date.
   chose by the text shape, short queries and short documents: "shape more
   important, domain can be mapped later". On TREC DL: "I'm fine with using
   it." On the years: "just combine everything". (2026-12-08)
+- The metrics (2026-12-08):
+  - Quality: nDCG@10, with the grade as the gain. The owner: "10 is fine
+    for now". Judged@10 is reported next to it; unlabelled passages count
+    as not relevant. The owner: "reviewing and labeling more may be follow
+    up task, not MVP".
+  - Ceiling of BM25: Recall@100 and the oracle nDCG@10. Each reranker also
+    gets the share of the headroom it closes: (reranker − BM25) /
+    (oracle − BM25).
+  - Significance: a paired t-test on the per-query nDCG@10 for each of the
+    six pairs of BM25 and the three rerankers, with the Holm correction,
+    and the count of queries each arm wins, ties and loses.
+  - Latency: the reranker call alone, per query on its 100 candidates, one
+    request per query for the API arms. The warm-up queries are excluded
+    and reported as the cold start. The report gives p50 and p95, with the
+    hardware and the time of day.
+  - Cost: the sum of `usage.cost` per run, and per 1,000 queries. The local
+    arm counts as $0, with its run time.
+  - Run-to-run noise: each API arm runs three times. The owner: "three it
+    is". Its nDCG@10 is the mean of the three runs. The report shows the
+    range of the run means and the mean per-query change between runs.
 
 ## Research items
 
