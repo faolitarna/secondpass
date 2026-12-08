@@ -74,6 +74,26 @@ words, with the date.
   - Run-to-run noise: each API arm runs three times. The owner: "three it
     is". Its nDCG@10 is the mean of the three runs. The report shows the
     range of the run means and the mean per-query change between runs.
+- The stack (2026-12-08):
+  - Data: `ir_datasets`.
+  - BM25: bm25s, with k1 = 0.9 and b = 0.4 (the Anserini values). The
+    official TREC DL candidates (`scoreddocs`) check the setup. The owner:
+    "yep, and we can change the parameters right?"
+  - Local reranker: sentence-transformers `CrossEncoder`.
+  - API rerankers: the official `openrouter` Python SDK, with a pinned
+    version.
+  - Evaluation: ir_measures for the metrics, scipy for the paired t-test,
+    statsmodels for the Holm correction.
+  - Orchestration: one Python CLI with Typer and Rich, with one command
+    per step: `retrieve`, `rerank`, `evaluate`, `report`. Steps pass run
+    files and skip work whose output exists. The owner: "python, with
+    typer, and nice terminal with colors, proper docu etc., progress bars
+    etc."
+  - Report: HTML from a Jinja2 template, with Altair charts. A local
+    interactive file with Vega embedded is gitignored; an exported file
+    with SVG charts via vl-convert is committed. Run files are committed;
+    passage text never is. The owner: "html file as output … good
+    practices for data visualisation"; on Altair: "let's us altair, nice".
 
 ## Research items
 
