@@ -116,12 +116,7 @@ note lists facts and options. The owner chooses in #5 (Define the MVP).
 
 ## Terms
 
-- **Query**: a text search request.
-- **Document**: one item that the search can return.
-- **First stage**: the search that selects the candidates. Here it is BM25.
-- **Candidate**: a document that the first stage returns for a query.
-- **Reranker**: a model that gives each candidate a new score for the query.
-- **Arm**: one reranker setting that an experiment compares.
+The project terms are in `GLOSSARY.md`.
 
 ## Rules
 

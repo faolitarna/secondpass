@@ -16,11 +16,9 @@ marks a number from a script that this research ran on SciFact on
 ## Terms
 
 `research/bm25-scoring.md` explains BM25. `research/measuring-rerankers.md`
-defines Recall@k, nDCG@10 and MRR@10. The AGENTS.md of this repo defines
-query, document, candidate, first stage, reranker and arm. This note adds:
+defines Recall@k, nDCG@10 and MRR@10. `GLOSSARY.md` defines query,
+document, candidate, first stage, second stage, reranker and arm. This note adds:
 
-- **Second stage**: the step where a reranker reorders the candidates of the
-  first stage. The issue of this note calls it the second pass.
 - **Token**: one piece of text that a neural model reads. The cross-encoder
   cuts text with WordPiece, the tokenizer of BERT (see "Transformer"), which
   has "a 30,000 token vocabulary" [1]. WordPiece cuts a rare

@@ -25,11 +25,10 @@ reranker. How that maps to API calls and price depends on the API: see
 
 ## Terms
 
-- **Label**: a judgment that a document is relevant to a query.
-- **Relevant per query**: how many documents have a positive label for one
+- **Relevant per query**: how many documents have a positive grade for one
   query, on average.
-- **Graded label**: a label with levels, for example 0 = not relevant,
-  1 = partly relevant, 2 = fully relevant. A binary label has only yes or no.
+- **Graded**: a **Grade** with levels, for example 0 = not relevant,
+  1 = partly relevant, 2 = fully relevant. A binary grade has only yes or no.
 
 ## All candidates
 

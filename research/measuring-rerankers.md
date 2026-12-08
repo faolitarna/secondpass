@@ -13,22 +13,14 @@ marks a conclusion that no source states.
 
 ## Terms
 
+`GLOSSARY.md` defines first stage, reranker, grade, pool, hole, run and qrels.
+
 - **BM25**: a ranking function that scores a document by the query words it
   contains. Rare words and repeated matches score higher.
-- **First stage**: the search that selects the candidates. Here it is BM25.
-- **Reranker**: a model that gives each candidate a new score for the query.
-- **Grade**: the integer label of a query–document pair, for example 0–3.
 - **Saliency grade**: in QVHighlights, an annotator's 0–4 rating of how
   well one relevant 2-s clip matches the query.
 - **Gain**: the value that a graded metric gives to one document. Most tools
   use the grade as the gain.
-- **Pool**: the documents that annotators judged for one query. A pool is
-  usually the union of the top results of many systems.
-- **Hole**: an unjudged document in the top k of a run.
-- **Run**: the ranked list of documents that one system returns for each
-  query.
-- **Qrels**: the file of labels. It holds one line per judged query–document
-  pair, with an integer grade.
 - **Cutoff (@k)**: the metric looks only at the top k documents of the run.
 - **Relevance threshold**: the lowest grade that a binary metric counts as
   relevant.
