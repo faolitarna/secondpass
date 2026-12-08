@@ -29,7 +29,21 @@ words, with the date.
      relevance scorer. The owner: "I don't want openai api at all."
      (2026-12-05)
 
-  The MVP picks 2 or 3 of them.
+  The MVP uses all three. The owner: "i'd like 3, makes sense to learn
+  all". The models (2026-12-08):
+
+  1. Local: `BAAI/bge-reranker-v2-m3`, a classic encoder cross-encoder.
+     The owner: "let's try the bge reranker then".
+  2. Rerank endpoint: `cohere/rerank-5-pro`. The owner: "let's take
+     rerank-5-pro".
+  3. Decisions endpoint: `typesafe/jev-1.14`. One request per query: the
+     query is the `state`, with one `noul` (yes/no) question per candidate.
+     The candidates are sorted by the probability of yes. The owner: "let's
+     start with jev".
+
+  Known bias: the dedicated rerankers were trained on MS MARCO, so TREC DL
+  favors them. The owner accepts it: "in the future run it on video
+  descriptions, then it will be fair".
 - Each reranker reorders the top 100 candidates of the first stage.
 - The content comes from existing datasets with relevance labels.
 - The dataset is TREC DL 2019 and 2020 together: 97 judged queries
