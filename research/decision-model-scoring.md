@@ -305,6 +305,24 @@ Rank1 reports SciFact in another setup. Its first stage is BM25S, another
 BM25 implementation. There, Rank1-7B scores 0.772 nDCG@10 and monoT5-3B 0.761
 [20]. These numbers are not comparable with the table.
 
+**Results on TREC DL.** Gruber 2026 reranks the BM25 top 100 (Pyserini,
+k1 = 0.9, b = 0.4) with passages cut to 512 tokens [29]. The table gives
+nDCG@10 from its Table 14. The pooled column weights the two years by their
+query counts, 43 and 54 (computed).
+
+| System | DL 2019 | DL 2020 | Pooled |
+|---|---|---|---|
+| BM25 alone | 0.506 | 0.480 | 0.492 |
+| bge-reranker-v2-m3 | 0.724 | 0.681 | 0.700 |
+| Jev 1.14, one yes/no question per passage | 0.728 | 0.691 | 0.707 |
+| Cohere Rerank 4 Pro | 0.749 | 0.709 | 0.727 |
+
+- Jev 1.14 costs $1.67 per 1,000 queries at list price (Table 2 of [29]).
+- Cohere Rerank 5 was listed on OpenRouter, "but they were not tested"
+  [29].
+- In the same paper, the decision model Microsoft Decision 1 scores 0.771
+  and 0.761 [29].
+
 **Calibration.** Jev's vendor promises calibrated probabilities [4]. Zhuang
 et al. 2026 found them overconfident: "of the DL21 pairs it scores above 0.9,
 only 66% are relevant" [4]. A fit with two parameters on DL19 "removes much of
@@ -427,3 +445,4 @@ this note shows what the full text adds for a decision model on SciFact.
 26. https://arxiv.org/abs/2505.15561: F. Cuconasu et al., "Do RAG Systems Really Suffer From Positional Bias?", 2025. Abstract.
 27. https://arxiv.org/abs/2508.16757: A. Abdallah et al., "How Good are LLM-based Rerankers? An Empirical Analysis of State-of-the-Art Reranking Models", 2025. Abstract.
 28. https://arxiv.org/abs/2606.01782: H. Li, C. Yu, B. Koopman, G. Zuccon, "More Efficient LLM Reranking with Whole-Pool, Setwise, Long-Context Language Models", 2026. Abstract.
+29. https://arxiv.org/abs/2611.35121: J. Gruber, "Decision Models as Rerankers: Matching Commercial Rerank APIs at a Fraction of the Cost", 2026. Table 2 (systems, cost), Table 14 (nDCG@10 per set), Section 8.

@@ -94,6 +94,20 @@ words, with the date.
     with SVG charts via vl-convert is committed. Run files are committed;
     passage text never is. The owner: "html file as output … good
     practices for data visualisation"; on Altair: "let's us altair, nice".
+- The hypothesis and the predictions (2026-12-08), for the pooled 97
+  queries. They come from Gruber 2026, Table 14
+  (`research/decision-model-scoring.md`). The owner: "I have no
+  intuition".
+  - H1, reranking pays off: each reranker beats BM25 (about 0.49)
+    significantly after the Holm correction, and closes at least 20% of
+    the headroom between BM25 and the oracle. The owner: "20% more is
+    good".
+  - H2, quality: rerank-5-pro about 0.73 or higher, then Jev about 0.71,
+    then bge-reranker-v2-m3 about 0.70. Cost per 1,000 queries: bge $0,
+    rerank-5-pro about $0.40, Jev about $1.70. Latency: not predicted; no
+    source measures bge on a Mac.
+  - H3, decision model against dedicated reranker: Jev is about 0.02 below
+    rerank-5-pro, not significant after the Holm correction.
 
 ## Research items
 
