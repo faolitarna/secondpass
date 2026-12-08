@@ -41,8 +41,8 @@ words, with the date.
      The candidates are sorted by the probability of yes. The owner: "let's
      start with jev".
 
-  Known bias: the dedicated rerankers were trained on MS MARCO, so TREC DL
-  favors them. The owner accepts it: "in the future run it on video
+  Known bias: the dedicated rerankers were likely trained on MS MARCO (not
+  checked), so TREC DL likely favors them. The owner accepts it: "in the future run it on video
   descriptions, then it will be fair".
 - Each reranker reorders the top 100 candidates of the first stage.
 - The content comes from existing datasets with relevance labels.
