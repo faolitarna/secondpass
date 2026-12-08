@@ -32,6 +32,14 @@ words, with the date.
   The MVP picks 2 or 3 of them.
 - Each reranker reorders the top 100 candidates of the first stage.
 - The content comes from existing datasets with relevance labels.
+- The dataset is TREC DL 2019 and 2020 together: 97 judged queries
+  (`msmarco-passage/trec-dl-2019/judged` and
+  `msmarco-passage/trec-dl-2020/judged`) over the 8.8M MS MARCO passages.
+  The results are pooled over all 97 queries. Grades 2 and 3 count as
+  relevant in binary measures; nDCG@10 uses the grades 0 to 3. The owner
+  chose by the text shape, short queries and short documents: "shape more
+  important, domain can be mapped later". On TREC DL: "I'm fine with using
+  it." On the years: "just combine everything". (2026-12-08)
 
 ## Research items
 
