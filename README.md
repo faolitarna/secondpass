@@ -19,9 +19,10 @@ You need uv. Then run these commands once in the repo folder:
     uv run prek install
 
 The first command installs Python 3.13 and the dependencies. The second
-turns on the git hook, which runs `./run-code-checks` before each commit.
-Git does not turn on hooks from a cloned repo by itself, so each clone
-needs this step once.
+turns on the git hooks. Before each commit, prek runs `./run-code-checks` and
+a check for private keys. Before each push, it runs `uv audit`. Git does not
+turn on hooks from a cloned repo by itself, so each clone needs this step
+once.
 
 The API rerankers need an OpenRouter API key. Copy `.env.template` to `.env`
 and add the key. Git ignores `.env`. The other commands do not need the key.
@@ -42,5 +43,3 @@ shows its options.
 
 - The commands exist, but they do nothing yet. Each one stops with an error
   that names the issue that builds it.
-- The checks run `uv audit`, which needs network access, so the hook refuses a
-  commit when the computer is offline.

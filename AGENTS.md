@@ -105,9 +105,12 @@ words, with the date.
     it.
   - Saved API responses: pytest-recording, with the `authorization` header
     filtered out of the cassettes. The owner: "Yes, pytest-recording".
-  - Git hooks: prek, as a dev dependency. `.pre-commit-config.yaml` has one
-    local hook that runs `./run-code-checks`. From
-    `research/prek-git-hooks.md`. The owner: "I approve using prek".
+  - Git hooks: prek, as a dev dependency. `.pre-commit-config.yaml` comes
+    from the home coding kit. Before each commit, it runs the prek check for
+    private keys and `./run-code-checks`. Before each push, it runs
+    `uv audit`. From `research/prek-git-hooks.md`. The owner: "I approve
+    using prek". On the kit: "bring secondpass up to speed with this
+    patterns" (2026-12-09).
 - The hypothesis and the predictions (2026-12-08), for the pooled 97
   queries. They come from Gruber 2026, Table 14
   (`research/decision-model-scoring.md`). The owner: "I have no

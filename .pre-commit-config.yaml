@@ -1,6 +1,12 @@
-# prek runs this before each commit. One local hook calls run-code-checks,
-# which stays the one place that lists the checks.
+# prek runs these hooks. Before each commit: the check for private keys and
+# run-code-checks, which stays the one place that lists the code checks.
+# Before each push: uv audit, because it needs network access.
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
 repos:
+  - repo: builtin
+    hooks:
+      - id: detect-private-key
   - repo: local
     hooks:
       - id: code-checks
@@ -9,3 +15,11 @@ repos:
         entry: ./run-code-checks
         pass_filenames: false
         always_run: true
+      - id: audit
+        name: dependency audit
+        language: system
+        # uv audit is a preview feature in uv 0.13.
+        entry: uv audit --preview-features audit-command
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

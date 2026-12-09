@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Runs every code check of a Python repo. The prek git hook calls it, so git
-# refuses a commit while a check fails. It runs all checks before it exits, so
-# an agent sees every failure in one pass.
+# Runs the code checks of a Python repo. The prek pre-commit hook calls it, so
+# git refuses a commit while a check fails. It runs all checks before it
+# exits, so an agent sees every failure in one pass. uv audit runs in a
+# separate prek hook before each push, because it needs network access.
 set -u
 cd "$(git rev-parse --show-toplevel)"
 
@@ -13,12 +14,17 @@ run() {
   "$@" || failed="$failed $name"
 }
 
+# pytest exits with 5 when it finds no tests, as in a new repo.
+tests() {
+  uv run pytest -q
+  local code=$?
+  [ "$code" -eq 0 ] || [ "$code" -eq 5 ]
+}
+
 run format uv run ruff format --check .
 run lint uv run ruff check .
 run types uv run ty check
-run tests uv run pytest -q
-# uv audit is a preview feature in uv 0.13. It needs network access.
-run audit uv audit --preview-features audit-command
+run tests tests
 
 if [ -n "$failed" ]; then
   echo "Failed checks:$failed"
