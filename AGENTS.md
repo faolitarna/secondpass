@@ -105,6 +105,9 @@ words, with the date.
     it.
   - Saved API responses: pytest-recording, with the `authorization` header
     filtered out of the cassettes. The owner: "Yes, pytest-recording".
+  - Git hooks: prek, as a dev dependency. `.pre-commit-config.yaml` has one
+    local hook that runs `./run-code-checks`. From
+    `research/prek-git-hooks.md`. The owner: "I approve using prek".
 - The hypothesis and the predictions (2026-12-08), for the pooled 97
   queries. They come from Gruber 2026, Table 14
   (`research/decision-model-scoring.md`). The owner: "I have no
