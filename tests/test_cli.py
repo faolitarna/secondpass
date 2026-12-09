@@ -6,18 +6,21 @@ from secondpass.cli import app
 runner = CliRunner()
 
 
-def test_help_lists_each_step_with_its_help_text() -> None:
+@pytest.mark.parametrize(
+    ("command", "help_text"),
+    [
+        ("retrieve", "Run the first stage"),
+        ("rerank", "Reorder the candidates"),
+        ("evaluate", "Score each run"),
+        ("report", "Write the HTML report"),
+    ],
+)
+def test_help_lists_each_step_with_its_help_text(command: str, help_text: str) -> None:
     result = runner.invoke(app, ["--help"])
 
     assert result.exit_code == 0
-    assert "retrieve" in result.output
-    assert "Run the first stage" in result.output
-    assert "rerank" in result.output
-    assert "Reorder the candidates" in result.output
-    assert "evaluate" in result.output
-    assert "Score each run" in result.output
-    assert "report" in result.output
-    assert "Write the HTML report" in result.output
+    assert command in result.output
+    assert help_text in result.output
 
 
 @pytest.mark.parametrize("command", ["retrieve", "rerank", "evaluate", "report"])

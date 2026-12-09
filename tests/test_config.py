@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from secondpass.config import MissingApiKeyError, Settings, require_api_key
@@ -35,3 +37,17 @@ def test_set_api_key_is_returned_but_never_shown(
     assert require_api_key(settings) == "sk-test-value"
     assert "sk-test-value" not in str(settings)
     assert "sk-test-value" not in repr(settings)
+
+
+def test_empty_api_key_in_env_file_counts_as_missing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # A copy of .env.template with no value filled in.
+    env_file = tmp_path / ".env"
+    env_file.write_text("OPENROUTER_API_KEY=\n")
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+
+    settings = Settings(_env_file=env_file)
+
+    with pytest.raises(MissingApiKeyError):
+        require_api_key(settings)
