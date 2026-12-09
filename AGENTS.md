@@ -54,6 +54,10 @@ words, with the date.
   chose by the text shape, short queries and short documents: "shape more
   important, domain can be mapped later". On TREC DL: "I'm fine with using
   it." On the years: "just combine everything". (2026-12-08)
+- The development subset (2026-12-09): 10 of the 97 judged queries, 5 from
+  2019 and 5 from 2020, drawn at random with a fixed seed. The query IDs are
+  committed. The subset stays in the full evaluation, because nothing is
+  tuned on it. The owner chose it in the grilling of #9.
 - The metrics (2026-12-08):
   - Quality: nDCG@10, with the grade as the gain. The owner: "10 is fine
     for now". Judged@10 is reported next to it; unlabelled passages count
@@ -139,8 +143,9 @@ The project terms are in `GLOSSARY.md`.
 
 - Write the hypothesis and the predicted numbers of an experiment before you
   run it.
-- The tool can run on any local content. Keep non-public content, its results
-  and its indexes in `local/`. Git ignores this folder.
+- The tool can run on any local content. Keep all data in `local/`:
+  downloaded datasets, non-public content, and the results and indexes built
+  from non-public content. Git ignores this folder.
 - Record each dataset, its source and its license.
 - Run Python only through uv. For a one-off script, use
   `uv run --with <package>`.

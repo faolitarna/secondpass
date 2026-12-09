@@ -51,3 +51,13 @@ _Avoid_: unjudged document
 **Run**:
 The ranked list of **Documents** that the **First stage** or an **Arm**
 returns for each **Query**.
+
+**Published run**:
+The **Run** of a BM25 **First stage** that the TREC DL organizers published
+for their **Queries**.
+_Avoid_: official run, scoreddocs, top1000, baseline
+
+**Development subset**:
+A small fixed set of **Queries** for building and checking the pipeline
+quickly. It stays in the full evaluation.
+_Avoid_: dev set, sample
