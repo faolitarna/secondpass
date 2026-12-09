@@ -1,0 +1,11 @@
+# prek runs this before each commit. One local hook calls run-code-checks,
+# which stays the one place that lists the checks.
+repos:
+  - repo: local
+    hooks:
+      - id: code-checks
+        name: code checks
+        language: system
+        entry: ./run-code-checks
+        pass_filenames: false
+        always_run: true
