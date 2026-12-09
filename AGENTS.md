@@ -94,6 +94,17 @@ words, with the date.
     with SVG charts via vl-convert is committed. Run files are committed;
     passage text never is. The owner: "html file as output … good
     practices for data visualisation"; on Altair: "let's us altair, nice".
+- The Python setup (2026-12-09), from `research/python-practices.md`:
+  - Layout: the uv default, with the package in `src/secondpass/`.
+  - Python 3.13.
+  - One main dependency list, with torch and sentence-transformers in it.
+    Heavy libraries are imported inside the function that uses them, so
+    that `--help` stays fast.
+  - Config: pydantic-settings, which reads the `.env` file through
+    `env_file`. The API key is optional at start; the API commands check
+    it.
+  - Saved API responses: pytest-recording, with the `authorization` header
+    filtered out of the cassettes. The owner: "Yes, pytest-recording".
 - The hypothesis and the predictions (2026-12-08), for the pooled 97
   queries. They come from Gruber 2026, Table 14
   (`research/decision-model-scoring.md`). The owner: "I have no
