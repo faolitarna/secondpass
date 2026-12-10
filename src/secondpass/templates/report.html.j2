@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>secondpass: {{ subset }} subset</title>
+</head>
+<body>
+<h1>secondpass: {{ subset }} subset</h1>
+<p>{{ measure }} over {{ query_count }} queries.</p>
+<table>
+<thead><tr><th>Run</th><th>{{ measure }}</th></tr></thead>
+<tbody>
+{% for name, score in scores.items() %}
+<tr><td>{{ name }}</td><td>{{ "%.3f" | format(score) }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</body>
+</html>
