@@ -353,6 +353,7 @@ Questions this note raised that it cannot answer.
 | TREC-COVID | per-paper licenses (CORD-19) | https://github.com/allenai/cord19 |
 | ArguAna | CC BY 4.0, stated only by the BEIR paper | https://arxiv.org/abs/2104.08663 |
 | Touché-2020 v2 | corpus CC BY 4.0 (checked); labels not stated | https://zenodo.org/records/3734893 |
+| castorini BM25 runs for TREC DL (`rank_llm_data`) | none stated (checked: no card, no license tag, no license file); the passages are MS MARCO | https://huggingface.co/datasets/castorini/rank_llm_data |
 | VATEX | CC BY 4.0 (checked) | https://eric-xw.github.io/vatex-website/download.html |
 | MSR-VTT | none found | — |
 | MSVD | none stated | https://www.cs.utexas.edu/~ml/clamp/videoDescription/ |

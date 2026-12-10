@@ -53,8 +53,8 @@ The ranked list of **Documents** that the **First stage** or an **Arm**
 returns for each **Query**.
 
 **Published run**:
-The **Run** of a BM25 **First stage** that the TREC DL organizers published
-for their **Queries**.
+A ranked **Run** of a BM25 **First stage** that another group published for
+the same **Queries**. It checks our own **First stage**.
 _Avoid_: official run, scoreddocs, top1000, baseline
 
 **Development subset**:

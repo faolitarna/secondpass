@@ -81,8 +81,12 @@ words, with the date.
 - The stack (2026-12-08):
   - Data: `ir_datasets`.
   - BM25: bm25s, with k1 = 0.9 and b = 0.4 (the Anserini values). The
-    official TREC DL candidates (`scoreddocs`) check the setup. The owner:
-    "yep, and we can change the parameters right?"
+    owner: "yep, and we can change the parameters right?" The Published run
+    checks the setup: castorini's BM25 top 100 for TREC DL, from the Hugging
+    Face dataset `castorini/rank_llm_data`. Its nDCG@10 (0.5058 for 2019,
+    0.4796 for 2020) matches Anserini with these parameters. The official
+    TREC DL candidates have no scores or ranks, so they cannot check a
+    ranking. The owner: "Yes, use them" (2026-12-10).
   - Local reranker: sentence-transformers `CrossEncoder`.
   - API rerankers: the official `openrouter` Python SDK, with a pinned
     version.

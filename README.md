@@ -39,7 +39,19 @@ There is one command for each step of the pipeline:
 `uv run secondpass --help` lists the commands, and `--help` after a command
 shows its options.
 
+Each command takes `--subset dev` (the default: the 10 queries of
+`subsets/dev.txt`) or `--subset all` (the 97 judged queries).
+
+The results go to `results/<subset>/`: the run files, `scores.json` and
+`report.html`. Git ignores `results/dev/`.
+
+The first `retrieve` downloads MS MARCO (about 1 GB, 3.8 GB unpacked) and the
+Published run into `local/`. The first `rerank` downloads bge-reranker-v2-m3
+(about 2 GB) into the Hugging Face cache.
+
 ## Known limits
 
-- The commands exist, but they do nothing yet. Each one stops with an error
-  that names the issue that builds it.
+- The first stage reads the Published run. Our own BM25 comes with #10.
+- `rerank` has one Arm, bge-reranker-v2-m3.
+- `evaluate` gives only nDCG@10. The other metrics come with #11.
+- The report is one table without charts. The charts come with #16.
