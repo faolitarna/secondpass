@@ -7,7 +7,7 @@ import os
 from collections.abc import Callable, Iterator
 from typing import Any
 
-from secondpass.paths import IR_DATASETS_HOME
+from secondpass import paths
 
 # The ir_datasets IDs of the judged queries of each year (AGENTS.md, dataset).
 DATASETS = {
@@ -20,8 +20,8 @@ COLLECTION_SIZE = 8_841_823
 
 
 def _load(dataset_id: str) -> Any:  # noqa: ANN401 - ir_datasets has no types
-    # ir_datasets reads its home folder when it is imported.
-    os.environ["IR_DATASETS_HOME"] = str(IR_DATASETS_HOME)
+    # ir_datasets reads its home folder when it is first imported.
+    os.environ["IR_DATASETS_HOME"] = str(paths.ir_datasets_home())
     import ir_datasets
 
     return ir_datasets.load(dataset_id)

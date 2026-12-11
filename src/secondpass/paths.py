@@ -2,15 +2,27 @@
 
 Data goes in `local/`, which git ignores. Results go in `results/<subset>/`;
 git ignores `results/dev/`.
+
+Each path is a function that reads `LOCAL_DIR`, `SUBSETS_DIR` or `RESULTS_DIR`
+when it is called. A test can then redirect every path by patching those three.
 """
 
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LOCAL_DIR = REPO_ROOT / "local"
-IR_DATASETS_HOME = LOCAL_DIR / "ir_datasets"
 SUBSETS_DIR = REPO_ROOT / "subsets"
 RESULTS_DIR = REPO_ROOT / "results"
+
+
+def ir_datasets_home() -> Path:
+    """The folder where ir_datasets keeps TREC DL and the MS MARCO passages."""
+    return LOCAL_DIR / "ir_datasets"
+
+
+def published_run_dir() -> Path:
+    """The folder of the downloaded Published run files."""
+    return LOCAL_DIR / "published_run"
 
 
 def subset_file(subset: str) -> Path:

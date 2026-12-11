@@ -29,16 +29,8 @@ def test_help_lists_each_step_with_its_help_text(command: str, help_text: str) -
     assert help_text in result.output
 
 
-@pytest.fixture
-def results_in(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Send every output of the commands to `tmp_path`."""
-    monkeypatch.setattr(paths, "RESULTS_DIR", tmp_path / "results")
-    monkeypatch.setattr(paths, "LOCAL_DIR", tmp_path / "local")
-    return tmp_path
-
-
 def test_retrieve_keeps_an_existing_run_and_builds_only_the_missing_passages(
-    results_in: Path, monkeypatch: pytest.MonkeyPatch
+    data_in: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     run_path = paths.run_file("dev", "bm25-published")
     write_run(run_path, {"q1": [ScoredCandidate("d1", 2.0)]}, tag="bm25-published")
@@ -63,7 +55,7 @@ def test_retrieve_keeps_an_existing_run_and_builds_only_the_missing_passages(
 
 
 def test_retrieve_stops_with_a_message_when_the_published_run_is_malformed(
-    results_in: Path, monkeypatch: pytest.MonkeyPatch
+    data_in: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def malformed() -> Iterator[tuple[str, str, float]]:
         raise published_run.PublishedRunError("run.jsonl:3: 'candidates'")

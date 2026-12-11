@@ -12,7 +12,7 @@ import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
 
-from secondpass.paths import LOCAL_DIR
+from secondpass import paths
 
 # https://huggingface.co/datasets/castorini/rank_llm_data, pinned to one commit.
 REVISION = "39db0a25a552dd2a12012df22029686bf7fdc050"
@@ -29,7 +29,6 @@ FILES = {
         "ab556a0cf16f868759c77db68eed99da42345e3298fd423850b8c6e0f518e0ed"
     ),
 }
-FOLDER = LOCAL_DIR / "published_run"
 TIMEOUT_SECONDS = 120
 
 
@@ -42,10 +41,11 @@ def _sha256(path: Path) -> str:
 
 
 def _download(name: str, sha256: str) -> Path:
-    path = FOLDER / name
+    folder = paths.published_run_dir()
+    path = folder / name
     if path.exists() and _sha256(path) == sha256:
         return path
-    FOLDER.mkdir(parents=True, exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
     with urllib.request.urlopen(f"{BASE_URL}/{name}", timeout=TIMEOUT_SECONDS) as r:  # noqa: S310 - fixed https URL
         path.write_bytes(r.read())
     if _sha256(path) != sha256:
