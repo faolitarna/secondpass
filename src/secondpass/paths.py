@@ -13,9 +13,19 @@ SUBSETS_DIR = REPO_ROOT / "subsets"
 RESULTS_DIR = REPO_ROOT / "results"
 
 
+def subset_file(subset: str) -> Path:
+    """The committed query IDs of one subset."""
+    return SUBSETS_DIR / f"{subset}.txt"
+
+
 def runs_dir(subset: str) -> Path:
     """The run files of one subset."""
     return RESULTS_DIR / subset / "runs"
+
+
+def run_file(subset: str, name: str) -> Path:
+    """The run file of one Run of one subset, such as `bm25-published` or `bge`."""
+    return runs_dir(subset) / f"{name}.run"
 
 
 def scores_file(subset: str) -> Path:

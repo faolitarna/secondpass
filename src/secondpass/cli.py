@@ -3,7 +3,7 @@
 import json
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, NoReturn
 
 import typer
 from rich.console import Console
@@ -11,7 +11,8 @@ from rich.progress import Progress
 from rich.table import Table
 
 from secondpass import paths
-from secondpass.runs import read_run, top_candidates, write_run
+from secondpass.passages import read_passages, write_passages
+from secondpass.runs import Run, read_run, top_candidates, write_run
 from secondpass.subset import read_subset
 
 app = typer.Typer(
@@ -44,24 +45,40 @@ SubsetOption = Annotated[Subset, typer.Option(help=SUBSET_HELP)]
 ArmOption = Annotated[Arm, typer.Option(help="The Reranker to run.")]
 
 
-def _stop(message: str) -> None:
+def _stop(message: str) -> NoReturn:
     errors.print(f"[red]{message}[/red]")
     raise typer.Exit(code=1)
 
 
 def _query_ids(subset: Subset) -> list[str]:
     if subset is Subset.dev:
-        return read_subset(paths.SUBSETS_DIR / "dev.txt")
+        return read_subset(paths.subset_file(subset))
     from secondpass import trec_dl
 
     return [q for ids in trec_dl.judged_query_ids_by_year().values() for q in ids]
 
 
-def _exists(path: Path) -> bool:
+def _skip_existing(path: Path) -> bool:
+    """Print a skip message and return True if the output at `path` exists."""
     if path.exists():
         console.print(f"[yellow]Skipped: {path} exists. Delete it to redo.[/yellow]")
         return True
     return False
+
+
+def _first_stage_run(subset: Subset) -> Run:
+    """Select the top Candidates of each Query from the Published run."""
+    from secondpass import published_run
+
+    query_ids = _query_ids(subset)
+    try:
+        run = top_candidates(published_run.scored_docs(), query_ids, CANDIDATE_COUNT)
+    except published_run.PublishedRunError as err:
+        _stop(str(err))
+    missing = sorted(set(query_ids) - run.keys())
+    if missing:
+        _stop(f"The Published run has no Candidates for {missing}.")
+    return run
 
 
 @app.command()
@@ -73,30 +90,28 @@ def retrieve(
     For now the BM25 scores come from the Published run: castorini's BM25
     top 100 with k1 = 0.9 and b = 0.4.
     """
-    from secondpass import published_run, trec_dl
+    from secondpass import trec_dl
 
-    run_path = paths.runs_dir(subset) / f"{FIRST_STAGE_RUN}.run"
+    # Each output is skipped on its own, so a missing passages file is
+    # rebuilt from the existing run file.
+    run_path = paths.run_file(subset, FIRST_STAGE_RUN)
+    if _skip_existing(run_path):
+        run = read_run(run_path)
+    else:
+        run = _first_stage_run(subset)
+        write_run(run_path, run, tag=FIRST_STAGE_RUN)
+        console.print(f"Wrote {run_path} with {len(run)} queries.")
+
     passages_path = paths.passages_file(subset)
-    if _exists(run_path) and _exists(passages_path):
+    if _skip_existing(passages_path):
         return
-    query_ids = _query_ids(subset)
-    run = top_candidates(published_run.scored_docs(), query_ids, CANDIDATE_COUNT)
-    missing = sorted(set(query_ids) - run.keys())
-    if missing:
-        _stop(f"The Published run has no Candidates for {missing}.")
-    write_run(run_path, run, tag=FIRST_STAGE_RUN)
-    console.print(f"Wrote {run_path} with {len(run)} queries.")
-
     doc_ids = {c.doc_id for candidates in run.values() for c in candidates}
     with Progress(console=console) as progress:
         task = progress.add_task("Reading passages", total=trec_dl.COLLECTION_SIZE)
         texts = trec_dl.passages(doc_ids, lambda n: progress.advance(task, n))
     if len(texts) != len(doc_ids):
         _stop(f"{len(doc_ids) - len(texts)} Candidates are not in the collection.")
-    passages_path.parent.mkdir(parents=True, exist_ok=True)
-    with passages_path.open("w") as f:
-        for doc_id, text in sorted(texts.items()):
-            f.write(json.dumps({"doc_id": doc_id, "text": text}) + "\n")
+    write_passages(passages_path, texts)
     console.print(f"Wrote {passages_path} with {len(texts)} passages.")
 
 
@@ -109,16 +124,15 @@ def rerank(
     from secondpass import bge, trec_dl
     from secondpass.rerank import rerank as rerank_run
 
-    run_path = paths.runs_dir(subset) / f"{arm}.run"
-    if _exists(run_path):
+    run_path = paths.run_file(subset, arm)
+    if _skip_existing(run_path):
         return
-    first_stage_path = paths.runs_dir(subset) / f"{FIRST_STAGE_RUN}.run"
+    first_stage_path = paths.run_file(subset, FIRST_STAGE_RUN)
     passages_path = paths.passages_file(subset)
     if not first_stage_path.exists() or not passages_path.exists():
         _stop(f"Run `secondpass retrieve --subset {subset}` first.")
     first_stage = read_run(first_stage_path)
-    with passages_path.open() as f:
-        passages = {r["doc_id"]: r["text"] for r in map(json.loads, f)}
+    passages = read_passages(passages_path)
 
     console.print(f"Loading {bge.MODEL} on {bge.device()}.")
     score = bge.load_scorer()
