@@ -1,0 +1,12 @@
+# The Development subset: 5 judged queries of TREC DL 2019 and 5 of 2020.
+# Drawn once with secondpass.subset.draw_subset(trec_dl.judged_query_ids_by_year(), per_year=5, seed=9).
+1114646
+130510
+182539
+405717
+87181
+1030303
+1113256
+1136047
+324585
+67316

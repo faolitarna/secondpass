@@ -1,0 +1,28 @@
+from pathlib import Path
+
+from secondpass.subset import draw_subset, read_subset, write_subset
+
+
+def test_draw_subset_takes_per_year_queries_and_repeats_with_the_same_seed() -> None:
+    by_year = {
+        "2019": [f"a{i}" for i in range(20)],
+        "2020": [f"b{i}" for i in range(20)],
+    }
+
+    first = draw_subset(by_year, per_year=5, seed=7)
+    second = draw_subset({y: list(reversed(ids)) for y, ids in by_year.items()}, 5, 7)
+
+    assert sum(q.startswith("a") for q in first) == 5
+    assert sum(q.startswith("b") for q in first) == 5
+    assert first == second
+
+
+def test_subset_file_keeps_the_query_ids_and_skips_comment_lines(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "dev.txt"
+
+    write_subset(path, ["q1", "q2"], header="seed: 7")
+
+    assert path.read_text().startswith("# seed: 7\n")
+    assert read_subset(path) == ["q1", "q2"]

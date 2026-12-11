@@ -51,3 +51,23 @@ _Avoid_: unjudged document
 **Run**:
 The ranked list of **Documents** that the **First stage** or an **Arm**
 returns for each **Query**.
+
+**Metric**:
+A way to score a **Run** against the **Qrels**, for example nDCG@10.
+_Avoid_: measure
+
+**Evaluation**:
+The score of each **Run** on each **Query** for each **Metric**, from
+checking the **Runs** against the **Qrels**. The mean of a **Metric** over
+the **Queries** is computed from these scores.
+_Avoid_: results, scores
+
+**Published run**:
+A ranked **Run** of a BM25 **First stage** that another group published for
+the same **Queries**. It checks our own **First stage**.
+_Avoid_: official run, scoreddocs, top1000, baseline
+
+**Development subset**:
+A small fixed set of **Queries** for building and checking the pipeline
+quickly. It stays in the full evaluation.
+_Avoid_: dev set, sample

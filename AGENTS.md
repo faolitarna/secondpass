@@ -54,6 +54,10 @@ words, with the date.
   chose by the text shape, short queries and short documents: "shape more
   important, domain can be mapped later". On TREC DL: "I'm fine with using
   it." On the years: "just combine everything". (2026-12-08)
+- The development subset (2026-12-09): 10 of the 97 judged queries, 5 from
+  2019 and 5 from 2020, drawn at random with a fixed seed. The query IDs are
+  committed. The subset stays in the full evaluation, because nothing is
+  tuned on it. The owner chose it in the grilling of #9.
 - The metrics (2026-12-08):
   - Quality: nDCG@10, with the grade as the gain. The owner: "10 is fine
     for now". Judged@10 is reported next to it; unlabelled passages count
@@ -77,9 +81,16 @@ words, with the date.
 - The stack (2026-12-08):
   - Data: `ir_datasets`.
   - BM25: bm25s, with k1 = 0.9 and b = 0.4 (the Anserini values). The
-    official TREC DL candidates (`scoreddocs`) check the setup. The owner:
-    "yep, and we can change the parameters right?"
-  - Local reranker: sentence-transformers `CrossEncoder`.
+    owner: "yep, and we can change the parameters right?" The Published run
+    checks the setup: castorini's BM25 top 100 for TREC DL, from the Hugging
+    Face dataset `castorini/rank_llm_data`. Its nDCG@10 (0.5058 for 2019,
+    0.4796 for 2020) matches Anserini with these parameters. The official
+    TREC DL candidates have no scores or ranks, so they cannot check a
+    ranking. The owner: "Yes, use them" (2026-12-10).
+  - Local reranker: sentence-transformers `CrossEncoder`. The model is pinned
+    to one commit of its Hugging Face repository (`REVISION` in
+    `src/secondpass/bge.py`), so that every machine loads the same weights.
+    The owner: "Pin it first and document that this is pinned." (2026-12-11)
   - API rerankers: the official `openrouter` Python SDK, with a pinned
     version.
   - Evaluation: ir_measures for the metrics, scipy for the paired t-test,
@@ -139,8 +150,9 @@ The project terms are in `GLOSSARY.md`.
 
 - Write the hypothesis and the predicted numbers of an experiment before you
   run it.
-- The tool can run on any local content. Keep non-public content, its results
-  and its indexes in `local/`. Git ignores this folder.
+- The tool can run on any local content. Keep all data in `local/`:
+  downloaded datasets, non-public content, and the results and indexes built
+  from non-public content. Git ignores this folder.
 - Record each dataset, its source and its license.
 - Run Python only through uv. For a one-off script, use
   `uv run --with <package>`.

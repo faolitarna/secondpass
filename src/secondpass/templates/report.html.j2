@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>secondpass: {{ subset }} subset</title>
+</head>
+<body>
+<h1>secondpass: {{ subset }} subset</h1>
+<p>The mean of each metric over {{ query_count }} queries.</p>
+<table>
+<thead><tr><th>Run</th>{% for metric in metrics %}<th>{{ metric }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for run, means in rows %}
+<tr><td>{{ run }}</td>{% for mean in means %}<td>{{ "%.3f" | format(mean) }}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</body>
+</html>
