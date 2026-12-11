@@ -87,7 +87,10 @@ words, with the date.
     0.4796 for 2020) matches Anserini with these parameters. The official
     TREC DL candidates have no scores or ranks, so they cannot check a
     ranking. The owner: "Yes, use them" (2026-12-10).
-  - Local reranker: sentence-transformers `CrossEncoder`.
+  - Local reranker: sentence-transformers `CrossEncoder`. The model is pinned
+    to one commit of its Hugging Face repository (`REVISION` in
+    `src/secondpass/bge.py`), so that every machine loads the same weights.
+    The owner: "Pin it first and document that this is pinned." (2026-12-11)
   - API rerankers: the official `openrouter` Python SDK, with a pinned
     version.
   - Evaluation: ir_measures for the metrics, scipy for the paired t-test,

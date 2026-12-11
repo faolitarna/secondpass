@@ -9,6 +9,9 @@ from secondpass.rerank import Scorer
 
 # https://huggingface.co/BAAI/bge-reranker-v2-m3
 MODEL = "BAAI/bge-reranker-v2-m3"
+# Pinned to one commit of the model repository, so that every machine loads
+# the same weights. Change it on purpose, and rerun the Arm when you do.
+REVISION = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
 # MS MARCO passages are short; 512 tokens keep the memory low on a laptop.
 MAX_LENGTH = 512
 BATCH_SIZE = 32
@@ -25,7 +28,9 @@ def load_scorer() -> Scorer:
     """Load the model once and return a scorer for one Query at a time."""
     from sentence_transformers import CrossEncoder
 
-    model = CrossEncoder(MODEL, max_length=MAX_LENGTH, device=device())
+    model = CrossEncoder(
+        MODEL, revision=REVISION, max_length=MAX_LENGTH, device=device()
+    )
 
     def score(query: str, passages: Sequence[str]) -> list[float]:
         scores = model.predict(
