@@ -1,6 +1,5 @@
 """The secondpass command line: one command for each step of the pipeline."""
 
-import json
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, NoReturn
@@ -155,8 +154,7 @@ def evaluate(
 ) -> None:
     """Score each run against the qrels: nDCG@10 and the other metrics."""
     from secondpass import trec_dl
-    from secondpass.evaluate import MEASURE
-    from secondpass.evaluate import evaluate as score_runs
+    from secondpass.evaluate import evaluate as evaluate_runs
 
     # The first stage comes first, then the Arms in name order.
     run_paths = sorted(
@@ -166,18 +164,19 @@ def evaluate(
     if not run_paths:
         _stop(f"No run files in {paths.runs_dir(subset)}. Run `retrieve` first.")
     query_ids = _query_ids(subset)
-    scores = score_runs(
-        {p.stem: read_run(p) for p in run_paths}, trec_dl.qrels(), query_ids
+    evaluation = evaluate_runs(
+        {p.stem: read_run(p) for p in run_paths}, trec_dl.qrels(), subset, query_ids
     )
 
     out = paths.scores_file(subset)
-    scored = {"measure": MEASURE, "query_count": len(query_ids), "scores": scores}
-    out.write_text(json.dumps(scored, indent=2) + "\n")
-    table = Table(title=f"{MEASURE}, {subset} subset, {len(query_ids)} queries")
+    evaluation.save(out)
+    table = Table(title=f"Means, {subset} subset, {len(query_ids)} queries")
     table.add_column("Run")
-    table.add_column(MEASURE, justify="right")
-    for name, value in scores.items():
-        table.add_row(name, f"{value:.3f}")
+    for metric in evaluation.metrics:
+        table.add_column(metric, justify="right")
+    for run in evaluation.runs:
+        means = [evaluation.mean(run, m) for m in evaluation.metrics]
+        table.add_row(run, *(f"{value:.3f}" for value in means))
     console.print(table)
     console.print(f"Wrote {out}.")
 
@@ -187,16 +186,15 @@ def report(
     subset: SubsetOption = Subset.dev,
 ) -> None:
     """Write the HTML report with the tables and charts of the scored runs."""
+    from secondpass.evaluate import Evaluation
     from secondpass.report import render_report
 
     scores_path = paths.scores_file(subset)
     if not scores_path.exists():
         _stop(f"Run `secondpass evaluate --subset {subset}` first.")
-    scored = json.loads(scores_path.read_text())
+    evaluation = Evaluation.load(scores_path)
+    if evaluation.subset != subset:
+        _stop(f"{scores_path} holds the {evaluation.subset} subset, not {subset}.")
     out = paths.report_file(subset)
-    out.write_text(
-        render_report(
-            scored["scores"], subset=subset, query_count=scored["query_count"]
-        )
-    )
+    out.write_text(render_report(evaluation))
     console.print(f"Wrote {out}.")

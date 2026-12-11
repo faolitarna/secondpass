@@ -1,17 +1,31 @@
+from secondpass.evaluate import evaluate
 from secondpass.report import render_report
+from secondpass.runs import ScoredCandidate as C
+
+QRELS = [("q1", "d1", 3), ("q1", "d2", 0)]
 
 
-def test_report_has_one_row_per_run_with_its_score() -> None:
-    html = render_report(
-        {"bm25-published": 0.4936, "bge": 0.7012}, subset="dev", query_count=10
+def test_report_has_one_row_per_run_with_the_mean_of_each_metric() -> None:
+    evaluation = evaluate(
+        {"perfect": {"q1": [C("d1", 2.0), C("d2", 1.0)]}, "empty": {"q1": []}},
+        QRELS,
+        "dev",
+        query_ids=["q1"],
     )
 
-    assert "<td>bm25-published</td><td>0.494</td>" in html
-    assert "<td>bge</td><td>0.701</td>" in html
-    assert "10 queries" in html
+    html = render_report(evaluation)
+
+    assert "<th>nDCG@10</th>" in html
+    assert "<tr><td>perfect</td><td>1.000</td></tr>" in html
+    assert "<tr><td>empty</td><td>0.000</td></tr>" in html
+    assert "1 queries" in html
 
 
 def test_report_escapes_run_names() -> None:
-    html = render_report({"<b>x</b>": 0.5}, subset="dev", query_count=1)
+    evaluation = evaluate(
+        {"<b>x</b>": {"q1": [C("d1", 1.0)]}}, QRELS, "dev", query_ids=["q1"]
+    )
+
+    html = render_report(evaluation)
 
     assert "<b>x</b>" not in html

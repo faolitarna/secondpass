@@ -6,12 +6,12 @@
 </head>
 <body>
 <h1>secondpass: {{ subset }} subset</h1>
-<p>{{ measure }} over {{ query_count }} queries.</p>
+<p>The mean of each metric over {{ query_count }} queries.</p>
 <table>
-<thead><tr><th>Run</th><th>{{ measure }}</th></tr></thead>
+<thead><tr><th>Run</th>{% for metric in metrics %}<th>{{ metric }}</th>{% endfor %}</tr></thead>
 <tbody>
-{% for name, score in scores.items() %}
-<tr><td>{{ name }}</td><td>{{ "%.3f" | format(score) }}</td></tr>
+{% for run, means in rows %}
+<tr><td>{{ run }}</td>{% for mean in means %}<td>{{ "%.3f" | format(mean) }}</td>{% endfor %}</tr>
 {% endfor %}
 </tbody>
 </table>

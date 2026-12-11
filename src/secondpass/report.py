@@ -1,18 +1,23 @@
-"""The HTML report of the scored Runs."""
+"""The HTML report of an Evaluation."""
 
-from collections.abc import Mapping
-
-from secondpass.evaluate import MEASURE
+from secondpass.evaluate import Evaluation
 
 
-def render_report(scores: Mapping[str, float], subset: str, query_count: int) -> str:
-    """Render one table with the score of each Run."""
+def render_report(evaluation: Evaluation) -> str:
+    """Render one table with the mean of each Metric for each Run."""
     from jinja2 import Environment, PackageLoader, select_autoescape
 
     env = Environment(
         loader=PackageLoader("secondpass"),
         autoescape=select_autoescape(["html", "j2"]),
     )
+    rows = [
+        (run, [evaluation.mean(run, m) for m in evaluation.metrics])
+        for run in evaluation.runs
+    ]
     return env.get_template("report.html.j2").render(
-        scores=scores, subset=subset, query_count=query_count, measure=MEASURE
+        subset=evaluation.subset,
+        query_count=len(evaluation.query_ids),
+        metrics=evaluation.metrics,
+        rows=rows,
     )
