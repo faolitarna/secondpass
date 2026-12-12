@@ -19,3 +19,7 @@ def test_every_data_and_result_path_follows_the_test_folder(data_in: Path) -> No
 
     for path in redirected:
         assert path.is_relative_to(data_in), path
+
+
+def test_run_files_stay_with_the_data_git_ignores(data_in: Path) -> None:
+    assert paths.run_file("dev", "bge").is_relative_to(data_in / "local")

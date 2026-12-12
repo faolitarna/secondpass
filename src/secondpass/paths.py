@@ -1,7 +1,7 @@
 """The folders the pipeline reads and writes, all relative to the repo root.
 
-Data goes in `local/`, which git ignores. Results go in `results/<subset>/`;
-git ignores `results/dev/`.
+Data and run files go in `local/`, which git ignores. Results go in
+`results/<subset>/`; git ignores `results/dev/`.
 
 Each path is a function that reads `LOCAL_DIR`, `SUBSETS_DIR` or `RESULTS_DIR`
 when it is called. A test can then redirect every path by patching those three.
@@ -31,8 +31,8 @@ def subset_file(subset: str) -> Path:
 
 
 def runs_dir(subset: str) -> Path:
-    """The run files of one subset."""
-    return RESULTS_DIR / subset / "runs"
+    """The run files of one subset. Run files stay out of git."""
+    return LOCAL_DIR / "runs" / subset
 
 
 def run_file(subset: str, name: str) -> Path:

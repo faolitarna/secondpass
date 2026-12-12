@@ -4,4 +4,3 @@ local/
 .venv/
 __pycache__/
 results/dev/
-results/*/runs/
