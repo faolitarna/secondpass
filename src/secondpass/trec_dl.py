@@ -51,10 +51,18 @@ def qrels() -> Iterator[tuple[str, str, int]]:
             yield str(q.query_id), str(q.doc_id), int(q.relevance)
 
 
-def documents() -> Iterator[tuple[str, str]]:
-    """Every Document of the collection, as (document ID, text)."""
-    for doc in _load(COLLECTION).docs_iter():
+def documents(advance: Callable[[int], None]) -> Iterator[tuple[str, str]]:
+    """Every Document of the collection, as (document ID, text).
+
+    `advance` gets the number of Documents read since its last call.
+    """
+    step = 100_000
+    count = 0
+    for count, doc in enumerate(_load(COLLECTION).docs_iter(), start=1):
         yield str(doc.doc_id), str(doc.text)
+        if count % step == 0:
+            advance(step)
+    advance(count % step)
 
 
 def passages(doc_ids: set[str], advance: Callable[[int], None]) -> dict[str, str]:
@@ -64,10 +72,7 @@ def passages(doc_ids: set[str], advance: Callable[[int], None]) -> dict[str, str
     `advance` gets the number of Documents read since its last call.
     """
     found: dict[str, str] = {}
-    step = 100_000
-    for count, (doc_id, text) in enumerate(documents(), start=1):
+    for doc_id, text in documents(advance):
         if doc_id in doc_ids:
             found[doc_id] = text
-        if count % step == 0:
-            advance(step)
     return found

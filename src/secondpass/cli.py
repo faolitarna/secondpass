@@ -1,6 +1,6 @@
 """The secondpass command line: one command for each step of the pipeline."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, NoReturn
@@ -19,7 +19,7 @@ from secondpass.first_stage import (
     write_first_stages,
 )
 from secondpass.passages import read_passages
-from secondpass.runs import read_run, write_run
+from secondpass.runs import Run, read_run, write_run
 from secondpass.subset import read_subset
 
 if TYPE_CHECKING:
@@ -34,6 +34,8 @@ errors = Console(stderr=True)
 
 # Settled in AGENTS.md: each Reranker reorders the top 100 Candidates.
 CANDIDATE_COUNT = 100
+# The name of the Metric that the First stage tables show (evaluate._metrics).
+NDCG = "nDCG@10"
 # The First stage Runs come first in every table, ours before the Published run.
 FIRST_STAGE_RUNS = (LOCAL_RUN, PUBLISHED_RUN)
 
@@ -77,26 +79,11 @@ def _skip_existing(path: Path) -> bool:
     return False
 
 
-def _progress_over_collection(
-    progress: Progress, label: str, documents: Iterator[tuple[str, str]]
-) -> Iterator[tuple[str, str]]:
-    """Pass the Documents through and show how many are read."""
-    from secondpass import trec_dl
-
-    task = progress.add_task(label, total=trec_dl.COLLECTION_SIZE)
-    step = 100_000
-    for count, document in enumerate(documents, start=1):
-        yield document
-        if count % step == 0:
-            progress.advance(task, step)
-    progress.update(task, completed=trec_dl.COLLECTION_SIZE)
-
-
 def _first_stage_table(evaluation: "Evaluation") -> Table:
     """nDCG@10 and the cost of the index, for each First stage Run."""
     table = Table(title=f"First stage, {evaluation.subset} subset")
     table.add_column("Run")
-    for column in ("nDCG@10", "indexing time", "peak RAM"):
+    for column in (NDCG, "indexing time", "peak RAM"):
         table.add_column(column, justify="right")
     for run in evaluation.runs:
         measured = read_measurements(evaluation.subset, run)
@@ -105,7 +92,7 @@ def _first_stage_table(evaluation: "Evaluation") -> Table:
             minutes, seconds = divmod(round(measured.indexing_seconds), 60)
             duration = f"{minutes} min {seconds} s"
             memory = f"{measured.peak_memory_bytes / 1e9:.2f} GB"
-        table.add_row(run, f"{evaluation.mean(run, 'nDCG@10'):.3f}", duration, memory)
+        table.add_row(run, f"{evaluation.mean(run, NDCG):.3f}", duration, memory)
     return table
 
 
@@ -131,16 +118,24 @@ def retrieve(
         _stop(str(err))
     query_ids = _query_ids(subset)
     texts = trec_dl.queries()
+    for name in FIRST_STAGE_RUNS:
+        path = paths.run_file(subset, name)
+        if path.exists():
+            console.print(
+                f"[yellow]Kept the existing {name} run. To redo it, delete "
+                f"{path}.[/yellow]"
+            )
     with Progress(console=console) as progress:
 
+        def collection_bar(label: str) -> Callable[[int], None]:
+            task = progress.add_task(label, total=trec_dl.COLLECTION_SIZE)
+            return lambda n: progress.advance(task, n)
+
         def documents() -> Iterator[tuple[str, str]]:
-            return _progress_over_collection(
-                progress, "Indexing passages", trec_dl.documents()
-            )
+            return trec_dl.documents(collection_bar("Indexing passages"))
 
         def fetch_passages(doc_ids: set[str]) -> dict[str, str]:
-            task = progress.add_task("Reading passages", total=trec_dl.COLLECTION_SIZE)
-            return trec_dl.passages(doc_ids, lambda n: progress.advance(task, n))
+            return trec_dl.passages(doc_ids, collection_bar("Reading passages"))
 
         try:
             runs = write_first_stages(
@@ -157,6 +152,11 @@ def retrieve(
     console.print(f"The runs are in {paths.runs_dir(subset)}.")
 
 
+def _candidates(run: Run) -> set[tuple[str, str]]:
+    """Each Candidate of a Run as (query ID, document ID)."""
+    return {(q, c.doc_id) for q, candidates in run.items() for c in candidates}
+
+
 @app.command()
 def rerank(
     subset: SubsetOption = Subset.dev,
@@ -167,14 +167,21 @@ def rerank(
     from secondpass.rerank import rerank as rerank_run
 
     run_path = paths.run_file(subset, arm)
-    if _skip_existing(run_path):
-        return
     # The Arms rerank only the Candidates of our own BM25.
     first_stage_path = paths.run_file(subset, LOCAL_RUN)
     passages_path = paths.passages_file(subset, LOCAL_RUN)
     if not first_stage_path.exists() or not passages_path.exists():
         _stop(f"Run `secondpass retrieve --subset {subset}` first.")
     first_stage = read_run(first_stage_path)
+    if run_path.exists():
+        # A Run for other Candidates would be scored as if it were current.
+        if _candidates(read_run(run_path)) != _candidates(first_stage):
+            _stop(
+                f"{run_path} reranks other Candidates than the first stage now "
+                "has. Delete it and run `rerank` again."
+            )
+        _skip_existing(run_path)
+        return
     passages = read_passages(passages_path)
 
     console.print(f"Loading {bge.MODEL} on {bge.device()}.")
@@ -194,8 +201,8 @@ def rerank(
 
 def _difference_table(evaluation: "Evaluation", texts: dict[str, str]) -> Table:
     """nDCG@10 of each Query for our BM25 against the Published run."""
-    ours = evaluation.per_query(LOCAL_RUN, "nDCG@10")
-    published = evaluation.per_query(PUBLISHED_RUN, "nDCG@10")
+    ours = evaluation.per_query(LOCAL_RUN, NDCG)
+    published = evaluation.per_query(PUBLISHED_RUN, NDCG)
     table = Table(title="Our BM25 against the Published run, nDCG@10 per query")
     table.add_column("Query ID")
     table.add_column("Query")

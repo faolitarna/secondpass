@@ -9,9 +9,10 @@ from secondpass.cli import app
 from secondpass.first_stage import LOCAL_RUN, PUBLISHED_RUN, Measurements
 from secondpass.passages import read_passages
 from secondpass.runs import Run, ScoredCandidate, read_run, write_run
+from secondpass.subset import read_subset
 
 runner = CliRunner()
-QUERY_IDS = paths.subset_file("dev")
+DEV_SUBSET_FILE = paths.subset_file("dev")
 
 
 @pytest.mark.parametrize(
@@ -32,7 +33,7 @@ def test_help_lists_each_step_with_its_help_text(command: str, help_text: str) -
 
 
 def _dev_query_ids() -> list[str]:
-    return [q for q in QUERY_IDS.read_text().split("\n") if q and q[0] != "#"]
+    return read_subset(DEV_SUBSET_FILE)
 
 
 class FakeLocalBm25:
@@ -154,3 +155,26 @@ def test_rerank_reads_the_candidates_of_the_local_run(
     assert result.exit_code == 0, result.output
     reranked = read_run(paths.run_file("dev", "bge"))
     assert [c.doc_id for c in reranked[_dev_query_ids()[0]]] == ["only-ours"]
+
+
+def test_rerank_stops_when_its_run_is_for_other_candidates(
+    pipeline: Path,
+) -> None:
+    runner.invoke(app, ["retrieve"])
+    old = {q: [ScoredCandidate("old-candidate", 1.0)] for q in _dev_query_ids()}
+    write_run(paths.run_file("dev", "bge"), old, tag="bge")
+
+    result = runner.invoke(app, ["rerank"])
+
+    assert result.exit_code == 1
+    assert "Delete" in result.output
+    assert read_run(paths.run_file("dev", "bge")) == old
+
+
+def test_retrieve_says_which_runs_it_keeps(pipeline: Path) -> None:
+    runner.invoke(app, ["retrieve"])
+
+    result = runner.invoke(app, ["retrieve"])
+
+    assert result.exit_code == 0, result.output
+    assert f"Kept the existing {LOCAL_RUN} run" in result.output

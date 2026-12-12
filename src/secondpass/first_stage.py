@@ -8,7 +8,8 @@ written last: if it exists, the other outputs of that Run were written too.
 import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
-from typing import Protocol
+from pathlib import Path
+from typing import Protocol, Self
 
 from secondpass import paths
 from secondpass.passages import read_passages, write_passages
@@ -26,6 +27,16 @@ class Measurements:
     indexing_seconds: float
     # The macOS "peak memory footprint" of the process that built the index.
     peak_memory_bytes: int
+
+    def save(self, path: Path) -> None:
+        """Write the values as JSON."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(asdict(self), indent=2) + "\n")
+
+    @classmethod
+    def load(cls, path: Path) -> Self | None:
+        """Read what `save` wrote, or None if there is no file."""
+        return cls(**json.loads(path.read_text())) if path.exists() else None
 
 
 class FirstStage(Protocol):
@@ -51,10 +62,7 @@ class FirstStageError(ValueError):
 
 def read_measurements(subset: str, name: str) -> Measurements | None:
     """The measurements that were written with a Run, if there are any."""
-    path = paths.measurements_file(subset, name)
-    if not path.exists():
-        return None
-    return Measurements(**json.loads(path.read_text()))
+    return Measurements.load(paths.measurements_file(subset, name))
 
 
 def write_first_stages(
@@ -103,8 +111,6 @@ def write_first_stages(
     for stage in new:
         measured = stage.measurements()
         if measured is not None:
-            path = paths.measurements_file(subset, stage.name)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(asdict(measured), indent=2) + "\n")
+            measured.save(paths.measurements_file(subset, stage.name))
         write_run(paths.run_file(subset, stage.name), runs[stage.name], tag=stage.name)
     return runs

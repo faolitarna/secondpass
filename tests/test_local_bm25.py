@@ -7,18 +7,19 @@ d2 (1 token), so its IDF is log2((5 - 2 + 0.5) / (2 + 0.5)) = 0.485427.
 """
 
 import os
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
 from secondpass import paths
-from secondpass.local_bm25 import TERRIER_JAR, LocalBm25
+from secondpass.local_bm25 import JARS, LocalBm25
 
 pytestmark = pytest.mark.skipif(
-    not (paths.pyterrier_home() / TERRIER_JAR).exists()
+    not all((paths.pyterrier_home() / jar).exists() for jar in JARS)
     or "JAVA_HOME" not in os.environ,
-    reason="Needs JAVA_HOME and Terrier's jar; `secondpass retrieve` downloads it.",
+    reason="Needs JAVA_HOME and Terrier's jars; `secondpass retrieve` downloads them.",
 )
 
 DOCUMENTS = [
@@ -81,4 +82,18 @@ def test_a_half_built_index_is_built_again(tmp_path: Path) -> None:
 
     run = LocalBm25(tmp_path / "index", _documents).retrieve({"q": "dog"}, 100)
 
+    assert [c.doc_id for c in run["q"]] == ["d2", "d1"]
+
+
+def test_the_time_to_fetch_the_collection_is_not_indexing_time(tmp_path: Path) -> None:
+    def slow_to_start() -> Iterator[tuple[str, str]]:
+        time.sleep(3)  # as a download before the first Document
+        yield from DOCUMENTS
+
+    stage = LocalBm25(tmp_path / "index", slow_to_start)
+    run = stage.retrieve({"q": "dog"}, 100)
+
+    measured = stage.measurements()
+    assert measured is not None
+    assert measured.indexing_seconds < 3
     assert [c.doc_id for c in run["q"]] == ["d2", "d1"]

@@ -5,12 +5,11 @@ Java files into `local/pyterrier/`.
 """
 
 import ctypes
-import json
+import itertools
 import os
 import shutil
 import time
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +21,11 @@ from secondpass.runs import Run, ScoredCandidate, rank
 # start. https://repo1.maven.org/maven2/org/terrier/
 TERRIER_VERSION = "5.11"
 HELPER_VERSION = "0.0.8"
-TERRIER_JAR = f"terrier-assemblies-{TERRIER_VERSION}-jar-with-dependencies.jar"
+# The two Java files that PyTerrier downloads on first use.
+JARS = (
+    f"terrier-assemblies-{TERRIER_VERSION}-jar-with-dependencies.jar",
+    f"terrier-python-helper-{HELPER_VERSION}.jar",
+)
 
 # The Anserini values (AGENTS.md, BM25). Terrier calls b "c"; it ignores a
 # "bm25.b" property without an error.
@@ -33,6 +36,9 @@ STOPWORDS = (
     "a an and are as at be but by for if in into is it no not of on or such that "
     "the their then there these they this to was will with"
 ).split()
+
+# The longest document ID the index can hold.
+DOC_ID_LENGTH = 20
 
 # Written after the build succeeds, so it also marks the index as complete.
 MEASUREMENTS_FILE = "measurements.json"
@@ -76,10 +82,7 @@ class LocalBm25:
 
     def measurements(self) -> Measurements | None:
         """The indexing time and peak memory of the saved index."""
-        path = self._index_dir / MEASUREMENTS_FILE
-        if not path.exists():
-            return None
-        return Measurements(**json.loads(path.read_text()))
+        return Measurements.load(self._index_dir / MEASUREMENTS_FILE)
 
     def retrieve(self, queries: Mapping[str, str], k: int) -> Run:
         """Search the index, which is built first if it is not complete."""
@@ -104,19 +107,25 @@ class LocalBm25:
         return {query_id: rank(c) for query_id, c in by_query.items()}
 
     def _build(self, pt: Any) -> None:  # noqa: ANN401 - PyTerrier has no types
-        shutil.rmtree(self._index_dir, ignore_errors=True)
+        if self._index_dir.exists():
+            shutil.rmtree(self._index_dir)
         self._index_dir.mkdir(parents=True)
         indexer = pt.IterDictIndexer(
             str(self._index_dir),
             stemmer=pt.TerrierStemmer.porter,
             stopwords=STOPWORDS,
-            meta={"docno": 20},
+            # Room for a document ID; MS MARCO's have at most 7 characters.
+            meta={"docno": DOC_ID_LENGTH},
             # No lookup from document ID back to the document is needed.
             meta_reverse=[],
         )
+        documents = iter(self._documents())
+        # The first Document is read before the timer starts: on a new clone,
+        # that read downloads the whole collection.
+        head = list(itertools.islice(documents, 1))
         started = time.perf_counter()
-        indexer.index({"docno": d, "text": t} for d, t in self._documents())
-        measured = Measurements(time.perf_counter() - started, _peak_memory_bytes())
-        (self._index_dir / MEASUREMENTS_FILE).write_text(
-            json.dumps(asdict(measured)) + "\n"
+        indexer.index(
+            {"docno": d, "text": t} for d, t in itertools.chain(head, documents)
         )
+        measured = Measurements(time.perf_counter() - started, _peak_memory_bytes())
+        measured.save(self._index_dir / MEASUREMENTS_FILE)
