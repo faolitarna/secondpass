@@ -148,6 +148,9 @@ words, with the date.
     source measures bge on a Mac.
   - H3, decision model against dedicated reranker: Jev is about 0.02 below
     rerank-5-pro, not significant after the Holm correction.
+- Predictions for Own BM25 (2026-12-12), written before the first full
+  build: nDCG@10 0.48 (0.47 to 0.50) on the 97 queries, indexing time
+  7 minutes (6 to 9), peak memory footprint 4 GB (3 to 5).
 
 ## Research items
 

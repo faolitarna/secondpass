@@ -1,0 +1,1268 @@
+{
+  "subset": "all",
+  "query_ids": [
+    "156493",
+    "1110199",
+    "1063750",
+    "130510",
+    "489204",
+    "573724",
+    "168216",
+    "1133167",
+    "527433",
+    "1037798",
+    "915593",
+    "264014",
+    "1121402",
+    "962179",
+    "1117099",
+    "148538",
+    "451602",
+    "359349",
+    "1115776",
+    "1112341",
+    "131843",
+    "104861",
+    "833860",
+    "207786",
+    "1114819",
+    "183378",
+    "1106007",
+    "1124210",
+    "490595",
+    "1103812",
+    "87181",
+    "443396",
+    "1121709",
+    "87452",
+    "855410",
+    "1114646",
+    "19335",
+    "47923",
+    "405717",
+    "182539",
+    "1113437",
+    "1129237",
+    "146187",
+    "1030303",
+    "1037496",
+    "1043135",
+    "1051399",
+    "1064670",
+    "1071750",
+    "1105792",
+    "1106979",
+    "1108651",
+    "1109707",
+    "1110678",
+    "1113256",
+    "1115210",
+    "1116380",
+    "1121353",
+    "1122767",
+    "1127540",
+    "1131069",
+    "1132532",
+    "1133579",
+    "1136043",
+    "1136047",
+    "1136962",
+    "118440",
+    "121171",
+    "135802",
+    "141630",
+    "156498",
+    "169208",
+    "174463",
+    "23849",
+    "258062",
+    "324585",
+    "330975",
+    "332593",
+    "336901",
+    "390360",
+    "405163",
+    "42255",
+    "47210",
+    "555530",
+    "583468",
+    "640502",
+    "67316",
+    "673670",
+    "701453",
+    "730539",
+    "768208",
+    "877809",
+    "911232",
+    "914916",
+    "938400",
+    "940547",
+    "997622"
+  ],
+  "scores": [
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "156493",
+      "metric": "nDCG@10",
+      "value": 0.9339091084314125
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1110199",
+      "metric": "nDCG@10",
+      "value": 0.3794636361950065
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1063750",
+      "metric": "nDCG@10",
+      "value": 0.0
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "130510",
+      "metric": "nDCG@10",
+      "value": 0.5869821243331562
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "489204",
+      "metric": "nDCG@10",
+      "value": 0.38733870850518637
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "573724",
+      "metric": "nDCG@10",
+      "value": 0.47732576151519984
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "168216",
+      "metric": "nDCG@10",
+      "value": 0.9768562593544076
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1133167",
+      "metric": "nDCG@10",
+      "value": 0.5919981461616081
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "527433",
+      "metric": "nDCG@10",
+      "value": 0.5544509737055636
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1037798",
+      "metric": "nDCG@10",
+      "value": 0.3057328351907532
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "915593",
+      "metric": "nDCG@10",
+      "value": 0.34191684498938113
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "264014",
+      "metric": "nDCG@10",
+      "value": 0.5257295426909292
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1121402",
+      "metric": "nDCG@10",
+      "value": 0.8390247304056005
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "962179",
+      "metric": "nDCG@10",
+      "value": 0.06625422345438903
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1117099",
+      "metric": "nDCG@10",
+      "value": 0.5469356251448462
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "148538",
+      "metric": "nDCG@10",
+      "value": 0.40520007314270295
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "451602",
+      "metric": "nDCG@10",
+      "value": 0.21065451825624223
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "359349",
+      "metric": "nDCG@10",
+      "value": 0.879050793263195
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1115776",
+      "metric": "nDCG@10",
+      "value": 0.3727400641587767
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1112341",
+      "metric": "nDCG@10",
+      "value": 0.5107294303395643
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "131843",
+      "metric": "nDCG@10",
+      "value": 0.933745776545611
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "104861",
+      "metric": "nDCG@10",
+      "value": 0.8029580012478529
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "833860",
+      "metric": "nDCG@10",
+      "value": 0.5194653983623351
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "207786",
+      "metric": "nDCG@10",
+      "value": 0.474679892538988
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1114819",
+      "metric": "nDCG@10",
+      "value": 0.601849265314682
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "183378",
+      "metric": "nDCG@10",
+      "value": 0.46613985810473746
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1106007",
+      "metric": "nDCG@10",
+      "value": 0.15274548932528484
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1124210",
+      "metric": "nDCG@10",
+      "value": 0.7333179755181415
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "490595",
+      "metric": "nDCG@10",
+      "value": 0.3519039058637935
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1103812",
+      "metric": "nDCG@10",
+      "value": 0.7269035790888273
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "87181",
+      "metric": "nDCG@10",
+      "value": 0.6552912902615113
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "443396",
+      "metric": "nDCG@10",
+      "value": 0.06943122193677725
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1121709",
+      "metric": "nDCG@10",
+      "value": 0.07491210085649577
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "87452",
+      "metric": "nDCG@10",
+      "value": 0.4911848007334081
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "855410",
+      "metric": "nDCG@10",
+      "value": 0.9665488040107213
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1114646",
+      "metric": "nDCG@10",
+      "value": 0.4165106938488936
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "19335",
+      "metric": "nDCG@10",
+      "value": 0.5577762892491
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "47923",
+      "metric": "nDCG@10",
+      "value": 0.5441435306543672
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "405717",
+      "metric": "nDCG@10",
+      "value": 0.3214920882008869
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "182539",
+      "metric": "nDCG@10",
+      "value": 0.6384914604643188
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1113437",
+      "metric": "nDCG@10",
+      "value": 0.19222353860334096
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1129237",
+      "metric": "nDCG@10",
+      "value": 0.5592687770418838
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "146187",
+      "metric": "nDCG@10",
+      "value": 0.7608517779212378
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1030303",
+      "metric": "nDCG@10",
+      "value": 0.8525633135936305
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1037496",
+      "metric": "nDCG@10",
+      "value": 0.5247131904194029
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1043135",
+      "metric": "nDCG@10",
+      "value": 0.57058352980722
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1051399",
+      "metric": "nDCG@10",
+      "value": 0.0
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1064670",
+      "metric": "nDCG@10",
+      "value": 0.7209115063330988
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1071750",
+      "metric": "nDCG@10",
+      "value": 0.5025010226878567
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1105792",
+      "metric": "nDCG@10",
+      "value": 0.7161858635712752
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1106979",
+      "metric": "nDCG@10",
+      "value": 0.8519636054123246
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1108651",
+      "metric": "nDCG@10",
+      "value": 0.2412986956977307
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1109707",
+      "metric": "nDCG@10",
+      "value": 0.846295230727602
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1110678",
+      "metric": "nDCG@10",
+      "value": 0.3730894998543503
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1113256",
+      "metric": "nDCG@10",
+      "value": 0.970539555814433
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1115210",
+      "metric": "nDCG@10",
+      "value": 0.3841896292593092
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1116380",
+      "metric": "nDCG@10",
+      "value": 0.06655970148227108
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1121353",
+      "metric": "nDCG@10",
+      "value": 0.653087323241108
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1122767",
+      "metric": "nDCG@10",
+      "value": 0.6293358607174787
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1127540",
+      "metric": "nDCG@10",
+      "value": 0.9745424184457858
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1131069",
+      "metric": "nDCG@10",
+      "value": 0.4692787260227565
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1132532",
+      "metric": "nDCG@10",
+      "value": 0.22320476422960675
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1133579",
+      "metric": "nDCG@10",
+      "value": 0.5173926365550128
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1136043",
+      "metric": "nDCG@10",
+      "value": 0.5306467306256835
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1136047",
+      "metric": "nDCG@10",
+      "value": 0.31648389272578203
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "1136962",
+      "metric": "nDCG@10",
+      "value": 0.7348900333533441
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "118440",
+      "metric": "nDCG@10",
+      "value": 0.11004588314904007
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "121171",
+      "metric": "nDCG@10",
+      "value": 0.4810093870215873
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "135802",
+      "metric": "nDCG@10",
+      "value": 0.950998104625501
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "141630",
+      "metric": "nDCG@10",
+      "value": 0.5138829574333766
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "156498",
+      "metric": "nDCG@10",
+      "value": 0.25382193527276237
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "169208",
+      "metric": "nDCG@10",
+      "value": 0.36402560464452277
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "174463",
+      "metric": "nDCG@10",
+      "value": 0.3469771807350839
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "23849",
+      "metric": "nDCG@10",
+      "value": 0.02120692939965057
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "258062",
+      "metric": "nDCG@10",
+      "value": 0.2895229882348574
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "324585",
+      "metric": "nDCG@10",
+      "value": 0.22009176629808014
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "330975",
+      "metric": "nDCG@10",
+      "value": 0.27171651241881656
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "332593",
+      "metric": "nDCG@10",
+      "value": 0.5721445573685072
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "336901",
+      "metric": "nDCG@10",
+      "value": 0.20210734650054762
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "390360",
+      "metric": "nDCG@10",
+      "value": 0.39766864098270077
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "405163",
+      "metric": "nDCG@10",
+      "value": 0.5606114592078374
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "42255",
+      "metric": "nDCG@10",
+      "value": 0.7045486125752479
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "47210",
+      "metric": "nDCG@10",
+      "value": 0.6654244053112405
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "555530",
+      "metric": "nDCG@10",
+      "value": 0.04257155882081049
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "583468",
+      "metric": "nDCG@10",
+      "value": 0.7839136016540789
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "640502",
+      "metric": "nDCG@10",
+      "value": 0.3932783996463063
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "67316",
+      "metric": "nDCG@10",
+      "value": 0.24209587273488012
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "673670",
+      "metric": "nDCG@10",
+      "value": 0.2300510610426737
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "701453",
+      "metric": "nDCG@10",
+      "value": 0.8291573265523299
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "730539",
+      "metric": "nDCG@10",
+      "value": 0.6680087732763436
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "768208",
+      "metric": "nDCG@10",
+      "value": 0.6504303041079904
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "877809",
+      "metric": "nDCG@10",
+      "value": 0.618923621405608
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "911232",
+      "metric": "nDCG@10",
+      "value": 0.4377910186277744
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "914916",
+      "metric": "nDCG@10",
+      "value": 0.6161823144447494
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "938400",
+      "metric": "nDCG@10",
+      "value": 0.02208474115146301
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "940547",
+      "metric": "nDCG@10",
+      "value": 0.32243502905106575
+    },
+    {
+      "run": "local-bm25-pyterrier",
+      "query_id": "997622",
+      "metric": "nDCG@10",
+      "value": 0.4959389204699464
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "156493",
+      "metric": "nDCG@10",
+      "value": 0.9339091084314125
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1110199",
+      "metric": "nDCG@10",
+      "value": 0.3794636361950065
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1063750",
+      "metric": "nDCG@10",
+      "value": 0.0
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "130510",
+      "metric": "nDCG@10",
+      "value": 0.5898660440547013
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "489204",
+      "metric": "nDCG@10",
+      "value": 0.38733870850518637
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "573724",
+      "metric": "nDCG@10",
+      "value": 0.4517070279117486
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "168216",
+      "metric": "nDCG@10",
+      "value": 0.9755453593002132
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1133167",
+      "metric": "nDCG@10",
+      "value": 0.5919981461616081
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "527433",
+      "metric": "nDCG@10",
+      "value": 0.5600452800969662
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1037798",
+      "metric": "nDCG@10",
+      "value": 0.3057328351907532
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "915593",
+      "metric": "nDCG@10",
+      "value": 0.2906246349515899
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "264014",
+      "metric": "nDCG@10",
+      "value": 0.5257295426909292
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1121402",
+      "metric": "nDCG@10",
+      "value": 0.8313959710158559
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "962179",
+      "metric": "nDCG@10",
+      "value": 0.06625422345438903
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1117099",
+      "metric": "nDCG@10",
+      "value": 0.5423247252962317
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "148538",
+      "metric": "nDCG@10",
+      "value": 0.4396345365478301
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "451602",
+      "metric": "nDCG@10",
+      "value": 0.15838900560379207
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "359349",
+      "metric": "nDCG@10",
+      "value": 0.8777398932090007
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1115776",
+      "metric": "nDCG@10",
+      "value": 0.3727400641587767
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1112341",
+      "metric": "nDCG@10",
+      "value": 0.46558084775414543
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "131843",
+      "metric": "nDCG@10",
+      "value": 0.933745776545611
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "104861",
+      "metric": "nDCG@10",
+      "value": 0.8238161552123505
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "833860",
+      "metric": "nDCG@10",
+      "value": 0.5123239176056048
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "207786",
+      "metric": "nDCG@10",
+      "value": 0.4731015858869518
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1114819",
+      "metric": "nDCG@10",
+      "value": 0.5408938513075323
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "183378",
+      "metric": "nDCG@10",
+      "value": 0.46613985810473746
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1106007",
+      "metric": "nDCG@10",
+      "value": 0.15274548932528484
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1124210",
+      "metric": "nDCG@10",
+      "value": 0.7333179755181415
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "490595",
+      "metric": "nDCG@10",
+      "value": 0.4348142215898489
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1103812",
+      "metric": "nDCG@10",
+      "value": 0.6520420339644213
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "87181",
+      "metric": "nDCG@10",
+      "value": 0.6552912902615113
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "443396",
+      "metric": "nDCG@10",
+      "value": 0.06943122193677725
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1121709",
+      "metric": "nDCG@10",
+      "value": 0.07491210085649577
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "87452",
+      "metric": "nDCG@10",
+      "value": 0.4911848007334081
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "855410",
+      "metric": "nDCG@10",
+      "value": 0.9665488040107213
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1114646",
+      "metric": "nDCG@10",
+      "value": 0.42268246196200904
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "19335",
+      "metric": "nDCG@10",
+      "value": 0.5755597276220168
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "47923",
+      "metric": "nDCG@10",
+      "value": 0.548626449333786
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "405717",
+      "metric": "nDCG@10",
+      "value": 0.32670023857788344
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "182539",
+      "metric": "nDCG@10",
+      "value": 0.6384914604643188
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1113437",
+      "metric": "nDCG@10",
+      "value": 0.19222353860334096
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1129237",
+      "metric": "nDCG@10",
+      "value": 0.5592687770418838
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "146187",
+      "metric": "nDCG@10",
+      "value": 0.7608517779212378
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1030303",
+      "metric": "nDCG@10",
+      "value": 0.9424306332055482
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1037496",
+      "metric": "nDCG@10",
+      "value": 0.577555171981559
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1043135",
+      "metric": "nDCG@10",
+      "value": 0.5409182302166723
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1051399",
+      "metric": "nDCG@10",
+      "value": 0.0
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1064670",
+      "metric": "nDCG@10",
+      "value": 0.7209115063330988
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1071750",
+      "metric": "nDCG@10",
+      "value": 0.5025010226878567
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1105792",
+      "metric": "nDCG@10",
+      "value": 0.7189816453822783
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1106979",
+      "metric": "nDCG@10",
+      "value": 0.8175291420071976
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1108651",
+      "metric": "nDCG@10",
+      "value": 0.22009176629808014
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1109707",
+      "metric": "nDCG@10",
+      "value": 0.84083186559731
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1110678",
+      "metric": "nDCG@10",
+      "value": 0.4137732559506973
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1113256",
+      "metric": "nDCG@10",
+      "value": 0.9747453692752029
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1115210",
+      "metric": "nDCG@10",
+      "value": 0.3841896292593092
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1116380",
+      "metric": "nDCG@10",
+      "value": 0.06655970148227108
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1121353",
+      "metric": "nDCG@10",
+      "value": 0.5540889773915625
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1122767",
+      "metric": "nDCG@10",
+      "value": 0.6365396992989006
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1127540",
+      "metric": "nDCG@10",
+      "value": 0.92575770309011
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1131069",
+      "metric": "nDCG@10",
+      "value": 0.4692787260227565
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1132532",
+      "metric": "nDCG@10",
+      "value": 0.28956946260856486
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1133579",
+      "metric": "nDCG@10",
+      "value": 0.5173926365550128
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1136043",
+      "metric": "nDCG@10",
+      "value": 0.5306467306256835
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1136047",
+      "metric": "nDCG@10",
+      "value": 0.37999798929575673
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "1136962",
+      "metric": "nDCG@10",
+      "value": 0.8223511862073838
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "118440",
+      "metric": "nDCG@10",
+      "value": 0.1388624438735545
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "121171",
+      "metric": "nDCG@10",
+      "value": 0.4879710612371859
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "135802",
+      "metric": "nDCG@10",
+      "value": 0.9671444581664469
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "141630",
+      "metric": "nDCG@10",
+      "value": 0.5138829574333766
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "156498",
+      "metric": "nDCG@10",
+      "value": 0.29662151397289604
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "169208",
+      "metric": "nDCG@10",
+      "value": 0.3692872311587651
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "174463",
+      "metric": "nDCG@10",
+      "value": 0.38591686939385267
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "23849",
+      "metric": "nDCG@10",
+      "value": 0.02120692939965057
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "258062",
+      "metric": "nDCG@10",
+      "value": 0.2837125544970318
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "324585",
+      "metric": "nDCG@10",
+      "value": 0.22009176629808014
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "330975",
+      "metric": "nDCG@10",
+      "value": 0.27171651241881656
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "332593",
+      "metric": "nDCG@10",
+      "value": 0.5718674725553992
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "336901",
+      "metric": "nDCG@10",
+      "value": 0.20210734650054762
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "390360",
+      "metric": "nDCG@10",
+      "value": 0.39766864098270077
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "405163",
+      "metric": "nDCG@10",
+      "value": 0.47938213678331165
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "42255",
+      "metric": "nDCG@10",
+      "value": 0.7045486125752479
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "47210",
+      "metric": "nDCG@10",
+      "value": 0.6881404869342967
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "555530",
+      "metric": "nDCG@10",
+      "value": 0.04257155882081049
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "583468",
+      "metric": "nDCG@10",
+      "value": 0.8280830839570049
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "640502",
+      "metric": "nDCG@10",
+      "value": 0.38363315291837646
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "67316",
+      "metric": "nDCG@10",
+      "value": 0.24209587273488012
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "673670",
+      "metric": "nDCG@10",
+      "value": 0.2501314135301201
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "701453",
+      "metric": "nDCG@10",
+      "value": 0.8291573265523299
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "730539",
+      "metric": "nDCG@10",
+      "value": 0.7050094205699153
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "768208",
+      "metric": "nDCG@10",
+      "value": 0.6504303041079904
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "877809",
+      "metric": "nDCG@10",
+      "value": 0.661337480204909
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "911232",
+      "metric": "nDCG@10",
+      "value": 0.3591008434992542
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "914916",
+      "metric": "nDCG@10",
+      "value": 0.44118389078221243
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "938400",
+      "metric": "nDCG@10",
+      "value": 0.0
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "940547",
+      "metric": "nDCG@10",
+      "value": 0.36284762021041433
+    },
+    {
+      "run": "published-bm25-pyserini",
+      "query_id": "997622",
+      "metric": "nDCG@10",
+      "value": 0.2980272981222516
+    }
+  ]
+}

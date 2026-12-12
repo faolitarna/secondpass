@@ -1,15 +1,17 @@
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
-from secondpass import paths, published_run, trec_dl
+from secondpass import local_bm25, paths, published_run, trec_dl
 from secondpass.cli import app
+from secondpass.first_stage import LOCAL_RUN, PUBLISHED_RUN, Measurements
 from secondpass.passages import read_passages
-from secondpass.runs import ScoredCandidate, write_run
+from secondpass.runs import Run, ScoredCandidate, read_run, write_run
 
 runner = CliRunner()
+QUERY_IDS = paths.subset_file("dev")
 
 
 @pytest.mark.parametrize(
@@ -29,33 +31,85 @@ def test_help_lists_each_step_with_its_help_text(command: str, help_text: str) -
     assert help_text in result.output
 
 
-def test_retrieve_keeps_an_existing_run_and_builds_only_the_missing_passages(
-    data_in: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    run_path = paths.run_file("dev", "bm25-published")
-    write_run(run_path, {"q1": [ScoredCandidate("d1", 2.0)]}, tag="bm25-published")
-    before = run_path.read_text()
+def _dev_query_ids() -> list[str]:
+    return [q for q in QUERY_IDS.read_text().split("\n") if q and q[0] != "#"]
 
-    def no_published_run() -> Iterator[tuple[str, str, float]]:
-        raise AssertionError("The Published run must not be read again.")
 
-    def fake_passages(
-        doc_ids: set[str], advance: Callable[[int], None]
-    ) -> dict[str, str]:
-        return {doc_id: f"text of {doc_id}" for doc_id in doc_ids}
+class FakeLocalBm25:
+    """Stands in for the PyTerrier adapter. It puts the relevant Document second."""
 
-    monkeypatch.setattr(published_run, "scored_docs", no_published_run)
-    monkeypatch.setattr(trec_dl, "passages", fake_passages)
+    name = LOCAL_RUN
 
-    result = runner.invoke(app, ["retrieve", "--subset", "dev"])
+    def __init__(self, index_dir: Path, documents: object) -> None:
+        pass
+
+    def retrieve(self, queries: Mapping[str, str], k: int) -> Run:
+        return {
+            q: [ScoredCandidate("other", 2.0), ScoredCandidate("relevant", 1.0)]
+            for q in queries
+        }
+
+    def measurements(self) -> Measurements:
+        return Measurements(indexing_seconds=423.0, peak_memory_bytes=3_900_000_000)
+
+
+@pytest.fixture
+def pipeline(data_in: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The pipeline with a fake collection, fake Qrels and a fake local adapter.
+
+    The Published run puts the relevant Document first, so its nDCG@10 is 1.
+    Ours puts it second, so its nDCG@10 is 1 / log2(3) = 0.631.
+    """
+    ids = _dev_query_ids()
+
+    def scored_docs() -> Iterator[tuple[str, str, float]]:
+        for q in ids:
+            yield q, "relevant", 2.0
+            yield q, "other", 1.0
+
+    monkeypatch.setenv("JAVA_HOME", str(data_in))
+    monkeypatch.setattr(published_run, "scored_docs", scored_docs)
+    monkeypatch.setattr(local_bm25, "LocalBm25", FakeLocalBm25)
+    monkeypatch.setattr(trec_dl, "queries", lambda: {q: f"text of {q}" for q in ids})
+    monkeypatch.setattr(trec_dl, "qrels", lambda: [(q, "relevant", 3) for q in ids])
+    monkeypatch.setattr(
+        trec_dl,
+        "passages",
+        lambda doc_ids, advance: {d: f"text of {d}" for d in doc_ids},
+    )
+    return data_in
+
+
+def test_retrieve_writes_both_runs_and_compares_them(pipeline: Path) -> None:
+    result = runner.invoke(app, ["retrieve"])
 
     assert result.exit_code == 0, result.output
-    assert run_path.read_text() == before
-    assert read_passages(paths.passages_file("dev")) == {"d1": "text of d1"}
+    for name in (LOCAL_RUN, PUBLISHED_RUN):
+        assert len(read_run(paths.run_file("dev", name))) == 10
+        assert set(read_passages(paths.passages_file("dev", name))) == {
+            "relevant",
+            "other",
+        }
+    assert "0.631" in result.output
+    assert "1.000" in result.output
+    assert "7 min 3 s" in result.output
+    assert "3.90 GB" in result.output
+
+
+def test_retrieve_stops_with_a_message_without_java(
+    pipeline: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("JAVA_HOME")
+
+    result = runner.invoke(app, ["retrieve"])
+
+    assert result.exit_code == 1
+    assert "JAVA_HOME" in result.output
+    assert not paths.run_file("dev", LOCAL_RUN).exists()
 
 
 def test_retrieve_stops_with_a_message_when_the_published_run_is_malformed(
-    data_in: Path, monkeypatch: pytest.MonkeyPatch
+    pipeline: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def malformed() -> Iterator[tuple[str, str, float]]:
         raise published_run.PublishedRunError("run.jsonl:3: 'candidates'")
@@ -63,8 +117,40 @@ def test_retrieve_stops_with_a_message_when_the_published_run_is_malformed(
 
     monkeypatch.setattr(published_run, "scored_docs", malformed)
 
-    result = runner.invoke(app, ["retrieve", "--subset", "dev"])
+    result = runner.invoke(app, ["retrieve"])
 
     assert result.exit_code == 1
     assert "run.jsonl:3" in result.output
-    assert not paths.run_file("dev", "bm25-published").exists()
+    assert not paths.run_file("dev", PUBLISHED_RUN).exists()
+
+
+def test_evaluate_shows_the_difference_of_each_query(pipeline: Path) -> None:
+    runner.invoke(app, ["retrieve"])
+
+    result = runner.invoke(app, ["evaluate"])
+
+    assert result.exit_code == 0, result.output
+    for query_id in _dev_query_ids():
+        assert query_id in result.output
+    assert "-0.369" in result.output
+
+
+def test_rerank_reads_the_candidates_of_the_local_run(
+    pipeline: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from secondpass import bge
+
+    monkeypatch.setattr(bge, "device", lambda: "cpu")
+    monkeypatch.setattr(bge, "load_scorer", lambda: lambda q, texts: [1.0] * len(texts))
+    write_run(
+        paths.run_file("dev", LOCAL_RUN),
+        {q: [ScoredCandidate("only-ours", 1.0)] for q in _dev_query_ids()},
+        tag=LOCAL_RUN,
+    )
+    runner.invoke(app, ["retrieve"])
+
+    result = runner.invoke(app, ["rerank"])
+
+    assert result.exit_code == 0, result.output
+    reranked = read_run(paths.run_file("dev", "bge"))
+    assert [c.doc_id for c in reranked[_dev_query_ids()[0]]] == ["only-ours"]

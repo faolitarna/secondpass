@@ -23,6 +23,28 @@ class Settings(BaseSettings):
     openrouter_api_key: SecretStr | None = None
 
 
+class MissingJavaError(Exception):
+    """A command that needs Java started without a usable JAVA_HOME."""
+
+
+class JavaSettings(BaseSettings):
+    """JAVA_HOME, from the environment only: PyTerrier does not read `.env`."""
+
+    model_config = SettingsConfigDict(env_ignore_empty=True)
+
+    java_home: Path | None = None
+
+
+def require_java_home(settings: JavaSettings) -> Path:
+    """Return JAVA_HOME, or stop if it does not point to a folder."""
+    if settings.java_home is None or not settings.java_home.is_dir():
+        raise MissingJavaError(
+            "JAVA_HOME is not set to a Java installation. Run `mise install`, then "
+            "run the command in a shell with mise activated, or with `mise exec --`."
+        )
+    return settings.java_home
+
+
 def require_api_key(settings: Settings) -> str:
     """Return the OpenRouter API key, or stop if it is not set."""
     if settings.openrouter_api_key is None:

@@ -1,8 +1,9 @@
 """The secondpass command line: one command for each step of the pipeline."""
 
+from collections.abc import Iterator
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated, NoReturn
+from typing import TYPE_CHECKING, Annotated, NoReturn
 
 import typer
 from rich.console import Console
@@ -10,9 +11,19 @@ from rich.progress import Progress
 from rich.table import Table
 
 from secondpass import paths
-from secondpass.passages import read_passages, write_passages
-from secondpass.runs import Run, read_run, top_candidates, write_run
+from secondpass.first_stage import (
+    LOCAL_RUN,
+    PUBLISHED_RUN,
+    FirstStageError,
+    read_measurements,
+    write_first_stages,
+)
+from secondpass.passages import read_passages
+from secondpass.runs import read_run, write_run
 from secondpass.subset import read_subset
+
+if TYPE_CHECKING:
+    from secondpass.evaluate import Evaluation
 
 app = typer.Typer(
     help="Measure when reranking pays off: a BM25 first stage and three rerankers.",
@@ -23,7 +34,8 @@ errors = Console(stderr=True)
 
 # Settled in AGENTS.md: each Reranker reorders the top 100 Candidates.
 CANDIDATE_COUNT = 100
-FIRST_STAGE_RUN = "bm25-published"
+# The First stage Runs come first in every table, ours before the Published run.
+FIRST_STAGE_RUNS = (LOCAL_RUN, PUBLISHED_RUN)
 
 
 class Subset(StrEnum):
@@ -65,19 +77,36 @@ def _skip_existing(path: Path) -> bool:
     return False
 
 
-def _first_stage_run(subset: Subset) -> Run:
-    """Select the top Candidates of each Query from the Published run."""
-    from secondpass import published_run
+def _progress_over_collection(
+    progress: Progress, label: str, documents: Iterator[tuple[str, str]]
+) -> Iterator[tuple[str, str]]:
+    """Pass the Documents through and show how many are read."""
+    from secondpass import trec_dl
 
-    query_ids = _query_ids(subset)
-    try:
-        run = top_candidates(published_run.scored_docs(), query_ids, CANDIDATE_COUNT)
-    except published_run.PublishedRunError as err:
-        _stop(str(err))
-    missing = sorted(set(query_ids) - run.keys())
-    if missing:
-        _stop(f"The Published run has no Candidates for {missing}.")
-    return run
+    task = progress.add_task(label, total=trec_dl.COLLECTION_SIZE)
+    step = 100_000
+    for count, document in enumerate(documents, start=1):
+        yield document
+        if count % step == 0:
+            progress.advance(task, step)
+    progress.update(task, completed=trec_dl.COLLECTION_SIZE)
+
+
+def _first_stage_table(evaluation: "Evaluation") -> Table:
+    """nDCG@10 and the cost of the index, for each First stage Run."""
+    table = Table(title=f"First stage, {evaluation.subset} subset")
+    table.add_column("Run")
+    for column in ("nDCG@10", "indexing time", "peak RAM"):
+        table.add_column(column, justify="right")
+    for run in evaluation.runs:
+        measured = read_measurements(evaluation.subset, run)
+        duration, memory = "-", "-"
+        if measured is not None:
+            minutes, seconds = divmod(round(measured.indexing_seconds), 60)
+            duration = f"{minutes} min {seconds} s"
+            memory = f"{measured.peak_memory_bytes / 1e9:.2f} GB"
+        table.add_row(run, f"{evaluation.mean(run, 'nDCG@10'):.3f}", duration, memory)
+    return table
 
 
 @app.command()
@@ -86,32 +115,46 @@ def retrieve(
 ) -> None:
     """Run the first stage: BM25 selects the candidates for each query.
 
-    For now the BM25 scores come from the Published run: castorini's BM25
-    top 100 with k1 = 0.9 and b = 0.4.
+    Our own BM25 searches a PyTerrier index of all passages, built on the first
+    run. The Published run of castorini is read next to it, as the check of our
+    setup. Both use k1 = 0.9 and b = 0.4.
     """
     from secondpass import trec_dl
+    from secondpass.config import JavaSettings, MissingJavaError, require_java_home
+    from secondpass.evaluate import evaluate as evaluate_runs
+    from secondpass.local_bm25 import LocalBm25
+    from secondpass.published_run import PublishedBm25, PublishedRunError
 
-    # Each output is skipped on its own, so a missing passages file is
-    # rebuilt from the existing run file.
-    run_path = paths.run_file(subset, FIRST_STAGE_RUN)
-    if _skip_existing(run_path):
-        run = read_run(run_path)
-    else:
-        run = _first_stage_run(subset)
-        write_run(run_path, run, tag=FIRST_STAGE_RUN)
-        console.print(f"Wrote {run_path} with {len(run)} queries.")
-
-    passages_path = paths.passages_file(subset)
-    if _skip_existing(passages_path):
-        return
-    doc_ids = {c.doc_id for candidates in run.values() for c in candidates}
+    try:
+        require_java_home(JavaSettings())
+    except MissingJavaError as err:
+        _stop(str(err))
+    query_ids = _query_ids(subset)
+    texts = trec_dl.queries()
     with Progress(console=console) as progress:
-        task = progress.add_task("Reading passages", total=trec_dl.COLLECTION_SIZE)
-        texts = trec_dl.passages(doc_ids, lambda n: progress.advance(task, n))
-    if len(texts) != len(doc_ids):
-        _stop(f"{len(doc_ids) - len(texts)} Candidates are not in the collection.")
-    write_passages(passages_path, texts)
-    console.print(f"Wrote {passages_path} with {len(texts)} passages.")
+
+        def documents() -> Iterator[tuple[str, str]]:
+            return _progress_over_collection(
+                progress, "Indexing passages", trec_dl.documents()
+            )
+
+        def fetch_passages(doc_ids: set[str]) -> dict[str, str]:
+            task = progress.add_task("Reading passages", total=trec_dl.COLLECTION_SIZE)
+            return trec_dl.passages(doc_ids, lambda n: progress.advance(task, n))
+
+        try:
+            runs = write_first_stages(
+                [LocalBm25(paths.index_dir(), documents), PublishedBm25()],
+                subset,
+                {q: texts[q] for q in query_ids},
+                CANDIDATE_COUNT,
+                fetch_passages,
+            )
+        except (FirstStageError, PublishedRunError) as err:
+            _stop(str(err))
+    evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, query_ids)
+    console.print(_first_stage_table(evaluation))
+    console.print(f"The runs are in {paths.runs_dir(subset)}.")
 
 
 @app.command()
@@ -126,8 +169,9 @@ def rerank(
     run_path = paths.run_file(subset, arm)
     if _skip_existing(run_path):
         return
-    first_stage_path = paths.run_file(subset, FIRST_STAGE_RUN)
-    passages_path = paths.passages_file(subset)
+    # The Arms rerank only the Candidates of our own BM25.
+    first_stage_path = paths.run_file(subset, LOCAL_RUN)
+    passages_path = paths.passages_file(subset, LOCAL_RUN)
     if not first_stage_path.exists() or not passages_path.exists():
         _stop(f"Run `secondpass retrieve --subset {subset}` first.")
     first_stage = read_run(first_stage_path)
@@ -148,6 +192,27 @@ def rerank(
     console.print(f"Wrote {run_path}.")
 
 
+def _difference_table(evaluation: "Evaluation", texts: dict[str, str]) -> Table:
+    """nDCG@10 of each Query for our BM25 against the Published run."""
+    ours = evaluation.per_query(LOCAL_RUN, "nDCG@10")
+    published = evaluation.per_query(PUBLISHED_RUN, "nDCG@10")
+    table = Table(title="Our BM25 against the Published run, nDCG@10 per query")
+    table.add_column("Query ID")
+    table.add_column("Query")
+    for column in ("ours", "published", "difference"):
+        table.add_column(column, justify="right")
+    # Worst for us first, so both ends of the table hold the large differences.
+    for query_id in sorted(ours, key=lambda q: (ours[q] - published[q], q)):
+        table.add_row(
+            query_id,
+            texts[query_id],
+            f"{ours[query_id]:.3f}",
+            f"{published[query_id]:.3f}",
+            f"{ours[query_id] - published[query_id]:+.3f}",
+        )
+    return table
+
+
 @app.command()
 def evaluate(
     subset: SubsetOption = Subset.dev,
@@ -156,10 +221,11 @@ def evaluate(
     from secondpass import trec_dl
     from secondpass.evaluate import evaluate as evaluate_runs
 
-    # The first stage comes first, then the Arms in name order.
+    # The First stage Runs come first, then the Arms in name order.
+    order = {name: position for position, name in enumerate(FIRST_STAGE_RUNS)}
     run_paths = sorted(
         paths.runs_dir(subset).glob("*.run"),
-        key=lambda p: (p.stem != FIRST_STAGE_RUN, p.stem),
+        key=lambda p: (order.get(p.stem, len(order)), p.stem),
     )
     if not run_paths:
         _stop(f"No run files in {paths.runs_dir(subset)}. Run `retrieve` first.")
@@ -178,6 +244,8 @@ def evaluate(
         means = [evaluation.mean(run, m) for m in evaluation.metrics]
         table.add_row(run, *(f"{value:.3f}" for value in means))
     console.print(table)
+    if set(FIRST_STAGE_RUNS) <= set(evaluation.runs):
+        console.print(_difference_table(evaluation, trec_dl.queries()))
     console.print(f"Wrote {out}.")
 
 

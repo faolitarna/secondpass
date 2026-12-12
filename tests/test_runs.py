@@ -33,9 +33,9 @@ def test_run_file_keeps_the_order_and_the_scores(tmp_path: Path) -> None:
         "q1": [ScoredCandidate("d2", 30.5), ScoredCandidate("d3", 20.25)],
         "q2": [ScoredCandidate("d4", -1.0)],
     }
-    path = tmp_path / "runs" / "bm25-published.run"
+    path = tmp_path / "runs" / "local-bm25-pyterrier.run"
 
-    write_run(path, run, tag="bm25-published")
+    write_run(path, run, tag="local-bm25-pyterrier")
 
-    assert path.read_text().splitlines()[0] == "q1 Q0 d2 1 30.5 bm25-published"
+    assert path.read_text().splitlines()[0] == "q1 Q0 d2 1 30.5 local-bm25-pyterrier"
     assert read_run(path) == run

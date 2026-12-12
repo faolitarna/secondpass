@@ -1,18 +1,22 @@
 """Adapter for the Published run: castorini's BM25 top 100 for TREC DL 2019 and 2020.
 
+Castorini made it with Pyserini.
+
 The files come from the Hugging Face dataset castorini/rank_llm_data. Their
 nDCG@10 (0.5058 for 2019, 0.4796 for 2020) matches Anserini's BM25 with
 k1 = 0.9 and b = 0.4. The dataset states no license, so the files stay in
-`local/`. The function downloads on first use, so tests do not call it.
+`local/`. `scored_docs` downloads on first use, so tests replace it or its files.
 """
 
 import hashlib
 import json
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 from secondpass import paths
+from secondpass.first_stage import PUBLISHED_RUN
+from secondpass.runs import Run, top_candidates
 
 # https://huggingface.co/datasets/castorini/rank_llm_data, pinned to one commit.
 REVISION = "39db0a25a552dd2a12012df22029686bf7fdc050"
@@ -67,3 +71,17 @@ def scored_docs() -> Iterator[tuple[str, str, float]]:
                         yield query_id, str(c["docid"]), float(c["score"])
                 except (KeyError, TypeError, ValueError) as err:
                     raise PublishedRunError(f"{path}:{number}: {err}") from err
+
+
+class PublishedBm25:
+    """The First stage that reads the Published run."""
+
+    name = PUBLISHED_RUN
+
+    def retrieve(self, queries: Mapping[str, str], k: int) -> Run:
+        """The best k Candidates of each Query, from the published scores."""
+        return top_candidates(scored_docs(), list(queries), k)
+
+    def measurements(self) -> None:
+        """We did not build its index, so there is nothing to report."""
+        return None

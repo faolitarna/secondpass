@@ -1,0 +1,110 @@
+"""The First stage: one interface for every source of BM25 Candidates.
+
+`write_first_stages` writes each Run together with the text of its Candidates
+and its measurements, so that they cannot get out of step. The run file is
+written last: if it exists, the other outputs of that Run were written too.
+"""
+
+import json
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict, dataclass
+from typing import Protocol
+
+from secondpass import paths
+from secondpass.passages import read_passages, write_passages
+from secondpass.runs import Run, read_run, write_run
+
+# The names of the two adapters and of their Runs.
+LOCAL_RUN = "local-bm25-pyterrier"
+PUBLISHED_RUN = "published-bm25-pyserini"
+
+
+@dataclass(frozen=True)
+class Measurements:
+    """What it cost to build the index of a First stage."""
+
+    indexing_seconds: float
+    # The macOS "peak memory footprint" of the process that built the index.
+    peak_memory_bytes: int
+
+
+class FirstStage(Protocol):
+    """An adapter that connects the First stage to one technology or data source."""
+
+    @property
+    def name(self) -> str:
+        """The name of the adapter and of its Run."""
+        ...
+
+    def retrieve(self, queries: Mapping[str, str], k: int) -> Run:
+        """The best k Candidates of each Query."""
+        ...
+
+    def measurements(self) -> Measurements | None:
+        """The measurements of the index behind `retrieve`, if it has one."""
+        ...
+
+
+class FirstStageError(ValueError):
+    """A First stage cannot give a complete Run."""
+
+
+def read_measurements(subset: str, name: str) -> Measurements | None:
+    """The measurements that were written with a Run, if there are any."""
+    path = paths.measurements_file(subset, name)
+    if not path.exists():
+        return None
+    return Measurements(**json.loads(path.read_text()))
+
+
+def write_first_stages(
+    stages: Sequence[FirstStage],
+    subset: str,
+    queries: Mapping[str, str],
+    k: int,
+    fetch_passages: Callable[[set[str]], Mapping[str, str]],
+) -> dict[str, Run]:
+    """Return the Run of each stage, after writing what is missing on disk.
+
+    An existing run file is kept. `fetch_passages` reads the whole collection,
+    so it is called at most once, for all the Runs together.
+    """
+    runs: dict[str, Run] = {}
+    new: list[FirstStage] = []
+    for stage in stages:
+        path = paths.run_file(subset, stage.name)
+        if path.exists():
+            runs[stage.name] = read_run(path)
+            continue
+        run = stage.retrieve(queries, k)
+        missing = sorted(queries.keys() - run.keys())
+        if missing:
+            raise FirstStageError(f"{stage.name} has no Candidates for {missing}.")
+        runs[stage.name] = run
+        new.append(stage)
+
+    stale: dict[str, set[str]] = {}
+    for name, run in runs.items():
+        wanted = {c.doc_id for candidates in run.values() for c in candidates}
+        path = paths.passages_file(subset, name)
+        if not path.exists() or not wanted <= read_passages(path).keys():
+            stale[name] = wanted
+    if stale:
+        wanted = set().union(*stale.values())
+        texts = fetch_passages(wanted)
+        absent = sorted(wanted - texts.keys())
+        if absent:
+            raise FirstStageError(f"Not in the collection: {absent[:5]}")
+        for name, doc_ids in stale.items():
+            write_passages(
+                paths.passages_file(subset, name), {d: texts[d] for d in doc_ids}
+            )
+
+    for stage in new:
+        measured = stage.measurements()
+        if measured is not None:
+            path = paths.measurements_file(subset, stage.name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(asdict(measured), indent=2) + "\n")
+        write_run(paths.run_file(subset, stage.name), runs[stage.name], tag=stage.name)
+    return runs
