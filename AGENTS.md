@@ -80,13 +80,25 @@ words, with the date.
     range of the run means and the mean per-query change between runs.
 - The stack (2026-12-08):
   - Data: `ir_datasets`.
-  - BM25: bm25s, with k1 = 0.9 and b = 0.4 (the Anserini values). The
-    owner: "yep, and we can change the parameters right?" The Published run
-    checks the setup: castorini's BM25 top 100 for TREC DL, from the Hugging
-    Face dataset `castorini/rank_llm_data`. Its nDCG@10 (0.5058 for 2019,
-    0.4796 for 2020) matches Anserini with these parameters. The official
-    TREC DL candidates have no scores or ranks, so they cannot check a
-    ranking. The owner: "Yes, use them" (2026-12-10).
+  - BM25: PyTerrier, with k1 = 0.9 and b = 0.4 (the Anserini values), Porter
+    stemming and the 33 stopwords of Lucene. It replaces bm25s, whose index
+    build needs about 15 GB of RAM for MS MARCO (extrapolated from 4M
+    passages). The owner: "I'd like to try with PyTerrier, just for fun to
+    learn something not most well known." (2026-12-12). On the parameters:
+    "yep, and we can change the parameters right?" mise installs Java, and
+    `mise.toml` selects Temurin 21. The Published run checks the setup:
+    castorini's BM25 top 100 for TREC DL, from the Hugging Face dataset
+    `castorini/rank_llm_data`. Its nDCG@10 (0.5058 for 2019, 0.4796 for 2020)
+    matches Anserini with these parameters. The official TREC DL candidates
+    have no scores or ranks, so they cannot check a ranking. The owner: "Yes,
+    use them" (2026-12-10). Our nDCG@10 on the 97 queries must be within 0.02
+    of the Published run. The owner: "we need to check, maybe there are
+    differences that we can explain?" (2026-12-12)
+  - First stage: one interface with two adapters, `local-bm25-pyterrier` and
+    `published-bm25-pyserini`. Each Run has the name of its adapter. The Arms
+    rerank only the Candidates of `local-bm25-pyterrier`. The owner:
+    "bm25-published should be published-bm25 and the tech stack identifier
+    used" (2026-12-12).
   - Local reranker: sentence-transformers `CrossEncoder`. The model is pinned
     to one commit of its Hugging Face repository (`REVISION` in
     `src/secondpass/bge.py`), so that every machine loads the same weights.
