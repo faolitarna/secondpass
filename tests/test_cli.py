@@ -32,7 +32,7 @@ def test_help_lists_each_step_with_its_help_text(command: str, help_text: str) -
     assert help_text in result.output
 
 
-def _dev_query_ids() -> list[str]:
+def _development_query_ids() -> list[str]:
     return read_subset(DEVELOPMENT_SUBSET_FILE)
 
 
@@ -61,7 +61,7 @@ def pipeline(data_in: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     The Published run puts the relevant Document first, so its nDCG@10 is 1.
     Ours puts it second, so its nDCG@10 is 1 / log2(3) = 0.631.
     """
-    ids = _dev_query_ids()
+    ids = _development_query_ids()
 
     def scored_docs() -> Iterator[tuple[str, str, float]]:
         for q in ids:
@@ -131,7 +131,7 @@ def test_evaluate_shows_the_difference_of_each_query(pipeline: Path) -> None:
     result = runner.invoke(app, ["evaluate"])
 
     assert result.exit_code == 0, result.output
-    for query_id in _dev_query_ids():
+    for query_id in _development_query_ids():
         assert query_id in result.output
     assert "-0.369" in result.output
 
@@ -145,7 +145,7 @@ def test_rerank_reads_the_candidates_of_the_local_run(
     monkeypatch.setattr(bge, "load_scorer", lambda: lambda q, texts: [1.0] * len(texts))
     write_run(
         paths.run_file("development", LOCAL_RUN),
-        {q: [ScoredCandidate("only-ours", 1.0)] for q in _dev_query_ids()},
+        {q: [ScoredCandidate("only-ours", 1.0)] for q in _development_query_ids()},
         tag=LOCAL_RUN,
     )
     runner.invoke(app, ["retrieve"])
@@ -154,14 +154,14 @@ def test_rerank_reads_the_candidates_of_the_local_run(
 
     assert result.exit_code == 0, result.output
     reranked = read_run(paths.run_file("development", "bge"))
-    assert [c.doc_id for c in reranked[_dev_query_ids()[0]]] == ["only-ours"]
+    assert [c.doc_id for c in reranked[_development_query_ids()[0]]] == ["only-ours"]
 
 
 def test_rerank_stops_when_its_run_is_for_other_candidates(
     pipeline: Path,
 ) -> None:
     runner.invoke(app, ["retrieve"])
-    old = {q: [ScoredCandidate("old-candidate", 1.0)] for q in _dev_query_ids()}
+    old = {q: [ScoredCandidate("old-candidate", 1.0)] for q in _development_query_ids()}
     write_run(paths.run_file("development", "bge"), old, tag="bge")
 
     result = runner.invoke(app, ["rerank"])
