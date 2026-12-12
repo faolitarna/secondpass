@@ -31,7 +31,7 @@ def subset_file(subset: str) -> Path:
 
 
 def runs_dir(subset: str) -> Path:
-    """The run files of one subset. Run files stay out of git."""
+    """The run files of one subset."""
     return LOCAL_DIR / "runs" / subset
 
 
