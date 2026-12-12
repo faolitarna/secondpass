@@ -42,8 +42,8 @@ shows its options.
 Each command takes `--subset dev` (the default: the 10 queries of
 `subsets/dev.txt`) or `--subset all` (the 97 judged queries).
 
-The results go to `results/<subset>/`: the run files, `scores.json` and
-`report.html`. Git ignores `results/dev/`.
+The results go to `results/<subset>/`: the run files, `scores.json`, the
+measurements and `report.html`. Git ignores the run files and `results/dev/`.
 
 The first `retrieve` downloads MS MARCO (about 1 GB, 3.8 GB unpacked) and the
 Published run into `local/`. The first `rerank` downloads bge-reranker-v2-m3

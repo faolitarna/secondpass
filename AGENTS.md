@@ -114,8 +114,9 @@ words, with the date.
     etc."
   - Report: HTML from a Jinja2 template, with Altair charts. A local
     interactive file with Vega embedded is gitignored; an exported file
-    with SVG charts via vl-convert is committed. Run files are committed;
-    passage text never is. The owner: "html file as output … good
+    with SVG charts via vl-convert is committed. Run files and passage text
+    are not committed. The owner (2026-12-12): "I don't want them on git."
+    The owner: "html file as output … good
     practices for data visualisation"; on Altair: "let's us altair, nice".
 - The Python setup (2026-12-09), from `research/python-practices.md`:
   - Layout: the uv default, with the package in `src/secondpass/`.
