@@ -20,7 +20,7 @@ def test_draw_subset_takes_per_year_queries_and_repeats_with_the_same_seed() -> 
 def test_subset_file_keeps_the_query_ids_and_skips_comment_lines(
     tmp_path: Path,
 ) -> None:
-    path = tmp_path / "dev.txt"
+    path = tmp_path / "development.txt"
 
     write_subset(path, ["q1", "q2"], header="seed: 7")
 

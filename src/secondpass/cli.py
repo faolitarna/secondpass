@@ -43,8 +43,8 @@ FIRST_STAGE_RUNS = (LOCAL_RUN, PUBLISHED_RUN)
 class Subset(StrEnum):
     """The Queries a command works on."""
 
-    dev = "dev"
-    all = "all"
+    development = "development"
+    all_judged = "all-judged"
 
 
 class Arm(StrEnum):
@@ -53,7 +53,10 @@ class Arm(StrEnum):
     bge = "bge"
 
 
-SUBSET_HELP = "dev: the 10 queries of subsets/dev.txt. all: the 97 judged queries."
+SUBSET_HELP = (
+    "development: the 10 queries of subsets/development.txt. "
+    "all-judged: the 97 judged queries."
+)
 SubsetOption = Annotated[Subset, typer.Option(help=SUBSET_HELP)]
 ArmOption = Annotated[Arm, typer.Option(help="The Reranker to run.")]
 
@@ -64,7 +67,7 @@ def _stop(message: str) -> NoReturn:
 
 
 def _query_ids(subset: Subset) -> list[str]:
-    if subset is Subset.dev:
+    if subset is Subset.development:
         return read_subset(paths.subset_file(subset))
     from secondpass import trec_dl
 
@@ -98,7 +101,7 @@ def _first_stage_table(evaluation: "Evaluation") -> Table:
 
 @app.command()
 def retrieve(
-    subset: SubsetOption = Subset.dev,
+    subset: SubsetOption = Subset.development,
 ) -> None:
     """Run the first stage: BM25 selects the candidates for each query.
 
@@ -159,7 +162,7 @@ def _candidates(run: Run) -> set[tuple[str, str]]:
 
 @app.command()
 def rerank(
-    subset: SubsetOption = Subset.dev,
+    subset: SubsetOption = Subset.development,
     arm: ArmOption = Arm.bge,
 ) -> None:
     """Reorder the candidates of the first stage with one reranker arm."""
@@ -222,7 +225,7 @@ def _difference_table(evaluation: "Evaluation", texts: dict[str, str]) -> Table:
 
 @app.command()
 def evaluate(
-    subset: SubsetOption = Subset.dev,
+    subset: SubsetOption = Subset.development,
 ) -> None:
     """Score each run against the qrels: nDCG@10 and the other metrics."""
     from secondpass import trec_dl
@@ -258,7 +261,7 @@ def evaluate(
 
 @app.command()
 def report(
-    subset: SubsetOption = Subset.dev,
+    subset: SubsetOption = Subset.development,
 ) -> None:
     """Write the HTML report with the tables and charts of the scored runs."""
     from secondpass.evaluate import Evaluation

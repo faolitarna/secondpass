@@ -1,7 +1,7 @@
 """The folders the pipeline reads and writes, all relative to the repo root.
 
 Data and run files go in `local/`, which git ignores. Results go in
-`results/<subset>/`; git ignores `results/dev/`.
+`results/<subset>/`; git ignores `results/development/`.
 
 Each path is a function that reads `LOCAL_DIR`, `SUBSETS_DIR` or `RESULTS_DIR`
 when it is called. A test can then redirect every path by patching those three.

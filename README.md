@@ -43,12 +43,12 @@ There is one command for each step of the pipeline:
 `uv run secondpass --help` lists the commands, and `--help` after a command
 shows its options.
 
-Each command takes `--subset dev` (the default: the 10 queries of
-`subsets/dev.txt`) or `--subset all` (the 97 judged queries).
+Each command takes `--subset development` (the default: the 10 queries of
+`subsets/development.txt`) or `--subset all-judged` (the 97 judged queries).
 
 The results go to `results/<subset>/`: `scores.json`, the measurements and
 `report.html`. The run files go to `local/runs/<subset>/`. Git ignores
-`local/` and `results/dev/`.
+`local/` and `results/development/`.
 
 The first `retrieve` downloads MS MARCO (about 1 GB, 3.8 GB unpacked), the
 Published run and Terrier's Java files (113 MB) into `local/`. Then it builds

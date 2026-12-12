@@ -12,7 +12,7 @@ from secondpass.runs import Run, ScoredCandidate, read_run, write_run
 from secondpass.subset import read_subset
 
 runner = CliRunner()
-DEV_SUBSET_FILE = paths.subset_file("dev")
+DEVELOPMENT_SUBSET_FILE = paths.subset_file("development")
 
 
 @pytest.mark.parametrize(
@@ -33,7 +33,7 @@ def test_help_lists_each_step_with_its_help_text(command: str, help_text: str) -
 
 
 def _dev_query_ids() -> list[str]:
-    return read_subset(DEV_SUBSET_FILE)
+    return read_subset(DEVELOPMENT_SUBSET_FILE)
 
 
 class FakeLocalBm25:
@@ -86,8 +86,8 @@ def test_retrieve_writes_both_runs_and_compares_them(pipeline: Path) -> None:
 
     assert result.exit_code == 0, result.output
     for name in (LOCAL_RUN, PUBLISHED_RUN):
-        assert len(read_run(paths.run_file("dev", name))) == 10
-        assert set(read_passages(paths.passages_file("dev", name))) == {
+        assert len(read_run(paths.run_file("development", name))) == 10
+        assert set(read_passages(paths.passages_file("development", name))) == {
             "relevant",
             "other",
         }
@@ -106,7 +106,7 @@ def test_retrieve_stops_with_a_message_without_java(
 
     assert result.exit_code == 1
     assert "JAVA_HOME" in result.output
-    assert not paths.run_file("dev", LOCAL_RUN).exists()
+    assert not paths.run_file("development", LOCAL_RUN).exists()
 
 
 def test_retrieve_stops_with_a_message_when_the_published_run_is_malformed(
@@ -122,7 +122,7 @@ def test_retrieve_stops_with_a_message_when_the_published_run_is_malformed(
 
     assert result.exit_code == 1
     assert "run.jsonl:3" in result.output
-    assert not paths.run_file("dev", PUBLISHED_RUN).exists()
+    assert not paths.run_file("development", PUBLISHED_RUN).exists()
 
 
 def test_evaluate_shows_the_difference_of_each_query(pipeline: Path) -> None:
@@ -144,7 +144,7 @@ def test_rerank_reads_the_candidates_of_the_local_run(
     monkeypatch.setattr(bge, "device", lambda: "cpu")
     monkeypatch.setattr(bge, "load_scorer", lambda: lambda q, texts: [1.0] * len(texts))
     write_run(
-        paths.run_file("dev", LOCAL_RUN),
+        paths.run_file("development", LOCAL_RUN),
         {q: [ScoredCandidate("only-ours", 1.0)] for q in _dev_query_ids()},
         tag=LOCAL_RUN,
     )
@@ -153,7 +153,7 @@ def test_rerank_reads_the_candidates_of_the_local_run(
     result = runner.invoke(app, ["rerank"])
 
     assert result.exit_code == 0, result.output
-    reranked = read_run(paths.run_file("dev", "bge"))
+    reranked = read_run(paths.run_file("development", "bge"))
     assert [c.doc_id for c in reranked[_dev_query_ids()[0]]] == ["only-ours"]
 
 
@@ -162,13 +162,13 @@ def test_rerank_stops_when_its_run_is_for_other_candidates(
 ) -> None:
     runner.invoke(app, ["retrieve"])
     old = {q: [ScoredCandidate("old-candidate", 1.0)] for q in _dev_query_ids()}
-    write_run(paths.run_file("dev", "bge"), old, tag="bge")
+    write_run(paths.run_file("development", "bge"), old, tag="bge")
 
     result = runner.invoke(app, ["rerank"])
 
     assert result.exit_code == 1
     assert "Delete" in result.output
-    assert read_run(paths.run_file("dev", "bge")) == old
+    assert read_run(paths.run_file("development", "bge")) == old
 
 
 def test_retrieve_says_which_runs_it_keeps(pipeline: Path) -> None:

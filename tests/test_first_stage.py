@@ -57,14 +57,14 @@ def test_each_run_is_written_with_the_passages_of_its_own_candidates(
     collection = FakeCollection()
     stages = [FakeStage("one", _run("d1", "d2")), FakeStage("two", _run("d2", "d3"))]
 
-    write_first_stages(stages, "dev", QUERIES, 100, collection)
+    write_first_stages(stages, "development", QUERIES, 100, collection)
 
-    assert read_run(paths.run_file("dev", "two")) == _run("d2", "d3")
-    assert read_passages(paths.passages_file("dev", "one")) == {
+    assert read_run(paths.run_file("development", "two")) == _run("d2", "d3")
+    assert read_passages(paths.passages_file("development", "one")) == {
         "d1": "text of d1",
         "d2": "text of d2",
     }
-    assert read_passages(paths.passages_file("dev", "two")) == {
+    assert read_passages(paths.passages_file("development", "two")) == {
         "d2": "text of d2",
         "d3": "text of d3",
     }
@@ -78,21 +78,21 @@ def test_the_measurements_of_a_stage_are_kept_with_its_run(data_in: Path) -> Non
         FakeStage("unmeasured", _run("d1")),
     ]
 
-    write_first_stages(stages, "dev", QUERIES, 100, FakeCollection())
+    write_first_stages(stages, "development", QUERIES, 100, FakeCollection())
 
-    assert read_measurements("dev", "measured") == measured
-    assert read_measurements("dev", "unmeasured") is None
+    assert read_measurements("development", "measured") == measured
+    assert read_measurements("development", "unmeasured") is None
 
 
 def test_an_existing_run_is_kept_and_its_missing_passages_are_fetched(
     data_in: Path,
 ) -> None:
     stage = FakeStage("one", _run("d1"))
-    write_first_stages([stage], "dev", QUERIES, 100, FakeCollection())
-    paths.passages_file("dev", "one").unlink()
+    write_first_stages([stage], "development", QUERIES, 100, FakeCollection())
+    paths.passages_file("development", "one").unlink()
     collection = FakeCollection()
 
-    write_first_stages([stage], "dev", QUERIES, 100, collection)
+    write_first_stages([stage], "development", QUERIES, 100, collection)
 
     assert stage.calls == 1
     assert collection.passes == [{"d1"}]
@@ -100,20 +100,20 @@ def test_an_existing_run_is_kept_and_its_missing_passages_are_fetched(
 
 def test_passages_that_do_not_cover_the_run_are_fetched_again(data_in: Path) -> None:
     stage = FakeStage("one", _run("d1", "d2"))
-    write_first_stages([stage], "dev", QUERIES, 100, FakeCollection())
-    write_passages(paths.passages_file("dev", "one"), {"d1": "text of d1"})
+    write_first_stages([stage], "development", QUERIES, 100, FakeCollection())
+    write_passages(paths.passages_file("development", "one"), {"d1": "text of d1"})
 
-    write_first_stages([stage], "dev", QUERIES, 100, FakeCollection())
+    write_first_stages([stage], "development", QUERIES, 100, FakeCollection())
 
-    assert set(read_passages(paths.passages_file("dev", "one"))) == {"d1", "d2"}
+    assert set(read_passages(paths.passages_file("development", "one"))) == {"d1", "d2"}
 
 
 def test_nothing_is_fetched_when_every_output_exists(data_in: Path) -> None:
     stage = FakeStage("one", _run("d1"))
-    write_first_stages([stage], "dev", QUERIES, 100, FakeCollection())
+    write_first_stages([stage], "development", QUERIES, 100, FakeCollection())
     collection = FakeCollection()
 
-    runs = write_first_stages([stage], "dev", QUERIES, 100, collection)
+    runs = write_first_stages([stage], "development", QUERIES, 100, collection)
 
     assert collection.passes == []
     assert runs == {"one": _run("d1")}
@@ -125,15 +125,15 @@ def test_a_query_without_candidates_stops_the_run_from_being_written(
     stage = FakeStage("one", {"q1": [ScoredCandidate("d1", 1.0)]})
 
     with pytest.raises(FirstStageError, match="q2"):
-        write_first_stages([stage], "dev", QUERIES, 100, FakeCollection())
+        write_first_stages([stage], "development", QUERIES, 100, FakeCollection())
 
-    assert not paths.run_file("dev", "one").exists()
+    assert not paths.run_file("development", "one").exists()
 
 
 def test_a_document_missing_from_the_collection_writes_no_run(data_in: Path) -> None:
     with pytest.raises(FirstStageError, match="d1"):
         write_first_stages(
-            [FakeStage("one", _run("d1"))], "dev", QUERIES, 100, lambda ids: {}
+            [FakeStage("one", _run("d1"))], "development", QUERIES, 100, lambda ids: {}
         )
 
-    assert not paths.run_file("dev", "one").exists()
+    assert not paths.run_file("development", "one").exists()
