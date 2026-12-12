@@ -21,9 +21,9 @@ You need uv and mise. Then run these commands once in the repo folder:
 
 `mise install` installs Java 21 (`mise.toml`). `uv sync` installs Python 3.13
 and the dependencies. `uv run prek install` turns on the git hooks. Before
-each commit, prek runs `./run-code-checks` and a check for private keys. Before each push, it runs `uv audit`. Git does not
-turn on hooks from a cloned repo by itself, so each clone needs this step
-once.
+each commit, prek runs `./run-code-checks` and a check for private keys.
+Before each push, it runs `uv audit`. Git does not turn on hooks from a cloned
+repo by itself, so each clone needs this step once.
 
 `retrieve` needs `JAVA_HOME`. A shell with mise activated sets it. In other
 shells, put `mise exec --` before the command.
