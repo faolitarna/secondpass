@@ -53,13 +53,13 @@ The results go to `results/<subset>/`: `scores.json`, the measurements and
 The first `retrieve` downloads MS MARCO (about 1 GB, 3.8 GB unpacked), the
 Published run and Terrier's Java files (113 MB) into `local/`. Then it builds
 the index in `local/index/` (1.4 GB). On an Apple M1 Pro with 16 GB of RAM, the
-build took 5 min 40 s, with a peak of 4.3 GB of RAM. The first `rerank`
+build took 5 min 54 s, with a peak of 4.2 GB of RAM. The first `rerank`
 downloads bge-reranker-v2-m3 (about 2 GB) into the Hugging Face cache.
 
-A command keeps an output that exists. Each index and Run has a
+`retrieve` and `rerank` keep an index or a Run that exists. Each one has a
 record of what made it. If that changed, the command stops and names the file
 to delete. It does not rebuild by itself. To redo a Run on purpose, delete its
-run file.
+run file. `evaluate` and `report` write their output again each time.
 
 ## Known limits
 
