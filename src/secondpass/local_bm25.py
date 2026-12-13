@@ -13,8 +13,9 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from secondpass import paths
-from secondpass.first_stage import LOCAL_RUN, Measurements
+from secondpass import paths, trec_dl
+from secondpass.first_stage import LOCAL_RUN, Measurements, queries_checksum
+from secondpass.record import check_record, save_record
 from secondpass.runs import Run, ScoredCandidate, rank
 
 # Pinned: without a version, PyTerrier asks Maven for the newest one on every
@@ -37,11 +38,34 @@ STOPWORDS = (
     "the their then there these they this to was will with"
 ).split()
 
+STEMMER = "porter"
+
 # The longest document ID the index can hold.
 DOC_ID_LENGTH = 20
 
 # Written after the build succeeds, so it also marks the index as complete.
 MEASUREMENTS_FILE = "measurements.json"
+
+
+def index_record() -> dict[str, object]:
+    """The settings and inputs of the index."""
+    return {
+        "collection": trec_dl.COLLECTION,
+        "terrier": TERRIER_VERSION,
+        "stemmer": STEMMER,
+        "stopwords": " ".join(STOPWORDS),
+        "document_id_length": DOC_ID_LENGTH,
+    }
+
+
+def run_record(queries: Mapping[str, str], k: int) -> dict[str, object]:
+    """The settings and inputs of a Run of this adapter, the index included."""
+    return index_record() | {
+        "k1": CONTROLS["bm25.k_1"],
+        "b": CONTROLS["c"],
+        "candidates": k,
+        "queries": queries_checksum(queries),
+    }
 
 
 def _peak_memory_bytes() -> int:
@@ -84,12 +108,27 @@ class LocalBm25:
         """The indexing time and peak memory of the saved index."""
         return Measurements.load(self._index_dir / MEASUREMENTS_FILE)
 
+    def record(self, queries: Mapping[str, str], k: int) -> dict[str, object]:
+        """What `retrieve` makes a Run from."""
+        return run_record(queries, k)
+
     def retrieve(self, queries: Mapping[str, str], k: int) -> Run:
-        """Search the index, which is built first if it is not complete."""
+        """Search the index, which is built first if it is not complete.
+
+        A complete index that is stale stops the search.
+        """
+        complete = self.measurements() is not None
+        if complete:
+            check_record(
+                self._index_dir / "data.properties",
+                index_record(),
+                delete=self._index_dir,
+                command="retrieve",
+            )
         pt = _pyterrier()
         import pandas as pd
 
-        if self.measurements() is None:
+        if not complete:
             self._build(pt)
         index = pt.IndexFactory.of(str(self._index_dir / "data.properties"))
         # Tokenise first: Terrier reads "define: x" as a search in a field.
@@ -112,7 +151,7 @@ class LocalBm25:
         self._index_dir.mkdir(parents=True)
         indexer = pt.IterDictIndexer(
             str(self._index_dir),
-            stemmer=pt.TerrierStemmer.porter,
+            stemmer=getattr(pt.TerrierStemmer, STEMMER),
             stopwords=STOPWORDS,
             # Room for a document ID; MS MARCO's have at most 7 characters.
             meta={"docno": DOC_ID_LENGTH},
@@ -128,4 +167,5 @@ class LocalBm25:
             {"docno": d, "text": t} for d, t in itertools.chain(head, documents)
         )
         measured = Measurements(time.perf_counter() - started, _peak_memory_bytes())
+        save_record(self._index_dir / "data.properties", index_record())
         measured.save(self._index_dir / MEASUREMENTS_FILE)

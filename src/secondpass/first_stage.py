@@ -3,6 +3,7 @@
 `write_first_stages` writes each Run together with the text of its Candidates
 and its measurements, so that they cannot get out of step. The run file is
 written last: if it exists, the other outputs of that Run were written too.
+An existing Run is kept only if its record matches (see `record.py`).
 """
 
 import json
@@ -13,6 +14,7 @@ from typing import Protocol, Self
 
 from secondpass import paths
 from secondpass.passages import read_passages, write_passages
+from secondpass.record import check_record, checksum, save_record
 from secondpass.runs import Run, read_run, write_run
 
 # The names of the two adapters and of their Runs.
@@ -47,6 +49,10 @@ class FirstStage(Protocol):
         """The name of the adapter and of its Run."""
         ...
 
+    def record(self, queries: Mapping[str, str], k: int) -> dict[str, object]:
+        """The settings and inputs that `retrieve` makes a Run from."""
+        ...
+
     def retrieve(self, queries: Mapping[str, str], k: int) -> Run:
         """The best k Candidates of each Query."""
         ...
@@ -58,6 +64,11 @@ class FirstStage(Protocol):
 
 class FirstStageError(ValueError):
     """A First stage cannot give a complete Run."""
+
+
+def queries_checksum(queries: Mapping[str, str]) -> str:
+    """The checksum of the IDs and texts of some Queries."""
+    return checksum(json.dumps(sorted(queries.items())).encode())
 
 
 def read_measurements(subset: str, name: str) -> Measurements | None:
@@ -74,9 +85,18 @@ def write_first_stages(
 ) -> dict[str, Run]:
     """Return the Run of each stage, after writing what is missing on disk.
 
-    An existing run file is kept. `fetch_passages` reads the whole collection,
-    so it is called at most once, for all the Runs together.
+    An existing run file is kept, and a stale one stops the command.
+    `fetch_passages` reads the whole collection, so it is called at most once,
+    for all the Runs together.
     """
+    records = {stage.name: stage.record(queries, k) for stage in stages}
+    # Check every kept Run first, so that a stale one stops before slow work.
+    for stage in stages:
+        path = paths.run_file(subset, stage.name)
+        if path.exists():
+            command = f"retrieve --subset {subset}"
+            check_record(path, records[stage.name], delete=path, command=command)
+
     runs: dict[str, Run] = {}
     new: list[FirstStage] = []
     for stage in stages:
@@ -112,5 +132,7 @@ def write_first_stages(
         measured = stage.measurements()
         if measured is not None:
             measured.save(paths.measurements_file(subset, stage.name))
-        write_run(paths.run_file(subset, stage.name), runs[stage.name], tag=stage.name)
+        path = paths.run_file(subset, stage.name)
+        save_record(path, records[stage.name])
+        write_run(path, runs[stage.name], tag=stage.name)
     return runs

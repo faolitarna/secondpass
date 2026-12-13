@@ -8,14 +8,14 @@ k1 = 0.9 and b = 0.4. The dataset states no license, so the files stay in
 `local/`. `scored_docs` downloads on first use, so tests replace it or its files.
 """
 
-import hashlib
 import json
 import urllib.request
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 from secondpass import paths
-from secondpass.first_stage import PUBLISHED_RUN
+from secondpass.first_stage import PUBLISHED_RUN, queries_checksum
+from secondpass.record import checksum, file_checksum
 from secondpass.runs import Run, top_candidates
 
 # https://huggingface.co/datasets/castorini/rank_llm_data, pinned to one commit.
@@ -40,19 +40,15 @@ class PublishedRunError(ValueError):
     """A Published run file is not the file we pinned, or a line is malformed."""
 
 
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def _download(name: str, sha256: str) -> Path:
     folder = paths.published_run_dir()
     path = folder / name
-    if path.exists() and _sha256(path) == sha256:
+    if file_checksum(path) == sha256:
         return path
     folder.mkdir(parents=True, exist_ok=True)
     with urllib.request.urlopen(f"{BASE_URL}/{name}", timeout=TIMEOUT_SECONDS) as r:  # noqa: S310 - fixed https URL
         path.write_bytes(r.read())
-    if _sha256(path) != sha256:
+    if file_checksum(path) != sha256:
         path.unlink()
         raise PublishedRunError(f"{name} does not match its pinned SHA-256.")
     return path
@@ -73,10 +69,24 @@ def scored_docs() -> Iterator[tuple[str, str, float]]:
                     raise PublishedRunError(f"{path}:{number}: {err}") from err
 
 
+def run_record(queries: Mapping[str, str], k: int) -> dict[str, object]:
+    """The settings and inputs of a Run of this adapter."""
+    return {
+        "revision": REVISION,
+        "files": checksum(json.dumps(FILES).encode()),
+        "candidates": k,
+        "queries": queries_checksum(queries),
+    }
+
+
 class PublishedBm25:
     """The First stage that reads the Published run."""
 
     name = PUBLISHED_RUN
+
+    def record(self, queries: Mapping[str, str], k: int) -> dict[str, object]:
+        """What `retrieve` makes a Run from."""
+        return run_record(queries, k)
 
     def retrieve(self, queries: Mapping[str, str], k: int) -> Run:
         """The best k Candidates of each Query, from the published scores."""

@@ -4,7 +4,9 @@ The model downloads on first use, so tests do not call this module.
 """
 
 from collections.abc import Sequence
+from pathlib import Path
 
+from secondpass.record import file_checksum
 from secondpass.rerank import Scorer
 
 # https://huggingface.co/BAAI/bge-reranker-v2-m3
@@ -15,6 +17,17 @@ REVISION = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
 # MS MARCO passages are short; 512 tokens keep the memory low on a laptop.
 MAX_LENGTH = 512
 BATCH_SIZE = 32
+
+
+def run_record(first_stage: Path, passages: Path) -> dict[str, object]:
+    """The settings and inputs of a Run of this Arm."""
+    return {
+        "model": MODEL,
+        "revision": REVISION,
+        "max_length": MAX_LENGTH,
+        "first_stage_run": file_checksum(first_stage),
+        "passages": file_checksum(passages),
+    }
 
 
 def device() -> str:

@@ -2,7 +2,6 @@
 
 from collections.abc import Callable, Iterator
 from enum import StrEnum
-from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, NoReturn
 
 import typer
@@ -19,7 +18,8 @@ from secondpass.first_stage import (
     write_first_stages,
 )
 from secondpass.passages import read_passages
-from secondpass.runs import Run, read_run, write_run
+from secondpass.record import StaleFileError, check_record, save_record
+from secondpass.runs import read_run, write_run
 from secondpass.subset import read_subset
 
 if TYPE_CHECKING:
@@ -74,12 +74,39 @@ def _query_ids(subset: Subset) -> list[str]:
     return [q for ids in trec_dl.judged_query_ids_by_year().values() for q in ids]
 
 
-def _skip_existing(path: Path) -> bool:
-    """Print a skip message and return True if the output at `path` exists."""
-    if path.exists():
-        console.print(f"[yellow]Skipped: {path} exists. Delete it to redo.[/yellow]")
-        return True
-    return False
+def _queries(subset: Subset) -> dict[str, str]:
+    """The ID and text of each Query of the subset."""
+    from secondpass import trec_dl
+
+    texts = trec_dl.queries()
+    return {q: texts[q] for q in _query_ids(subset)}
+
+
+def _bge_record(subset: Subset) -> dict[str, object]:
+    """The record of the bge Run: it reranks the Run of our own BM25."""
+    from secondpass import bge
+
+    return bge.run_record(
+        paths.run_file(subset, LOCAL_RUN), paths.passages_file(subset, LOCAL_RUN)
+    )
+
+
+def _check_run(subset: Subset, name: str, queries: dict[str, str]) -> None:
+    """Stop if the Run file `name` is stale, or if no command writes it."""
+    from secondpass import local_bm25, published_run
+
+    path = paths.run_file(subset, name)
+    command = f"retrieve --subset {subset}"
+    if name == LOCAL_RUN:
+        record = local_bm25.run_record(queries, CANDIDATE_COUNT)
+    elif name == PUBLISHED_RUN:
+        record = published_run.run_record(queries, CANDIDATE_COUNT)
+    elif name == Arm.bge:
+        record = _bge_record(subset)
+        command = f"rerank --subset {subset}"
+    else:
+        raise StaleFileError(f"{path} is not a Run that a command writes. Delete it.")
+    check_record(path, record, delete=path, command=command)
 
 
 def _first_stage_table(evaluation: "Evaluation") -> Table:
@@ -120,14 +147,8 @@ def retrieve(
     except MissingJavaError as err:
         _stop(str(err))
     query_ids = _query_ids(subset)
-    texts = trec_dl.queries()
-    for name in FIRST_STAGE_RUNS:
-        path = paths.run_file(subset, name)
-        if path.exists():
-            console.print(
-                f"[yellow]Kept the existing {name} run. To redo it, delete "
-                f"{path}.[/yellow]"
-            )
+    queries = _queries(subset)
+    kept = [n for n in FIRST_STAGE_RUNS if paths.run_file(subset, n).exists()]
     with Progress(console=console) as progress:
 
         def collection_bar(label: str) -> Callable[[int], None]:
@@ -144,20 +165,20 @@ def retrieve(
             runs = write_first_stages(
                 [LocalBm25(paths.index_dir(), documents), PublishedBm25()],
                 subset,
-                {q: texts[q] for q in query_ids},
+                queries,
                 CANDIDATE_COUNT,
                 fetch_passages,
             )
-        except (FirstStageError, PublishedRunError) as err:
+        except (FirstStageError, PublishedRunError, StaleFileError) as err:
             _stop(str(err))
+    for name in kept:
+        console.print(
+            f"[yellow]Kept the existing {name} run. To redo it, delete "
+            f"{paths.run_file(subset, name)}.[/yellow]"
+        )
     evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, query_ids)
     console.print(_first_stage_table(evaluation))
     console.print(f"The runs are in {paths.runs_dir(subset)}.")
-
-
-def _candidates(run: Run) -> set[tuple[str, str]]:
-    """Each Candidate of a Run as (query ID, document ID)."""
-    return {(q, c.doc_id) for q, candidates in run.items() for c in candidates}
 
 
 @app.command()
@@ -175,19 +196,22 @@ def rerank(
     passages_path = paths.passages_file(subset, LOCAL_RUN)
     if not first_stage_path.exists() or not passages_path.exists():
         _stop(f"Run `secondpass retrieve --subset {subset}` first.")
-    first_stage = read_run(first_stage_path)
-    if run_path.exists():
-        # A Run for other Candidates would be scored as if it were current.
-        if _candidates(read_run(run_path)) != _candidates(first_stage):
-            _stop(
-                f"{run_path} reranks other Candidates than the first stage now "
-                "has. Delete it and run `rerank` again."
+    queries = _queries(subset)
+    try:
+        _check_run(subset, LOCAL_RUN, queries)
+        if run_path.exists():
+            _check_run(subset, arm, queries)
+            console.print(
+                f"[yellow]Skipped: {run_path} exists. Delete it to redo.[/yellow]"
             )
-        _skip_existing(run_path)
-        return
+            return
+    except StaleFileError as err:
+        _stop(str(err))
+    first_stage = read_run(first_stage_path)
     passages = read_passages(passages_path)
 
     console.print(f"Loading {bge.MODEL} on {bge.device()}.")
+    record = _bge_record(subset)
     score = bge.load_scorer()
     with Progress(console=console) as progress:
         task = progress.add_task(f"Reranking with {arm}", total=len(first_stage))
@@ -198,6 +222,7 @@ def rerank(
             score,
             after_query=lambda: progress.advance(task),
         )
+    save_record(run_path, record)
     write_run(run_path, run, tag=str(arm))
     console.print(f"Wrote {run_path}.")
 
@@ -240,6 +265,12 @@ def evaluate(
     if not run_paths:
         _stop(f"No run files in {paths.runs_dir(subset)}. Run `retrieve` first.")
     query_ids = _query_ids(subset)
+    queries = _queries(subset)
+    try:
+        for path in run_paths:
+            _check_run(subset, path.stem, queries)
+    except StaleFileError as err:
+        _stop(str(err))
     evaluation = evaluate_runs(
         {p.stem: read_run(p) for p in run_paths}, trec_dl.qrels(), subset, query_ids
     )

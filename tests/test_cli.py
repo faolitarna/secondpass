@@ -44,6 +44,9 @@ class FakeLocalBm25:
     def __init__(self, index_dir: Path, documents: object) -> None:
         pass
 
+    def record(self, queries: Mapping[str, str], k: int) -> dict[str, object]:
+        return local_bm25.run_record(queries, k)
+
     def retrieve(self, queries: Mapping[str, str], k: int) -> Run:
         return {
             q: [ScoredCandidate("other", 2.0), ScoredCandidate("relevant", 1.0)]
@@ -136,18 +139,23 @@ def test_evaluate_shows_the_difference_of_each_query(pipeline: Path) -> None:
     assert "-0.369" in result.output
 
 
-def test_rerank_reads_the_candidates_of_the_local_run(
-    pipeline: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+@pytest.fixture
+def reranker(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A Reranker that gives every Candidate the same score."""
     from secondpass import bge
 
     monkeypatch.setattr(bge, "device", lambda: "cpu")
     monkeypatch.setattr(bge, "load_scorer", lambda: lambda q, texts: [1.0] * len(texts))
-    write_run(
-        paths.run_file("development", LOCAL_RUN),
-        {q: [ScoredCandidate("only-ours", 1.0)] for q in _development_query_ids()},
-        tag=LOCAL_RUN,
-    )
+
+
+def _find_only_ours(self: FakeLocalBm25, queries: Mapping[str, str], k: int) -> Run:
+    return {q: [ScoredCandidate("only-ours", 1.0)] for q in queries}
+
+
+def test_rerank_reads_the_candidates_of_the_local_run(
+    pipeline: Path, reranker: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(FakeLocalBm25, "retrieve", _find_only_ours)
     runner.invoke(app, ["retrieve"])
 
     result = runner.invoke(app, ["rerank"])
@@ -155,20 +163,50 @@ def test_rerank_reads_the_candidates_of_the_local_run(
     assert result.exit_code == 0, result.output
     reranked = read_run(paths.run_file("development", "bge"))
     assert [c.doc_id for c in reranked[_development_query_ids()[0]]] == ["only-ours"]
+    assert runner.invoke(app, ["rerank"]).exit_code == 0
+    assert runner.invoke(app, ["evaluate"]).exit_code == 0
 
 
-def test_rerank_stops_when_its_run_is_for_other_candidates(
-    pipeline: Path,
+@pytest.mark.parametrize("command", ["rerank", "evaluate"])
+def test_a_reranked_run_of_an_older_first_stage_is_stale(
+    pipeline: Path, reranker: None, monkeypatch: pytest.MonkeyPatch, command: str
 ) -> None:
     runner.invoke(app, ["retrieve"])
-    old = {q: [ScoredCandidate("old-candidate", 1.0)] for q in _development_query_ids()}
-    write_run(paths.run_file("development", "bge"), old, tag="bge")
+    runner.invoke(app, ["rerank"])
+    paths.run_file("development", LOCAL_RUN).unlink()
+    monkeypatch.setattr(FakeLocalBm25, "retrieve", _find_only_ours)
+    runner.invoke(app, ["retrieve"])
+    old = paths.run_file("development", "bge").read_text()
 
-    result = runner.invoke(app, ["rerank"])
+    result = runner.invoke(app, [command])
 
     assert result.exit_code == 1
-    assert "Delete" in result.output
-    assert read_run(paths.run_file("development", "bge")) == old
+    assert "first_stage_runchanged" in _one_line(result.output)
+    assert paths.run_file("development", "bge").read_text() == old
+    assert not paths.scores_file("development").exists()
+
+
+@pytest.mark.parametrize("command", ["rerank", "evaluate"])
+def test_a_first_stage_run_with_other_settings_is_stale_for_later_steps(
+    pipeline: Path, reranker: None, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    runner.invoke(app, ["retrieve"])
+    monkeypatch.setitem(local_bm25.CONTROLS, "c", "0.75")
+
+    result = runner.invoke(app, [command])
+
+    assert result.exit_code == 1
+    assert "bwas0.4,now0.75" in _one_line(result.output)
+
+
+def test_evaluate_stops_at_a_run_file_that_no_command_writes(pipeline: Path) -> None:
+    runner.invoke(app, ["retrieve"])
+    write_run(paths.run_file("development", "stray"), {}, tag="stray")
+
+    result = runner.invoke(app, ["evaluate"])
+
+    assert result.exit_code == 1
+    assert "stray" in result.output
 
 
 def test_retrieve_says_which_runs_it_keeps(pipeline: Path) -> None:
@@ -178,3 +216,24 @@ def test_retrieve_says_which_runs_it_keeps(pipeline: Path) -> None:
 
     assert result.exit_code == 0, result.output
     assert f"Kept the existing {LOCAL_RUN} run" in result.output
+
+
+def _one_line(output: str) -> str:
+    """The output without the line breaks that Rich adds to fit the terminal."""
+    return "".join(output.split())
+
+
+def test_retrieve_stops_when_a_setting_changed(
+    pipeline: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner.invoke(app, ["retrieve"])
+    path = paths.run_file("development", LOCAL_RUN)
+    before = path.read_text()
+    monkeypatch.setitem(local_bm25.CONTROLS, "c", "0.75")
+
+    result = runner.invoke(app, ["retrieve"])
+
+    assert result.exit_code == 1
+    assert "bwas0.4,now0.75" in _one_line(result.output)
+    assert "Delete" in result.output
+    assert path.read_text() == before

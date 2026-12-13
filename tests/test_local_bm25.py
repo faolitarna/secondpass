@@ -12,9 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from secondpass import paths
+from secondpass import local_bm25, paths
 from secondpass.config import JavaSettings, require_java_home
 from secondpass.local_bm25 import JARS, LocalBm25
+from secondpass.record import StaleFileError
 
 pytestmark = pytest.mark.skipif(
     not all((paths.pyterrier_home() / jar).exists() for jar in JARS),
@@ -102,3 +103,15 @@ def test_the_time_to_fetch_the_collection_is_not_indexing_time(tmp_path: Path) -
     assert measured is not None
     assert measured.indexing_seconds < 3
     assert [c.doc_id for c in run["q"]] == ["d2", "d1"]
+
+
+def test_an_index_with_other_stopwords_is_stale(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    LocalBm25(tmp_path / "index", _documents).retrieve({"q": "dog"}, 100)
+    monkeypatch.setattr(local_bm25, "STOPWORDS", ["the"])
+
+    with pytest.raises(StaleFileError, match="stopwords changed"):
+        LocalBm25(tmp_path / "index", _no_documents).retrieve({"q": "dog"}, 100)
+
+    assert (tmp_path / "index" / "data.properties").exists()

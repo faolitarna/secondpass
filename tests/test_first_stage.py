@@ -27,6 +27,9 @@ class FakeStage:
         self.calls = 0
         self._measurements = measurements
 
+    def record(self, queries: Mapping[str, str], k: int) -> dict[str, object]:
+        return {"candidates": k}
+
     def retrieve(self, queries: Mapping[str, str], k: int) -> Run:
         self.calls += 1
         return self.run
