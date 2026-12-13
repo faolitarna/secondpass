@@ -337,6 +337,13 @@ def _means_table(evaluation: Evaluation) -> Table:
 @app.command()
 def evaluate(
     subset: SubsetOption = Subset.development,
+    bm25_verification: Annotated[
+        bool,
+        typer.Option(
+            "--bm25-verification",
+            help="Also show nDCG@10 per query for our BM25 against the Published run.",
+        ),
+    ] = False,
 ) -> None:
     """Score each run against the qrels."""
     from secondpass import trec_dl
@@ -346,6 +353,13 @@ def evaluate(
     if not run_paths:
         _stop(
             f"No run files in {paths.runs_dir(subset)}. "
+            f"Run {command_hint('retrieve', subset)} first."
+        )
+    if bm25_verification and not all(
+        paths.run_file(subset, name).exists() for name in FIRST_STAGE_RUN_NAMES
+    ):
+        _stop(
+            "The BM25 verification needs both First stage Runs. "
             f"Run {command_hint('retrieve', subset)} first."
         )
     queries = _queries(subset)
@@ -360,7 +374,7 @@ def evaluate(
     out = paths.scores_file(subset)
     evaluation.save(out)
     console.print(_means_table(evaluation))
-    if set(FIRST_STAGE_RUN_NAMES) <= set(evaluation.run_names):
+    if bm25_verification:
         console.print(_difference_table(evaluation, queries))
     console.print(f"Wrote {out}.")
 

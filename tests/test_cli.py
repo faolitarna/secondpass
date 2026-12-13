@@ -143,15 +143,37 @@ def test_retrieve_stops_with_a_message_when_the_published_run_is_malformed(
     assert not paths.run_file("development", PUBLISHED_RUN_NAME).exists()
 
 
-def test_evaluate_shows_the_difference_of_each_query(pipeline: Path) -> None:
+def test_evaluate_with_bm25_verification_shows_the_difference_of_each_query(
+    pipeline: Path,
+) -> None:
     runner.invoke(app, ["retrieve"])
 
-    result = runner.invoke(app, ["evaluate"])
+    result = runner.invoke(app, ["evaluate", "--bm25-verification"])
 
     assert result.exit_code == 0, result.output
     for query_id in _development_query_ids():
         assert query_id in result.output
     assert "-0.369" in result.output
+
+
+def test_evaluate_shows_only_the_means_by_default(pipeline: Path) -> None:
+    runner.invoke(app, ["retrieve"])
+
+    result = runner.invoke(app, ["evaluate"])
+
+    assert result.exit_code == 0, result.output
+    assert "per query" not in result.output
+    assert "-0.369" not in result.output
+
+
+def test_bm25_verification_stops_without_the_published_run(pipeline: Path) -> None:
+    runner.invoke(app, ["retrieve"])
+    paths.run_file("development", PUBLISHED_RUN_NAME).unlink()
+
+    result = runner.invoke(app, ["evaluate", "--bm25-verification"])
+
+    assert result.exit_code == 1
+    assert "retrieve" in result.output
 
 
 VARIANT = VariantName.local_bge
