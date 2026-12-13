@@ -103,8 +103,10 @@ def _check_run(subset: Subset, name: str, queries: dict[str, str]) -> None:
         record = _bge_record(subset)
         command = command_hint("rerank", subset)
     else:
-        raise StaleFileError(f"{path} is not a Run that a command writes. Delete it.")
-    check_record(path, record, delete=path, command=command)
+        raise StaleFileError(
+            f"{path} is not a Run that this program knows. Move it out of the folder."
+        )
+    check_record(path, record, path_to_delete=path, command=command)
 
 
 def _first_stage_table(evaluation: Evaluation) -> Table:

@@ -51,11 +51,11 @@ def _difference(name: str, old: object, new: object) -> str:
 
 
 def check_record(
-    output: Path, record: Mapping[str, object], delete: Path, command: str
+    output: Path, record: Mapping[str, object], path_to_delete: Path, command: str
 ) -> None:
     """Stop if `output` was not made with `record`.
 
-    The message names what changed, then `delete`, and then the `command` that
+    The message names what changed, then `path_to_delete`, and then the `command` that
     makes the file again.
     """
     path = _record_path(output)
@@ -65,11 +65,11 @@ def check_record(
         changed = [name for name in names if saved.get(name) != record.get(name)]
         if not changed:
             return
-        why = "; ".join(
+        reason = "; ".join(
             _difference(name, saved.get(name), record.get(name)) for name in changed
         )
     else:
-        why = "it has no record of what made it"
+        reason = "it has no record of what made it"
     raise StaleFileError(
-        f"{output} is stale: {why}. Delete {delete} and run {command} again."
+        f"{output} is stale: {reason}. Delete {path_to_delete} and run {command} again."
     )

@@ -167,7 +167,7 @@ class LocalBm25:
         check_record(
             self._index_dir / PROPERTIES_FILE,
             index_record(),
-            delete=self._index_dir,
+            path_to_delete=self._index_dir,
             # The adapter does not know the subset of the command.
             command="the same `retrieve` command",
         )

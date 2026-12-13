@@ -221,6 +221,7 @@ def test_evaluate_stops_at_a_run_file_that_no_command_writes(pipeline: Path) -> 
 
     assert result.exit_code == 1
     assert "stray" in result.output
+    assert "Delete" not in result.output
 
 
 def test_retrieve_says_which_runs_it_keeps(pipeline: Path) -> None:

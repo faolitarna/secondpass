@@ -124,7 +124,7 @@ def _read_complete_runs(
         run_path = paths.run_file(subset, name)
         if not run_path.exists():
             continue
-        check_record(run_path, record, delete=run_path, command=command)
+        check_record(run_path, record, path_to_delete=run_path, command=command)
         if paths.passages_file(subset, name).exists():
             complete_runs[name] = read_run(run_path)
     return complete_runs
