@@ -345,9 +345,10 @@ def evaluate(
         ),
     ] = False,
 ) -> None:
-    """Score each run against the qrels."""
+    """Score each run against the qrels and write the HTML report."""
     from secondpass import trec_dl
     from secondpass.evaluate import evaluate as evaluate_runs
+    from secondpass.report import render_report
 
     run_paths = _run_files_in_table_order(subset)
     if not run_paths:
@@ -376,7 +377,10 @@ def evaluate(
     console.print(_means_table(evaluation))
     if bm25_verification:
         console.print(_difference_table(evaluation, queries))
+    report = paths.report_file(subset)
+    report.write_text(render_report(evaluation, _variant_costs(subset, evaluation)))
     console.print(f"Wrote {out}.")
+    console.print(f"Report: {report.as_uri()}")
 
 
 def _variant_costs(subset: Subset, evaluation: Evaluation) -> dict[str, float | None]:
@@ -390,21 +394,3 @@ def _variant_costs(subset: Subset, evaluation: Evaluation) -> dict[str, float | 
             attempts = read_call_log(call_log)
             costs[run_name] = run_cost(attempts) if attempts else None
     return costs
-
-
-@app.command()
-def report(
-    subset: SubsetOption = Subset.development,
-) -> None:
-    """Write the HTML report of the scored runs."""
-    from secondpass.report import render_report
-
-    scores_path = paths.scores_file(subset)
-    if not scores_path.exists():
-        _stop(f"Run {command_hint('evaluate', subset)} first.")
-    evaluation = Evaluation.load(scores_path)
-    if evaluation.subset != subset:
-        _stop(f"{scores_path} holds the {evaluation.subset} subset, not {subset}.")
-    out = paths.report_file(subset)
-    out.write_text(render_report(evaluation, _variant_costs(subset, evaluation)))
-    console.print(f"Wrote {out}.")

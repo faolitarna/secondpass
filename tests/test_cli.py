@@ -25,8 +25,7 @@ DEVELOPMENT_SUBSET_FILE = paths.subset_file("development")
     [
         ("retrieve", "Run the first stage"),
         ("rerank", "Reorder the candidates"),
-        ("evaluate", "Score each run"),
-        ("report", "Write the HTML report"),
+        ("evaluate", "Score each run against the qrels and write the HTML report"),
     ],
 )
 def test_help_lists_each_step_with_its_help_text(command: str, help_text: str) -> None:
@@ -386,10 +385,21 @@ def test_a_call_log_of_other_settings_is_stale(
     assert "calls.jsonl" in _one_line(result.output)
 
 
+def test_evaluate_writes_the_report_and_prints_its_link(pipeline: Path) -> None:
+    runner.invoke(app, ["retrieve"])
+
+    result = runner.invoke(app, ["evaluate"])
+
+    assert result.exit_code == 0, result.output
+    report = paths.report_file("development")
+    assert report.exists()
+    assert report.as_uri() in _one_line(result.output)
+
+
 def test_report_shows_the_cost_of_each_variant_run(
     pipeline: Path, reranker: SameScoreVariant
 ) -> None:
-    for command in ("retrieve", "rerank", "evaluate", "report"):
+    for command in ("retrieve", "rerank", "evaluate"):
         assert runner.invoke(app, [command]).exit_code == 0
 
     html = paths.report_file("development").read_text()
@@ -410,7 +420,7 @@ def test_report_shows_an_unknown_cost(
     pipeline: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _use_variant(monkeypatch, NoCostVariant())
-    for command in ("retrieve", "rerank", "evaluate", "report"):
+    for command in ("retrieve", "rerank", "evaluate"):
         assert runner.invoke(app, [command]).exit_code == 0
 
     html = paths.report_file("development").read_text()

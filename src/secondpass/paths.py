@@ -46,7 +46,7 @@ def call_log_file(subset: str, variant: str) -> Path:
 
 
 def scores_file(subset: str) -> Path:
-    """The scores that `evaluate` writes and `report` reads."""
+    """The scores that `evaluate` writes, next to the report."""
     return RESULTS_DIR / subset / "scores.json"
 
 

@@ -38,7 +38,6 @@ There is one command for each step of the pipeline:
     uv run secondpass retrieve
     uv run secondpass rerank
     uv run secondpass evaluate
-    uv run secondpass report
 
 `uv run secondpass --help` lists the commands, and `--help` after a command
 shows its options.
@@ -48,7 +47,7 @@ Each command takes `--subset development` (the default: the 10 queries of
 
 The results go to `results/<subset>/`: `scores.json`, the measurements and
 `report.html`. The run files go to `local/runs/<subset>/`. Git ignores
-`local/` and `results/development/`.
+`local/` and `results/development/`. `evaluate` prints a link to the report.
 
 The first `retrieve` downloads MS MARCO (about 1 GB, 3.8 GB unpacked), the
 Published run and Terrier's Java files (113 MB) into `local/`. Then it builds
@@ -60,14 +59,14 @@ downloads bge-reranker-v2-m3 (about 2 GB) into the Hugging Face cache.
 record of what made it. If that changed, `retrieve`, `rerank` or `evaluate`
 stops and names the file or folder to delete. It does not rebuild by itself.
 To redo a Run on purpose, delete its run file. A Run without its document
-text file is not complete, so `retrieve` makes it again. `evaluate` and
-`report` write their output again each time.
+text file is not complete, so `retrieve` makes it again. `evaluate` writes
+its output again each time.
 
 ## Known limits
 
 - The peak RAM measurement, and so the index build, works on macOS only.
 - The check for a stale file does not find a change of code that changes no
-  recorded value. `report` can show old scores if `evaluate` did not run first.
+  recorded value.
 - On a new clone, pytest skips the tests of our BM25 until `retrieve`
   downloads the Java files.
 - `rerank` has one Arm, bge-reranker-v2-m3.
