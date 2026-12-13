@@ -69,6 +69,5 @@ its output again each time.
   recorded value.
 - On a new clone, pytest skips the tests of our BM25 until `retrieve`
   downloads the Java files.
-- `rerank` has one Arm, bge-reranker-v2-m3.
 - `evaluate` gives only nDCG@10. The other metrics come with #11.
 - The report is one table without charts. The charts come with #16.
