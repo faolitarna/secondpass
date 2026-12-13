@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Iterator
 from enum import StrEnum
-from typing import TYPE_CHECKING, Annotated, NoReturn
+from typing import TYPE_CHECKING, Annotated, NoReturn, assert_never
 
 import typer
 from rich.console import Console
@@ -67,11 +67,16 @@ def _stop(message: str) -> NoReturn:
 
 
 def _query_ids(subset: Subset) -> list[str]:
-    if subset is Subset.development:
-        return read_subset(paths.subset_file(subset))
     from secondpass import trec_dl
 
-    return [q for ids in trec_dl.judged_query_ids_by_year().values() for q in ids]
+    match subset:
+        case Subset.development:
+            return read_subset(paths.subset_file(subset))
+        case Subset.all_judged:
+            years = trec_dl.judged_query_ids_by_year().values()
+            return [q for ids in years for q in ids]
+        case _:
+            assert_never(subset)
 
 
 def _queries(subset: Subset) -> dict[str, str]:
@@ -213,9 +218,13 @@ def rerank(
     first_stage = read_run(first_stage_path)
     passages = read_passages(passages_path)
 
-    console.print(f"Loading {bge.MODEL} on {bge.device()}.")
-    record = _bge_record(subset)
-    score = bge.load_scorer()
+    match arm:
+        case Arm.bge:
+            console.print(f"Loading {bge.MODEL} on {bge.device()}.")
+            record = _bge_record(subset)
+            score = bge.load_scorer()
+        case _:
+            assert_never(arm)
     with Progress(console=console) as progress:
         task = progress.add_task(f"Reranking with {arm}", total=len(first_stage))
         run = rerank_run(
