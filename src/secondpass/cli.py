@@ -19,12 +19,17 @@ from secondpass.first_stage import (
     write_first_stages,
 )
 from secondpass.passages import read_passages
-from secondpass.record import StaleFileError, check_record, save_record
+from secondpass.record import (
+    StaleFileError,
+    check_record,
+    command_hint,
+    save_record,
+)
 from secondpass.runs import read_run, write_run
 from secondpass.subset import read_subset
 
 app = typer.Typer(
-    help="Measure when reranking pays off: a BM25 first stage and three rerankers.",
+    help="Measure when reranking pays off: a BM25 first stage and rerankers.",
     no_args_is_help=True,
 )
 console = Console()
@@ -62,16 +67,12 @@ def _stop(message: str) -> NoReturn:
     raise typer.Exit(code=1)
 
 
-def _query_ids(subset: Subset) -> list[str]:
-    return read_subset(paths.subset_file(subset))
-
-
 def _queries(subset: Subset) -> dict[str, str]:
     """The ID and text of each Query of the subset."""
     from secondpass import trec_dl
 
     texts = trec_dl.queries()
-    return {q: texts[q] for q in _query_ids(subset)}
+    return {q: texts[q] for q in read_subset(paths.subset_file(subset))}
 
 
 def _bge_record(subset: Subset) -> dict[str, object]:
@@ -88,7 +89,7 @@ def _check_run(subset: Subset, name: str, queries: dict[str, str]) -> None:
     from secondpass import local_bm25, published_run
 
     path = paths.run_file(subset, name)
-    command = f"`retrieve --subset {subset}`"
+    command = command_hint("retrieve", subset)
     if name == LOCAL_RUN:
         record = local_bm25.run_record(queries, CANDIDATE_COUNT)
     elif name == PUBLISHED_RUN:
@@ -98,7 +99,7 @@ def _check_run(subset: Subset, name: str, queries: dict[str, str]) -> None:
             # The Run of the Arm may still be current, so do not ask to delete it.
             raise StaleFileError(f"{path} needs its first stage. Run {command} first.")
         record = _bge_record(subset)
-        command = f"`rerank --subset {subset}`"
+        command = command_hint("rerank", subset)
     else:
         raise StaleFileError(f"{path} is not a Run that a command writes. Delete it.")
     check_record(path, record, delete=path, command=command)
@@ -141,7 +142,6 @@ def retrieve(
         require_java_home(JavaSettings())
     except MissingJavaError as err:
         _stop(str(err))
-    query_ids = _query_ids(subset)
     queries = _queries(subset)
     with Progress(console=console) as progress:
 
@@ -170,7 +170,7 @@ def retrieve(
             f"[yellow]Kept the existing {name} run. To redo it, delete "
             f"{paths.run_file(subset, name)}.[/yellow]"
         )
-    evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, query_ids)
+    evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
     console.print(_first_stage_table(evaluation))
     console.print(f"The runs are in {paths.runs_dir(subset)}.")
 
@@ -181,7 +181,7 @@ def rerank(
     arm: ArmOption = Arm.bge,
 ) -> None:
     """Reorder the candidates of the first stage with one reranker arm."""
-    from secondpass import bge, trec_dl
+    from secondpass import bge
     from secondpass.rerank import rerank as rerank_run
 
     run_path = paths.run_file(subset, arm)
@@ -189,7 +189,7 @@ def rerank(
     first_stage_path = paths.run_file(subset, LOCAL_RUN)
     passages_path = paths.passages_file(subset, LOCAL_RUN)
     if not first_stage_path.exists() or not passages_path.exists():
-        _stop(f"Run `secondpass retrieve --subset {subset}` first.")
+        _stop(f"Run {command_hint('retrieve', subset)} first.")
     queries = _queries(subset)
     try:
         _check_run(subset, LOCAL_RUN, queries)
@@ -215,7 +215,7 @@ def rerank(
         task = progress.add_task(f"Reranking with {arm}", total=len(first_stage))
         run = rerank_run(
             first_stage,
-            trec_dl.queries(),
+            queries,
             passages,
             score,
             after_query=lambda: progress.advance(task),
@@ -250,7 +250,7 @@ def _difference_table(evaluation: Evaluation, texts: dict[str, str]) -> Table:
 def evaluate(
     subset: SubsetOption = Subset.development,
 ) -> None:
-    """Score each run against the qrels: nDCG@10 and the other metrics."""
+    """Score each run against the qrels."""
     from secondpass import trec_dl
     from secondpass.evaluate import evaluate as evaluate_runs
 
@@ -261,9 +261,12 @@ def evaluate(
         key=lambda p: (order.get(p.stem, len(order)), p.stem),
     )
     if not run_paths:
-        _stop(f"No run files in {paths.runs_dir(subset)}. Run `retrieve` first.")
-    query_ids = _query_ids(subset)
+        _stop(
+            f"No run files in {paths.runs_dir(subset)}. "
+            f"Run {command_hint('retrieve', subset)} first."
+        )
     queries = _queries(subset)
+    query_ids = list(queries)
     try:
         for path in run_paths:
             _check_run(subset, path.stem, queries)
@@ -284,7 +287,7 @@ def evaluate(
         table.add_row(run, *(f"{value:.3f}" for value in means))
     console.print(table)
     if set(FIRST_STAGE_RUNS) <= set(evaluation.runs):
-        console.print(_difference_table(evaluation, trec_dl.queries()))
+        console.print(_difference_table(evaluation, queries))
     console.print(f"Wrote {out}.")
 
 
@@ -292,12 +295,12 @@ def evaluate(
 def report(
     subset: SubsetOption = Subset.development,
 ) -> None:
-    """Write the HTML report with the tables and charts of the scored runs."""
+    """Write the HTML report of the scored runs."""
     from secondpass.report import render_report
 
     scores_path = paths.scores_file(subset)
     if not scores_path.exists():
-        _stop(f"Run `secondpass evaluate --subset {subset}` first.")
+        _stop(f"Run {command_hint('evaluate', subset)} first.")
     evaluation = Evaluation.load(scores_path)
     if evaluation.subset != subset:
         _stop(f"{scores_path} holds the {evaluation.subset} subset, not {subset}.")

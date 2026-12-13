@@ -14,7 +14,7 @@ from typing import Protocol, Self
 
 from secondpass import paths
 from secondpass.passages import read_passages, write_passages
-from secondpass.record import check_record, checksum, save_record
+from secondpass.record import check_record, checksum, command_hint, save_record
 from secondpass.runs import Run, read_run, write_run
 
 # The names of the two adapters and of their Runs.
@@ -96,7 +96,7 @@ def write_first_stages(
     for stage in stages:
         path = paths.run_file(subset, stage.name)
         if path.exists():
-            command = f"`retrieve --subset {subset}`"
+            command = command_hint("retrieve", subset)
             check_record(path, records[stage.name], delete=path, command=command)
             runs[stage.name] = read_run(path)
     kept = list(runs)

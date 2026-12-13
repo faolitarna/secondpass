@@ -28,6 +28,11 @@ def file_checksum(path: Path) -> str:
     return checksum(path.read_bytes()) if path.exists() else "missing"
 
 
+def command_hint(step: str, subset: str) -> str:
+    """The command that a message tells the user to run."""
+    return f"`secondpass {step} --subset {subset}`"
+
+
 def _record_path(output: Path) -> Path:
     return output.with_name(f"{output.name}.record.json")
 
