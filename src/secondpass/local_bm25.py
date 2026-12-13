@@ -23,7 +23,7 @@ from secondpass.first_stage import (
     queries_checksum,
 )
 from secondpass.record import check_record, save_record
-from secondpass.runs import Run, ScoredCandidate, rank
+from secondpass.runs import Run, top_candidates
 
 # Pinned: without a version, PyTerrier asks Maven for the newest one on every
 # start. https://repo1.maven.org/maven2/org/terrier/
@@ -127,19 +127,6 @@ def _pyterrier() -> Any:  # noqa: ANN401 - PyTerrier has no types
     return pt
 
 
-def _run_from_result_table(result_table: Any) -> Run:  # noqa: ANN401
-    """Turn PyTerrier's table, one row for each result, into our Run."""
-    candidates_by_query: dict[str, list[ScoredCandidate]] = {}
-    for row in result_table.itertuples():
-        candidates_by_query.setdefault(row.qid, []).append(
-            ScoredCandidate(row.docno, float(row.score))
-        )
-    return {
-        query_id: rank(candidates)
-        for query_id, candidates in candidates_by_query.items()
-    }
-
-
 class LocalBm25:
     """The First stage that indexes the collection and searches it with BM25."""
 
@@ -168,7 +155,8 @@ class LocalBm25:
         self._stop_if_index_is_stale()
         pt = _pyterrier()
         self._build_index_if_missing(pt)
-        return _run_from_result_table(self._search_index(pt, queries, k))
+        results = self._search_index(pt, queries, k)
+        return top_candidates(results, list(queries), k)
 
     def _stop_if_index_is_stale(self) -> None:
         """Check a complete index. A missing one is built, so it cannot be stale."""
@@ -195,8 +183,8 @@ class LocalBm25:
         pt: Any,  # noqa: ANN401 - PyTerrier has no types
         queries: Mapping[str, str],
         k: int,
-    ) -> Any:  # noqa: ANN401 - a pandas table
-        """The k best passages of each Query, as PyTerrier's result table."""
+    ) -> list[tuple[str, str, float]]:
+        """The k best passages of each Query, as (query ID, document ID, score)."""
         import pandas as pd
 
         index = pt.IndexFactory.of(str(self._index_dir / PROPERTIES_FILE))
@@ -204,9 +192,12 @@ class LocalBm25:
         search = pt.rewrite.tokenise() >> pt.terrier.Retriever(
             index, wmodel=WEIGHTING_MODEL, controls=CONTROLS, num_results=k
         )
-        return search.transform(
+        result_table = search.transform(
             pd.DataFrame(list(queries.items()), columns=["qid", "query"])
         )
+        return [
+            (row.qid, row.docno, float(row.score)) for row in result_table.itertuples()
+        ]
 
     def _build(self, pt: Any) -> None:  # noqa: ANN401 - PyTerrier has no types
         if self._index_dir.exists():

@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from secondpass.runs import ScoredCandidate, read_run, top_candidates, write_run
 
 
@@ -40,3 +42,22 @@ def test_run_file_keeps_the_order_and_the_scores(tmp_path: Path) -> None:
 
     assert path.read_text().splitlines()[0] == "q1 Q0 d2 1 30.5 local-bm25-pyterrier"
     assert read_run(path) == run
+
+
+def test_an_interrupted_write_keeps_the_old_run_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "bge.run"
+    write_run(path, {"q1": [ScoredCandidate("d1", 1.0)]}, tag="bge")
+    old_content = path.read_text()
+    write_text = Path.write_text
+
+    def stop_halfway(file: Path, content: str) -> None:
+        write_text(file, content[: len(content) // 2])
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(Path, "write_text", stop_halfway)
+
+    with pytest.raises(KeyboardInterrupt):
+        write_run(path, {"q2": [ScoredCandidate("d2", 2.0)]}, tag="bge")
+    assert path.read_text() == old_content
