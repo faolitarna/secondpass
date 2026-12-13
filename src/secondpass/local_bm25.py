@@ -127,6 +127,19 @@ def _pyterrier() -> Any:  # noqa: ANN401 - PyTerrier has no types
     return pt
 
 
+def _run_from_result_table(result_table: Any) -> Run:  # noqa: ANN401
+    """Turn PyTerrier's table, one row for each result, into our Run."""
+    candidates_by_query: dict[str, list[ScoredCandidate]] = {}
+    for row in result_table.itertuples():
+        candidates_by_query.setdefault(row.qid, []).append(
+            ScoredCandidate(row.docno, float(row.score))
+        )
+    return {
+        query_id: rank(candidates)
+        for query_id, candidates in candidates_by_query.items()
+    }
+
+
 class LocalBm25:
     """The First stage that indexes the collection and searches it with BM25."""
 
@@ -152,37 +165,48 @@ class LocalBm25:
 
         A complete index that is stale stops the search.
         """
-        complete = self.measurements() is not None
-        if complete:
-            check_record(
-                self._index_dir / PROPERTIES_FILE,
-                index_record(),
-                delete=self._index_dir,
-                # The adapter does not know the subset of the command.
-                command="the same `retrieve` command",
-            )
+        self._stop_if_index_is_stale()
         pt = _pyterrier()
+        self._build_index_if_missing(pt)
+        return _run_from_result_table(self._search_index(pt, queries, k))
+
+    def _stop_if_index_is_stale(self) -> None:
+        """Check a complete index. A missing one is built, so it cannot be stale."""
+        if self.measurements() is None:
+            return
+        check_record(
+            self._index_dir / PROPERTIES_FILE,
+            index_record(),
+            delete=self._index_dir,
+            # The adapter does not know the subset of the command.
+            command="the same `retrieve` command",
+        )
+
+    def _build_index_if_missing(self, pt: Any) -> None:  # noqa: ANN401 - no types
+        if self.measurements() is not None:
+            return
+        with _build_lock(self._index_dir):
+            # Another build may have ended since the check above.
+            if self.measurements() is None:
+                self._build(pt)
+
+    def _search_index(
+        self,
+        pt: Any,  # noqa: ANN401 - PyTerrier has no types
+        queries: Mapping[str, str],
+        k: int,
+    ) -> Any:  # noqa: ANN401 - a pandas table
+        """The k best passages of each Query, as PyTerrier's result table."""
         import pandas as pd
 
-        if not complete:
-            with _build_lock(self._index_dir):
-                # Another build may have ended since the check above.
-                if self.measurements() is None:
-                    self._build(pt)
         index = pt.IndexFactory.of(str(self._index_dir / PROPERTIES_FILE))
         # Tokenise first: Terrier reads "define: x" as a search in a field.
         search = pt.rewrite.tokenise() >> pt.terrier.Retriever(
             index, wmodel=WEIGHTING_MODEL, controls=CONTROLS, num_results=k
         )
-        found = search.transform(
+        return search.transform(
             pd.DataFrame(list(queries.items()), columns=["qid", "query"])
         )
-        by_query: dict[str, list[ScoredCandidate]] = {}
-        for row in found.itertuples():
-            by_query.setdefault(row.qid, []).append(
-                ScoredCandidate(row.docno, float(row.score))
-            )
-        return {query_id: rank(c) for query_id, c in by_query.items()}
 
     def _build(self, pt: Any) -> None:  # noqa: ANN401 - PyTerrier has no types
         if self._index_dir.exists():
@@ -200,14 +224,15 @@ class LocalBm25:
         documents = iter(self._documents())
         # The first Document is read before the timer starts: on a new clone,
         # that read downloads the whole collection.
-        head = list(itertools.islice(documents, 1))
+        first_document = list(itertools.islice(documents, 1))
         started = time.perf_counter()
         indexer.index(
-            {"docno": d, "text": t} for d, t in itertools.chain(head, documents)
+            {"docno": document_id, "text": text}
+            for document_id, text in itertools.chain(first_document, documents)
         )
-        measured = Measurements(time.perf_counter() - started, _peak_memory_bytes())
+        build_cost = Measurements(time.perf_counter() - started, _peak_memory_bytes())
         # Terrier can return from a failed build without an error. Opening the
         # index fails then, so that it is not marked as complete.
         pt.IndexFactory.of(str(self._index_dir / PROPERTIES_FILE))
         save_record(self._index_dir / PROPERTIES_FILE, index_record())
-        measured.save(self._index_dir / MEASUREMENTS_FILE)
+        build_cost.save(self._index_dir / MEASUREMENTS_FILE)
