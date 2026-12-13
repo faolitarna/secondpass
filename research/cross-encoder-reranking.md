@@ -17,7 +17,7 @@ marks a number from a script that this research ran on SciFact on
 
 `research/bm25-scoring.md` explains BM25. `research/measuring-rerankers.md`
 defines Recall@k, nDCG@10 and MRR@10. `GLOSSARY.md` defines query,
-document, candidate, first stage, second stage, reranker and arm. This note adds:
+document, candidate, first stage, second stage, reranker and Variant. This note adds:
 
 - **Token**: one piece of text that a neural model reads. The cross-encoder
   cuts text with WordPiece, the tokenizer of BERT (see "Transformer"), which
@@ -186,7 +186,7 @@ the cross-encoder. The top five are about homocysteine, with logits from 2.29
 to 3.75 (measured).
 
 So one relevant document moves up, and the other moves down. One query
-cannot show whether a reranker helps. Compare the arms with metrics over all
+cannot show whether a reranker helps. Compare the Variants with metrics over all
 queries, not with single examples.
 
 ## Long documents
@@ -224,11 +224,11 @@ longer part. So the document loses the tokens at its end (measured on
 
 - **BM25 sets the ceiling.** 25 of 300 SciFact test queries have no relevant
   document in the BM25 top 100, and no reranker can fix them ("Two stages").
-- **One query proves nothing.** Compare the arms with metrics over all
+- **One query proves nothing.** Compare the Variants with metrics over all
   queries ("Example: query 36").
 - **Long documents are cut.** 10.9% of SciFact documents exceed the limit of
   the cross-encoder, and 71% exceed the limit of the bi-encoder. The run
-  record must hold the input limit of each arm ("Long documents").
+  record must hold the input limit of each Variant ("Long documents").
 - **The local reranker is cheap.** A full test run of 300 queries takes about
   2 minutes on the M1 Pro (computed). So cost and latency matter mainly for
   the API rerankers (inference).

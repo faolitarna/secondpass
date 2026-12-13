@@ -3,7 +3,7 @@
 from collections.abc import Callable, Iterator
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated, NoReturn, assert_never
+from typing import Annotated, NoReturn
 
 import typer
 from rich.console import Console
@@ -26,8 +26,10 @@ from secondpass.record import (
     command_hint,
     save_record,
 )
-from secondpass.runs import read_run, write_run
+from secondpass.rerank import VariantAdapter
+from secondpass.runs import Run, read_run, write_run
 from secondpass.subset import read_subset
+from secondpass.variants import VARIANTS, Variant, VariantName, is_variant
 
 app = typer.Typer(
     help="Measure when reranking pays off: a BM25 first stage and rerankers.",
@@ -49,18 +51,17 @@ class Subset(StrEnum):
     all_judged = "all-judged"
 
 
-class Arm(StrEnum):
-    """The Reranker settings that `rerank` can run."""
-
-    bge = "bge"
-
-
 SUBSET_HELP = (
     "The queries to work on, from subsets/<name>.txt. development: a small set "
     "to check the pipeline. all-judged: the full evaluation."
 )
 SubsetOption = Annotated[Subset, typer.Option(help=SUBSET_HELP)]
-ArmOption = Annotated[Arm, typer.Option(help="The Reranker to run.")]
+VariantOption = Annotated[
+    VariantName,
+    typer.Option(
+        "--variant", help="The Variant to run: the route and the full model ID."
+    ),
+]
 
 
 def _stop(message: str) -> NoReturn:
@@ -78,14 +79,20 @@ def _queries(subset: Subset) -> dict[str, str]:
     }
 
 
-def _bge_record(subset: Subset) -> dict[str, object]:
-    """The record of the bge Run: it reranks the Run of our own BM25."""
-    from secondpass import bge
-
-    return bge.run_record(
-        paths.run_file(subset, LOCAL_RUN_NAME),
-        paths.document_texts_file(subset, LOCAL_RUN_NAME),
+def _variant_inputs(subset: Subset, variant: Variant) -> tuple[Path, Path]:
+    """The First stage Run of a Variant and the text of its Candidates."""
+    return (
+        paths.run_file(subset, variant.first_stage),
+        paths.document_texts_file(subset, variant.first_stage),
     )
+
+
+def _variant_record(subset: Subset, variant: Variant) -> dict[str, object]:
+    return variant.record(*_variant_inputs(subset, variant))
+
+
+def _rerank_hint(subset: Subset, variant: Variant) -> str:
+    return f"`secondpass rerank --subset {subset} --variant {variant.name}`"
 
 
 def _expected_record(
@@ -102,17 +109,16 @@ def _expected_record(
     if name == PUBLISHED_RUN_NAME:
         record = published_run.run_record(queries, CANDIDATE_COUNT)
         return record, retrieve_command
-    if name == Arm.bge:
-        inputs = (
-            paths.run_file(subset, LOCAL_RUN_NAME),
-            paths.document_texts_file(subset, LOCAL_RUN_NAME),
-        )
-        if not all(path_of_input.exists() for path_of_input in inputs):
-            # The Run of the Arm may still be current, so do not ask to delete it.
+    if is_variant(name):
+        variant = VARIANTS[VariantName(name)]
+        if not all(
+            input_path.exists() for input_path in _variant_inputs(subset, variant)
+        ):
+            # The Run of the Variant may still be current, so do not ask to delete it.
             raise StaleFileError(
                 f"{path} needs its first stage. Run {retrieve_command} first."
             )
-        return _bge_record(subset), command_hint("rerank", subset)
+        return _variant_record(subset, variant), _rerank_hint(subset, variant)
     raise StaleFileError(
         f"{path} is not a Run that this program knows. Move it out of the folder."
     )
@@ -198,54 +204,112 @@ def retrieve(
     console.print(f"The runs are in {paths.runs_dir(subset)}.")
 
 
+def _check_call_log(
+    subset: Subset, variant: Variant, record: dict[str, object]
+) -> None:
+    """Stop if the Call log of a stopped `rerank` command was made with other settings.
+
+    A new Call log gets its record before the first Call.
+    """
+    call_log = paths.call_log_file(subset, variant.name)
+    if call_log.exists():
+        command = _rerank_hint(subset, variant)
+        check_record(call_log, record, path_to_delete=call_log, command=command)
+    else:
+        save_record(call_log, record)
+
+
+def _cost_text(cost: float | None) -> str:
+    return "unknown" if cost is None else f"${cost:.4f}"
+
+
+def _rerank_record(
+    subset: Subset, variant: Variant, queries: dict[str, str]
+) -> dict[str, object] | None:
+    """Check the files of a Variant Run and return its record.
+
+    Return `None` when a current Run exists, so there is nothing to do.
+    """
+    run_path = paths.run_file(subset, variant.name)
+    try:
+        _check_run(subset, variant.first_stage, queries)
+        if run_path.exists():
+            _check_run(subset, variant.name, queries)
+            return None
+        record = _variant_record(subset, variant)
+        _check_call_log(subset, variant, record)
+    except StaleFileError as err:
+        _stop(str(err))
+    return record
+
+
+def _load_variant(variant: Variant) -> VariantAdapter:
+    console.print(f"Loading {variant.name}.")
+    return variant.load()
+
+
+def _rerank_with_progress(
+    subset: Subset, variant: Variant, queries: dict[str, str]
+) -> Run:
+    """Run the Variant over the First stage, with a progress bar."""
+    from secondpass.config import MissingApiKeyError
+    from secondpass.rerank import CallFailedError
+    from secondpass.rerank import rerank as rerank_candidates
+
+    first_stage_path, document_texts_path = _variant_inputs(subset, variant)
+    first_stage = read_run(first_stage_path)
+    document_texts = read_document_texts(document_texts_path)
+    call_log = paths.call_log_file(subset, variant.name)
+    with Progress(console=console) as progress:
+        task = progress.add_task(
+            f"Reranking with {variant.name}", total=len(first_stage)
+        )
+        try:
+            return rerank_candidates(
+                first_stage,
+                queries,
+                document_texts,
+                lambda: _load_variant(variant),
+                call_log,
+                after_query=lambda: progress.advance(task),
+            )
+        except MissingApiKeyError as err:
+            _stop(str(err))
+        except CallFailedError as err:
+            _stop(
+                f"{err} The Call log {call_log} keeps the finished queries. "
+                f"Run {_rerank_hint(subset, variant)} again to resume."
+            )
+
+
 @app.command()
 def rerank(
     subset: SubsetOption = Subset.development,
-    arm: ArmOption = Arm.bge,
+    variant_name: VariantOption = VariantName.local_bge,
 ) -> None:
-    """Reorder the candidates of the first stage with one reranker arm."""
-    from secondpass import bge
-    from secondpass.rerank import rerank as rerank_run
+    """Reorder the candidates of the first stage with one reranker Variant.
 
-    run_path = paths.run_file(subset, arm)
-    # The Arms rerank only the Candidates of our own BM25.
-    first_stage_path = paths.run_file(subset, LOCAL_RUN_NAME)
-    document_texts_path = paths.document_texts_file(subset, LOCAL_RUN_NAME)
-    if not first_stage_path.exists() or not document_texts_path.exists():
+    Each Call is written to the Call log, so a stopped command resumes where it
+    stopped. The run file is written when every query is done.
+    """
+    from secondpass.call_log import read_call_log, run_cost
+
+    variant = VARIANTS[variant_name]
+    run_path = paths.run_file(subset, variant.name)
+    if not all(path.exists() for path in _variant_inputs(subset, variant)):
         _stop(f"Run {command_hint('retrieve', subset)} first.")
     queries = _queries(subset)
-    try:
-        _check_run(subset, LOCAL_RUN_NAME, queries)
-        if run_path.exists():
-            _check_run(subset, arm, queries)
-            console.print(
-                f"[yellow]Skipped: {run_path} exists. Delete it to redo.[/yellow]"
-            )
-            return
-    except StaleFileError as err:
-        _stop(str(err))
-    first_stage = read_run(first_stage_path)
-    document_texts = read_document_texts(document_texts_path)
-
-    match arm:
-        case Arm.bge:
-            console.print(f"Loading {bge.MODEL} on {bge.device()}.")
-            record = _bge_record(subset)
-            score = bge.load_scorer()
-        case _:
-            assert_never(arm)
-    with Progress(console=console) as progress:
-        task = progress.add_task(f"Reranking with {arm}", total=len(first_stage))
-        run = rerank_run(
-            first_stage,
-            queries,
-            document_texts,
-            score,
-            after_query=lambda: progress.advance(task),
+    record = _rerank_record(subset, variant, queries)
+    if record is None:
+        console.print(
+            f"[yellow]Skipped: {run_path} exists. Delete it to redo.[/yellow]"
         )
+        return
+    run = _rerank_with_progress(subset, variant, queries)
     save_record(run_path, record)
-    write_run(run_path, run, tag=str(arm))
-    console.print(f"Wrote {run_path}.")
+    write_run(run_path, run, tag=variant.name)
+    cost = run_cost(read_call_log(paths.call_log_file(subset, variant.name)))
+    console.print(f"Wrote {run_path}. Cost of the run: {_cost_text(cost)}.")
 
 
 def _difference_table(evaluation: Evaluation, texts: dict[str, str]) -> Table:
@@ -273,7 +337,7 @@ def _difference_table(evaluation: Evaluation, texts: dict[str, str]) -> Table:
 
 
 def _run_files_in_table_order(subset: Subset) -> list[Path]:
-    """The run files of a subset: the First stage Runs, then the Arms by name."""
+    """The run files of a subset: the First stage Runs, then the Variants by name."""
     first_stage_files = [paths.run_file(subset, name) for name in FIRST_STAGE_RUN_NAMES]
     other_files = sorted(
         set(paths.runs_dir(subset).glob("*.run")) - set(first_stage_files)
@@ -294,13 +358,33 @@ def _means_table(evaluation: Evaluation) -> Table:
     return table
 
 
+def _read_checked_runs(
+    subset: Subset, run_paths: list[Path], queries: dict[str, str]
+) -> dict[str, Run]:
+    """Read each Run, after a check that each one is current."""
+    try:
+        for path in run_paths:
+            _check_run(subset, path.stem, queries)
+    except StaleFileError as err:
+        _stop(str(err))
+    return {path.stem: read_run(path) for path in run_paths}
+
+
 @app.command()
 def evaluate(
     subset: SubsetOption = Subset.development,
+    bm25_verification: Annotated[
+        bool,
+        typer.Option(
+            "--bm25-verification",
+            help="Also show nDCG@10 per query for our BM25 against the Published run.",
+        ),
+    ] = False,
 ) -> None:
-    """Score each run against the qrels."""
+    """Score each run against the qrels and write the HTML report."""
     from secondpass import trec_dl
     from secondpass.evaluate import evaluate as evaluate_runs
+    from secondpass.report import render_report
 
     run_paths = _run_files_in_table_order(subset)
     if not run_paths:
@@ -308,36 +392,35 @@ def evaluate(
             f"No run files in {paths.runs_dir(subset)}. "
             f"Run {command_hint('retrieve', subset)} first."
         )
+    if bm25_verification and not all(
+        paths.run_file(subset, name).exists() for name in FIRST_STAGE_RUN_NAMES
+    ):
+        _stop(
+            "The BM25 verification needs both First stage Runs. "
+            f"Run {command_hint('retrieve', subset)} first."
+        )
     queries = _queries(subset)
-    try:
-        for path in run_paths:
-            _check_run(subset, path.stem, queries)
-    except StaleFileError as err:
-        _stop(str(err))
-    runs = {path.stem: read_run(path) for path in run_paths}
+    runs = _read_checked_runs(subset, run_paths, queries)
     evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
 
     out = paths.scores_file(subset)
     evaluation.save(out)
     console.print(_means_table(evaluation))
-    if set(FIRST_STAGE_RUN_NAMES) <= set(evaluation.run_names):
+    if bm25_verification:
         console.print(_difference_table(evaluation, queries))
+    report = paths.report_file(subset)
+    report.write_text(render_report(evaluation, _variant_costs(subset, evaluation)))
     console.print(f"Wrote {out}.")
+    console.print(f"Report: {report.as_uri()}")
 
 
-@app.command()
-def report(
-    subset: SubsetOption = Subset.development,
-) -> None:
-    """Write the HTML report of the scored runs."""
-    from secondpass.report import render_report
+def _variant_costs(subset: Subset, evaluation: Evaluation) -> dict[str, float | None]:
+    """The cost of each Variant Run, from its Call log. `None` if it is unknown."""
+    from secondpass.call_log import read_call_log, run_cost
 
-    scores_path = paths.scores_file(subset)
-    if not scores_path.exists():
-        _stop(f"Run {command_hint('evaluate', subset)} first.")
-    evaluation = Evaluation.load(scores_path)
-    if evaluation.subset != subset:
-        _stop(f"{scores_path} holds the {evaluation.subset} subset, not {subset}.")
-    out = paths.report_file(subset)
-    out.write_text(render_report(evaluation))
-    console.print(f"Wrote {out}.")
+    costs: dict[str, float | None] = {}
+    for run_name in evaluation.run_names:
+        if is_variant(run_name):
+            call_log = paths.call_log_file(subset, run_name)
+            costs[run_name] = run_cost(read_call_log(call_log))
+    return costs

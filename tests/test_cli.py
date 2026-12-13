@@ -1,15 +1,20 @@
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
+from typing import override
 
 import pytest
 from typer.testing import CliRunner
 
 from secondpass import local_bm25, paths, published_run, trec_dl
+from secondpass.call_log import read_call_log
 from secondpass.cli import app
 from secondpass.document_texts import read_document_texts
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
+from secondpass.rerank import CallFailedError, Scores, Usage
 from secondpass.runs import Run, ScoredCandidate, read_run, write_run
 from secondpass.subset import read_subset
+from secondpass.variants import VARIANTS, VariantName
 
 runner = CliRunner()
 DEVELOPMENT_SUBSET_FILE = paths.subset_file("development")
@@ -20,8 +25,7 @@ DEVELOPMENT_SUBSET_FILE = paths.subset_file("development")
     [
         ("retrieve", "Run the first stage"),
         ("rerank", "Reorder the candidates"),
-        ("evaluate", "Score each run"),
-        ("report", "Write the HTML report"),
+        ("evaluate", "Score each run against the qrels and write the HTML report"),
     ],
 )
 def test_help_lists_each_step_with_its_help_text(command: str, help_text: str) -> None:
@@ -138,10 +142,12 @@ def test_retrieve_stops_with_a_message_when_the_published_run_is_malformed(
     assert not paths.run_file("development", PUBLISHED_RUN_NAME).exists()
 
 
-def test_evaluate_shows_the_difference_of_each_query(pipeline: Path) -> None:
+def test_evaluate_with_bm25_verification_shows_the_difference_of_each_query(
+    pipeline: Path,
+) -> None:
     runner.invoke(app, ["retrieve"])
 
-    result = runner.invoke(app, ["evaluate"])
+    result = runner.invoke(app, ["evaluate", "--bm25-verification"])
 
     assert result.exit_code == 0, result.output
     for query_id in _development_query_ids():
@@ -149,15 +155,53 @@ def test_evaluate_shows_the_difference_of_each_query(pipeline: Path) -> None:
     assert "-0.369" in result.output
 
 
-@pytest.fixture
-def reranker(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A Reranker that gives every Candidate the same score."""
-    from secondpass import bge
+def test_evaluate_shows_only_the_means_by_default(pipeline: Path) -> None:
+    runner.invoke(app, ["retrieve"])
 
-    monkeypatch.setattr(bge, "device", lambda: "cpu")
-    monkeypatch.setattr(
-        bge, "load_scorer", lambda: lambda query, texts: [1.0] * len(texts)
-    )
+    result = runner.invoke(app, ["evaluate"])
+
+    assert result.exit_code == 0, result.output
+    assert "per query" not in result.output
+    assert "-0.369" not in result.output
+
+
+def test_bm25_verification_stops_without_the_published_run(pipeline: Path) -> None:
+    runner.invoke(app, ["retrieve"])
+    paths.run_file("development", PUBLISHED_RUN_NAME).unlink()
+
+    result = runner.invoke(app, ["evaluate", "--bm25-verification"])
+
+    assert result.exit_code == 1
+    assert "retrieve" in result.output
+
+
+VARIANT = VariantName.local_bge
+# The fake Variant costs this much for each Call.
+CALL_COST = 0.002
+
+
+class SameScoreVariant:
+    """A fake Variant that gives every Candidate the same score."""
+
+    def __init__(self) -> None:
+        self.queries: list[str] = []
+
+    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
+        self.queries.append(query)
+        return Scores([1.0] * len(document_texts), Usage(cost=CALL_COST))
+
+
+def _use_variant(monkeypatch: pytest.MonkeyPatch, adapter: object) -> None:
+    entry = replace(VARIANTS[VARIANT], load=lambda: adapter)
+    monkeypatch.setitem(VARIANTS, VARIANT, entry)
+
+
+@pytest.fixture
+def reranker(monkeypatch: pytest.MonkeyPatch) -> SameScoreVariant:
+    """The fake Variant in place of the local one."""
+    adapter = SameScoreVariant()
+    _use_variant(monkeypatch, adapter)
+    return adapter
 
 
 def _find_only_ours(
@@ -167,7 +211,7 @@ def _find_only_ours(
 
 
 def test_rerank_reads_the_candidates_of_the_local_run(
-    pipeline: Path, reranker: None, monkeypatch: pytest.MonkeyPatch
+    pipeline: Path, reranker: SameScoreVariant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(FakeLocalBm25, "retrieve", _find_only_ours)
     runner.invoke(app, ["retrieve"])
@@ -175,7 +219,7 @@ def test_rerank_reads_the_candidates_of_the_local_run(
     result = runner.invoke(app, ["rerank"])
 
     assert result.exit_code == 0, result.output
-    reranked = read_run(paths.run_file("development", "bge"))
+    reranked = read_run(paths.run_file("development", VARIANT))
     assert [
         candidate.doc_id for candidate in reranked[_development_query_ids()[0]]
     ] == ["only-ours"]
@@ -185,26 +229,32 @@ def test_rerank_reads_the_candidates_of_the_local_run(
 
 @pytest.mark.parametrize("command", ["rerank", "evaluate"])
 def test_a_reranked_run_of_an_older_first_stage_is_stale(
-    pipeline: Path, reranker: None, monkeypatch: pytest.MonkeyPatch, command: str
+    pipeline: Path,
+    reranker: SameScoreVariant,
+    monkeypatch: pytest.MonkeyPatch,
+    command: str,
 ) -> None:
     runner.invoke(app, ["retrieve"])
     runner.invoke(app, ["rerank"])
     paths.run_file("development", LOCAL_RUN_NAME).unlink()
     monkeypatch.setattr(FakeLocalBm25, "retrieve", _find_only_ours)
     runner.invoke(app, ["retrieve"])
-    old_run_text = paths.run_file("development", "bge").read_text()
+    old_run_text = paths.run_file("development", VARIANT).read_text()
 
     result = runner.invoke(app, [command])
 
     assert result.exit_code == 1
     assert "first_stage_runchanged" in _one_line(result.output)
-    assert paths.run_file("development", "bge").read_text() == old_run_text
+    assert paths.run_file("development", VARIANT).read_text() == old_run_text
     assert not paths.scores_file("development").exists()
 
 
 @pytest.mark.parametrize("command", ["rerank", "evaluate"])
 def test_a_first_stage_run_with_other_settings_is_stale_for_later_steps(
-    pipeline: Path, reranker: None, monkeypatch: pytest.MonkeyPatch, command: str
+    pipeline: Path,
+    reranker: SameScoreVariant,
+    monkeypatch: pytest.MonkeyPatch,
+    command: str,
 ) -> None:
     runner.invoke(app, ["retrieve"])
     monkeypatch.setitem(local_bm25.CONTROLS, "c", "0.75")
@@ -257,7 +307,7 @@ def test_retrieve_stops_when_a_setting_changed(
 
 
 def test_evaluate_asks_for_a_missing_first_stage_run_and_keeps_the_reranked_one(
-    pipeline: Path, reranker: None
+    pipeline: Path, reranker: SameScoreVariant
 ) -> None:
     runner.invoke(app, ["retrieve"])
     runner.invoke(app, ["rerank"])
@@ -271,7 +321,7 @@ def test_evaluate_asks_for_a_missing_first_stage_run_and_keeps_the_reranked_one(
 
 
 def test_evaluate_asks_for_retrieve_when_the_document_texts_are_missing(
-    pipeline: Path, reranker: None
+    pipeline: Path, reranker: SameScoreVariant
 ) -> None:
     runner.invoke(app, ["retrieve"])
     runner.invoke(app, ["rerank"])
@@ -282,3 +332,113 @@ def test_evaluate_asks_for_retrieve_when_the_document_texts_are_missing(
     assert result.exit_code == 1
     assert "retrieve--subsetdevelopment" in _one_line(result.output)
     assert "Delete" not in result.output
+
+
+class StopsAtSecondQuery(SameScoreVariant):
+    """A fake Variant whose second Call fails with an error that no retry fixes."""
+
+    @override
+    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
+        if len(self.queries) == 1:
+            self.queries.append(query)
+            raise CallFailedError("402", "Payment required", False, None)
+        return super().score(query, document_texts)
+
+
+def test_a_stopped_rerank_resumes_from_its_call_log(
+    pipeline: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner.invoke(app, ["retrieve"])
+    _use_variant(monkeypatch, StopsAtSecondQuery())
+
+    stopped = runner.invoke(app, ["rerank"])
+
+    assert stopped.exit_code == 1
+    assert "Payment required" in stopped.output
+    assert not paths.run_file("development", VARIANT).exists()
+    resumed = SameScoreVariant()
+    _use_variant(monkeypatch, resumed)
+
+    result = runner.invoke(app, ["rerank"])
+
+    assert result.exit_code == 0, result.output
+    assert len(resumed.queries) == 9
+    statuses = [
+        a.status for a in read_call_log(paths.call_log_file("development", VARIANT))
+    ]
+    assert statuses == ["ok", "402"] + ["ok"] * 9
+
+
+def test_a_call_log_of_other_settings_is_stale(
+    pipeline: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner.invoke(app, ["retrieve"])
+    _use_variant(monkeypatch, StopsAtSecondQuery())
+    runner.invoke(app, ["rerank"])
+    entry = VARIANTS[VARIANT]
+    changed = replace(entry, record=lambda *inputs: {"model": "other"})
+    monkeypatch.setitem(VARIANTS, VARIANT, changed)
+
+    result = runner.invoke(app, ["rerank"])
+
+    assert result.exit_code == 1
+    assert "calls.jsonl" in _one_line(result.output)
+
+
+def test_evaluate_writes_the_report_and_prints_its_link(pipeline: Path) -> None:
+    runner.invoke(app, ["retrieve"])
+
+    result = runner.invoke(app, ["evaluate"])
+
+    assert result.exit_code == 0, result.output
+    report = paths.report_file("development")
+    assert report.exists()
+    assert report.as_uri() in _one_line(result.output)
+
+
+def test_report_shows_the_cost_of_each_variant_run(
+    pipeline: Path, reranker: SameScoreVariant
+) -> None:
+    for command in ("retrieve", "rerank", "evaluate"):
+        assert runner.invoke(app, [command]).exit_code == 0
+
+    html = paths.report_file("development").read_text()
+
+    assert f"<td>{VARIANT}</td><td>1.000</td><td>$0.0200</td>" in html
+    assert f"<td>{LOCAL_RUN_NAME}</td><td>0.631</td><td>-</td>" in html
+
+
+class NoCostVariant(SameScoreVariant):
+    """A fake Variant whose responses do not give the cost."""
+
+    @override
+    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
+        return Scores([1.0] * len(document_texts), Usage(cost=None))
+
+
+def test_report_shows_an_unknown_cost(
+    pipeline: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_variant(monkeypatch, NoCostVariant())
+    for command in ("retrieve", "rerank", "evaluate"):
+        assert runner.invoke(app, [command]).exit_code == 0
+
+    html = paths.report_file("development").read_text()
+
+    assert f"<td>{VARIANT}</td><td>1.000</td><td>unknown</td>" in html
+
+
+def test_the_cohere_variant_stops_without_an_api_key(
+    pipeline: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from secondpass import cohere
+    from secondpass.config import Settings
+
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.setattr(cohere, "Settings", lambda: Settings(_env_file=None))
+    runner.invoke(app, ["retrieve"])
+
+    result = runner.invoke(app, ["rerank", "--variant", VariantName.openrouter_cohere])
+
+    assert result.exit_code == 1
+    assert "OPENROUTER_API_KEY" in result.output

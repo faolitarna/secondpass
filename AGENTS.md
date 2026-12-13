@@ -108,8 +108,10 @@ words, with the date.
   - Evaluation: ir_measures for the metrics, scipy for the paired t-test,
     statsmodels for the Holm correction.
   - Orchestration: one Python CLI with Typer and Rich, with one command per
-    step: `retrieve`, `rerank`, `evaluate`, `report`. Steps pass run files.
-    `retrieve` and `rerank` skip work whose output exists. The owner:
+    step: `retrieve`, `rerank`, `evaluate`. `evaluate` also writes the
+    report, so the report always matches the scores. The owner: "Yes I want
+    to merge them." (2026-12-13) Steps pass run files. `retrieve` and
+    `rerank` skip work whose output exists. The owner:
     "python, with typer, and nice terminal with colors, proper docu etc.,
     progress bars etc." `retrieve`, `rerank` and `evaluate` stop on a stale
     index or Run and do not rebuild it. A file is stale if its record does

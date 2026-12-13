@@ -34,7 +34,7 @@ def test_set_api_key_is_returned_but_never_shown(
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test-value")
     settings = load_settings_without_env_file()
 
-    assert require_api_key(settings) == "sk-test-value"
+    assert require_api_key(settings).get_secret_value() == "sk-test-value"
     assert "sk-test-value" not in str(settings)
     assert "sk-test-value" not in repr(settings)
 
