@@ -56,13 +56,16 @@ the index in `local/index/` (1.4 GB). On an Apple M1 Pro with 16 GB of RAM, the
 build took 5 min 40 s, with a peak of 4.3 GB of RAM. The first `rerank`
 downloads bge-reranker-v2-m3 (about 2 GB) into the Hugging Face cache.
 
-A command keeps an output that exists. To redo a First stage Run, delete its
-run file. After a change to the stemming or the stopwords, delete
-`local/index/` too.
+A command keeps an output that exists. Each index and Run has a
+record of what made it. If that changed, the command stops and names the file
+to delete. It does not rebuild by itself. To redo a Run on purpose, delete its
+run file.
 
 ## Known limits
 
 - The peak RAM measurement, and so the index build, works on macOS only.
+- The check for a stale file does not find a change of code that changes no
+  recorded value. `report` can show old scores if `evaluate` did not run first.
 - On a new clone, the PyTerrier tests are skipped until `retrieve` has
   downloaded the Java files.
 - `rerank` has one Arm, bge-reranker-v2-m3.
