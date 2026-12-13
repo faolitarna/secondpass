@@ -1,7 +1,9 @@
 import hashlib
 import io
 import json
+from http.client import IncompleteRead
 from pathlib import Path
+from urllib.error import URLError
 
 import pytest
 
@@ -62,3 +64,19 @@ def test_a_download_that_does_not_match_its_sha256_is_deleted(
     with pytest.raises(PublishedRunError, match="does not match its pinned SHA-256"):
         list(scored_docs())
     assert not (paths.published_run_dir() / "run.jsonl").exists()
+
+
+@pytest.mark.parametrize(
+    "failure", [URLError("Connection refused"), IncompleteRead(b"half a file")]
+)
+def test_a_failed_download_is_an_error_that_names_the_file(
+    data_in: Path, monkeypatch: pytest.MonkeyPatch, failure: Exception
+) -> None:
+    def no_network(url: str, timeout: float) -> io.BytesIO:
+        raise failure
+
+    monkeypatch.setattr(published_run, "FILES", {"run.jsonl": "0" * 64})
+    monkeypatch.setattr(published_run.urllib.request, "urlopen", no_network)
+
+    with pytest.raises(PublishedRunError, match=r"Could not download run\.jsonl"):
+        list(scored_docs())

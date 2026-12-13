@@ -11,6 +11,7 @@ k1 = 0.9 and b = 0.4. The dataset states no license, so the files stay in
 import json
 import urllib.request
 from collections.abc import Iterator, Mapping
+from http.client import HTTPException
 from pathlib import Path
 
 from secondpass import paths
@@ -37,7 +38,7 @@ TIMEOUT_SECONDS = 120
 
 
 class PublishedRunError(ValueError):
-    """A Published run file is not the file we pinned, or a line is malformed."""
+    """A Published run file cannot be downloaded, is not the pinned one or is broken."""
 
 
 def _download(name: str, sha256: str) -> Path:
@@ -46,8 +47,17 @@ def _download(name: str, sha256: str) -> Path:
     if file_checksum(path) == sha256:
         return path
     folder.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(f"{BASE_URL}/{name}", timeout=TIMEOUT_SECONDS) as r:  # noqa: S310 - fixed https URL
-        path.write_bytes(r.read())
+    url = f"{BASE_URL}/{name}"
+    try:
+        with urllib.request.urlopen(url, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310 - fixed https URL
+            content = response.read()
+    # OSError: no connection or a timeout. HTTPException: a cut-off answer.
+    except (OSError, HTTPException) as err:
+        raise PublishedRunError(
+            f"Could not download {name}: {err}. Check the network and run the "
+            "command again."
+        ) from err
+    path.write_bytes(content)
     if file_checksum(path) != sha256:
         path.unlink()
         raise PublishedRunError(f"{name} does not match its pinned SHA-256.")
@@ -58,15 +68,16 @@ def scored_docs() -> Iterator[tuple[str, str, float]]:
     """The Published run of both years, as (query ID, document ID, BM25 score)."""
     for name, sha256 in FILES.items():
         path = _download(name, sha256)
-        with path.open() as f:
-            for number, line in enumerate(f, start=1):
+        with path.open() as result_file:
+            for line_number, line in enumerate(result_file, start=1):
                 try:
                     row = json.loads(line)
                     query_id = str(row["query"]["qid"])
-                    for c in row["candidates"]:
-                        yield query_id, str(c["docid"]), float(c["score"])
+                    for candidate in row["candidates"]:
+                        document_id = str(candidate["docid"])
+                        yield query_id, document_id, float(candidate["score"])
                 except (KeyError, TypeError, ValueError) as err:
-                    raise PublishedRunError(f"{path}:{number}: {err}") from err
+                    raise PublishedRunError(f"{path}:{line_number}: {err}") from err
 
 
 def run_record(queries: Mapping[str, str], k: int) -> dict[str, object]:
