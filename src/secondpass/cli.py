@@ -170,7 +170,7 @@ def retrieve(
             task = progress.add_task(label, total=trec_dl.COLLECTION_SIZE)
             return lambda read_count: progress.advance(task, read_count)
 
-        def documents() -> Iterator[tuple[str, str]]:
+        def read_documents() -> Iterator[tuple[str, str]]:
             return trec_dl.documents(add_progress_bar("Indexing documents"))
 
         def fetch_document_texts(doc_ids: set[str]) -> dict[str, str]:
@@ -180,7 +180,7 @@ def retrieve(
 
         try:
             runs, kept_run_names = write_first_stage_runs(
-                [LocalBm25(paths.index_dir(), documents), PublishedBm25()],
+                [LocalBm25(paths.index_dir(), read_documents), PublishedBm25()],
                 subset,
                 queries,
                 CANDIDATE_COUNT,
