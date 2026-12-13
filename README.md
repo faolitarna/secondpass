@@ -25,8 +25,8 @@ each commit, prek runs `./run-code-checks` and a check for private keys.
 Before each push, it runs `uv audit`. Git does not turn on hooks from a cloned
 repo by itself, so each clone needs this step once.
 
-`retrieve` needs `JAVA_HOME`. A shell with mise activated sets it. In other
-shells, put `mise exec --` before the command.
+`retrieve` and the tests of our BM25 need `JAVA_HOME`. A shell with mise
+activated sets it. In other shells, put `mise exec --` before the command.
 
 The API rerankers need an OpenRouter API key. Copy `.env.template` to `.env`
 and add the key. Git ignores `.env`. The other commands do not need the key.

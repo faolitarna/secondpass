@@ -6,7 +6,6 @@ have 19 tokens, so the average length is 3.8. "dog" is in d1 (3 tokens) and in
 d2 (1 token), so its IDF is log2((5 - 2 + 0.5) / (2 + 0.5)) = 0.485427.
 """
 
-import os
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -14,12 +13,12 @@ from pathlib import Path
 import pytest
 
 from secondpass import paths
+from secondpass.config import JavaSettings, require_java_home
 from secondpass.local_bm25 import JARS, LocalBm25
 
 pytestmark = pytest.mark.skipif(
-    not all((paths.pyterrier_home() / jar).exists() for jar in JARS)
-    or "JAVA_HOME" not in os.environ,
-    reason="Needs JAVA_HOME and Terrier's jars; `secondpass retrieve` downloads them.",
+    not all((paths.pyterrier_home() / jar).exists() for jar in JARS),
+    reason="Needs Terrier's jars; `secondpass retrieve` downloads them.",
 )
 
 DOCUMENTS = [
@@ -29,6 +28,12 @@ DOCUMENTS = [
     ("d4", "birds fly over hills"),
     ("d5", "rain falls on green fields again"),
 ]
+
+
+@pytest.fixture(autouse=True)
+def _java() -> None:
+    # Fail, not skip: a skip would let the commit hook pass without these tests.
+    require_java_home(JavaSettings())
 
 
 def _documents() -> Iterator[tuple[str, str]]:
