@@ -6,6 +6,7 @@ have 19 tokens, so the average length is 3.8. "dog" is in d1 (3 tokens) and in
 d2 (1 token), so its IDF is log2((5 - 2 + 0.5) / (2 + 0.5)) = 0.485427.
 """
 
+import shutil
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -14,6 +15,7 @@ import pytest
 
 from secondpass import local_bm25, paths
 from secondpass.config import JavaSettings, require_java_home
+from secondpass.first_stage import FirstStageError
 from secondpass.local_bm25 import JARS, LocalBm25
 from secondpass.record import StaleFileError
 
@@ -117,3 +119,33 @@ def test_an_index_with_other_stopwords_is_stale(
         LocalBm25(tmp_path / "index", _no_documents).retrieve({"q": "dog"}, 100)
 
     assert (tmp_path / "index" / "data.properties").exists()
+
+
+def test_a_second_build_stops_and_leaves_the_first_one_alone(tmp_path: Path) -> None:
+    def documents_with_a_second_build_in_between() -> Iterator[tuple[str, str]]:
+        second = LocalBm25(tmp_path / "index", _no_documents)
+        with pytest.raises(FirstStageError, match="Another command is building"):
+            second.retrieve({"q": "dog"}, 100)
+        yield from DOCUMENTS
+
+    first = LocalBm25(tmp_path / "index", documents_with_a_second_build_in_between)
+
+    run = first.retrieve({"q": "dog"}, 100)
+
+    assert [c.doc_id for c in run["q"]] == ["d2", "d1"]
+
+
+def test_a_broken_build_is_not_marked_as_complete(tmp_path: Path) -> None:
+    def documents_while_the_folder_is_deleted() -> Iterator[tuple[str, str]]:
+        for number in range(2000):
+            if number == 1000:
+                shutil.rmtree(tmp_path / "index")
+                (tmp_path / "index").mkdir()
+            yield f"d{number}", f"dog word{number}"
+
+    stage = LocalBm25(tmp_path / "index", documents_while_the_folder_is_deleted)
+
+    with pytest.raises(Exception):  # noqa: B017, PT011 - Java decides the error
+        stage.retrieve({"q": "dog"}, 3)
+
+    assert stage.measurements() is None

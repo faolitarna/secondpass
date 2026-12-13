@@ -4,17 +4,24 @@ PyTerrier starts Java inside this process. The first use downloads Terrier's
 Java files into `local/pyterrier/`.
 """
 
+import contextlib
 import ctypes
+import fcntl
 import itertools
 import os
 import shutil
 import time
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Generator, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
 from secondpass import paths, trec_dl
-from secondpass.first_stage import LOCAL_RUN, Measurements, queries_checksum
+from secondpass.first_stage import (
+    LOCAL_RUN,
+    FirstStageError,
+    Measurements,
+    queries_checksum,
+)
 from secondpass.record import check_record, save_record
 from secondpass.runs import Run, ScoredCandidate, rank
 
@@ -90,6 +97,25 @@ def _peak_memory_bytes() -> int:
     return int(buffer[2 + 28])
 
 
+@contextlib.contextmanager
+def _build_lock(index_dir: Path) -> Generator[None]:
+    """Let only one program at a time build the index.
+
+    A build deletes the index folder first, so a second one would destroy the
+    first. The system releases the lock when the program ends, however it ends.
+    """
+    index_dir.parent.mkdir(parents=True, exist_ok=True)
+    with index_dir.with_name(f"{index_dir.name}.lock").open("w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as err:
+            raise FirstStageError(
+                f"Another command is building {index_dir}. Wait until it ends, "
+                "then run this one again."
+            ) from err
+        yield
+
+
 def _pyterrier() -> Any:  # noqa: ANN401 - PyTerrier has no types
     # PyTerrier reads its home folder from the environment.
     os.environ["PYTERRIER_HOME"] = str(paths.pyterrier_home())
@@ -139,7 +165,10 @@ class LocalBm25:
         import pandas as pd
 
         if not complete:
-            self._build(pt)
+            with _build_lock(self._index_dir):
+                # Another build may have ended since the check above.
+                if self.measurements() is None:
+                    self._build(pt)
         index = pt.IndexFactory.of(str(self._index_dir / PROPERTIES_FILE))
         # Tokenise first: Terrier reads "define: x" as a search in a field.
         search = pt.rewrite.tokenise() >> pt.terrier.Retriever(
@@ -177,5 +206,8 @@ class LocalBm25:
             {"docno": d, "text": t} for d, t in itertools.chain(head, documents)
         )
         measured = Measurements(time.perf_counter() - started, _peak_memory_bytes())
+        # Terrier can return from a failed build without an error. Opening the
+        # index fails then, so that it is not marked as complete.
+        pt.IndexFactory.of(str(self._index_dir / PROPERTIES_FILE))
         save_record(self._index_dir / PROPERTIES_FILE, index_record())
         measured.save(self._index_dir / MEASUREMENTS_FILE)
