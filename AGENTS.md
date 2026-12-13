@@ -48,7 +48,7 @@ words, with the date.
 - The content comes from existing datasets with relevance labels.
 - The dataset is TREC DL 2019 and 2020 together: 97 judged queries
   (`msmarco-passage/trec-dl-2019/judged` and
-  `msmarco-passage/trec-dl-2020/judged`) over the 8.8M MS MARCO passages.
+  `msmarco-passage/trec-dl-2020/judged`) over the 8.8M MS MARCO documents.
   The results are pooled over all 97 queries. Grades 2 and 3 count as
   relevant in binary measures; nDCG@10 uses the grades 0 to 3. The owner
   chose by the text shape, short queries and short documents: "shape more
@@ -60,7 +60,7 @@ words, with the date.
   tuned on it. The owner chose it in the grilling of #9.
 - The metrics (2026-12-08):
   - Quality: nDCG@10, with the grade as the gain. The owner: "10 is fine
-    for now". Judged@10 is reported next to it; unlabelled passages count
+    for now". Judged@10 is reported next to it; unlabelled documents count
     as not relevant. The owner: "reviewing and labeling more may be follow
     up task, not MVP".
   - Ceiling of BM25: Recall@100 and the oracle nDCG@10. Each reranker also
@@ -83,7 +83,7 @@ words, with the date.
   - BM25: PyTerrier, with k1 = 0.9 and b = 0.4 (the Anserini values), Porter
     stemming and the 33 stopwords of Lucene. It replaces bm25s, whose index
     build needs about 15 GB of RAM for MS MARCO (extrapolated from 4M
-    passages). The owner: "I'd like to try with PyTerrier, just for fun to
+    documents). The owner: "I'd like to try with PyTerrier, just for fun to
     learn something not most well known." (2026-12-12). On the parameters:
     "yep, and we can change the parameters right?" mise installs Java, and
     `mise.toml` selects Temurin 21. The Published run checks the setup:
@@ -116,7 +116,7 @@ words, with the date.
     (2026-12-13).
   - Report: HTML from a Jinja2 template, with Altair charts. A local
     interactive file with Vega embedded is gitignored; an exported file
-    with SVG charts via vl-convert is committed. Run files and passage text
+    with SVG charts via vl-convert is committed. Run files and document text
     are not committed. The owner (2026-12-12): "I don't want them on git."
     The owner: "html file as output … good
     practices for data visualisation"; on Altair: "let's us altair, nice".
