@@ -78,7 +78,7 @@ import. Two patterns keep the rest of the project light:
 ## Config and API key
 
 The project needs one API key, `OPENROUTER_API_KEY`. Only the API commands
-need it. The first is the Cohere reranker in #12 (Cohere arm). The **`.env` file** is a file in the repo root
+need it. The first is the Cohere reranker in #12 (Cohere Variant). The **`.env` file** is a file in the repo root
 that holds environment variables and that git ignores. The coding standards
 (`coding/coding-standards.md` in the home repo) already require these items:
 
@@ -198,7 +198,7 @@ Facts about the options:
 
 - The local reranker runs through the sentence-transformers library. It is
   not known how a test runs the model offline or replaces it with a mock.
-- #13 (Jev arm) uses the decisions endpoint of OpenRouter, which the SDK
+- #13 (Jev Variant) uses the decisions endpoint of OpenRouter, which the SDK
   marks as alpha. It is not known where the SDK attaches its `Decisions`
   class to the `OpenRouter` object.
 - The SDK can retry failed requests. It is not known whether the retries

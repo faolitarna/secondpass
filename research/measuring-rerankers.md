@@ -32,7 +32,7 @@ marks a conclusion that no source states.
   highest grade first. It is the best ranking that a reranker can produce.
 - **Per-query score**: the value of a metric for one query. A reported metric
   is the mean of the per-query scores.
-- **Arm**: one reranker setting that an experiment compares (see AGENTS.md).
+- **Variant**: one reranker setting that an experiment compares (see AGENTS.md).
 
 ## Quality metrics
 
@@ -217,7 +217,7 @@ TREC DL 2019 has 43 test queries and TREC DL 2020 has 54 (candidate-datasets.md)
 
 **Facts.**
 
-- A paired test compares two arms on the same queries. Its input is the two
+- A paired test compares two Variants on the same queries. Its input is the two
   lists of per-query scores.
 - Smucker, Allan and Carterette compared five paired tests on TREC runs. The
   t-test, the bootstrap and the randomization (permutation) test largely
@@ -240,12 +240,12 @@ TREC DL 2019 has 43 test queries and TREC DL 2020 has 54 (candidate-datasets.md)
 - pytrec_eval's example runs `scipy.stats.ttest_rel` on per-query scores [23].
 - TREC DL 2019 compares runs as vectors of 43 per-query nDCG@10 scores [2].
 
-**Per-query comparison (inference).** Count, per pair of arms, the queries
-where one arm wins, ties or loses. With 43 queries, a few queries can decide
+**Per-query comparison (inference).** Count, per pair of Variants, the queries
+where one Variant wins, ties or loses. With 43 queries, a few queries can decide
 a mean difference. A list of the largest per-query changes shows which
 queries do so.
 
-**Multiple arms (inference).** Three arms give three pairwise comparisons.
+**Multiple Variants (inference).** Three Variants give three pairwise comparisons.
 Each test at α = 0.05 adds its own chance of a false positive. Tukey's HSD
 test [22] compares all pairs together.
 
