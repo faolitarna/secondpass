@@ -107,13 +107,14 @@ words, with the date.
     version.
   - Evaluation: ir_measures for the metrics, scipy for the paired t-test,
     statsmodels for the Holm correction.
-  - Orchestration: one Python CLI with Typer and Rich, with one command
-    per step: `retrieve`, `rerank`, `evaluate`, `report`. Steps pass run
-    files and skip work whose output exists. The owner: "python, with
-    typer, and nice terminal with colors, proper docu etc., progress bars
-    etc." A command stops on a stale index or Run and does not rebuild it. The
-    owner: "stoping is the way to go, rebuildin g should be concious command"
-    (2026-12-13).
+  - Orchestration: one Python CLI with Typer and Rich, with one command per
+    step: `retrieve`, `rerank`, `evaluate`, `report`. Steps pass run files.
+    `retrieve` and `rerank` skip work whose output exists. The owner:
+    "python, with typer, and nice terminal with colors, proper docu etc.,
+    progress bars etc." `retrieve`, `rerank` and `evaluate` stop on a stale
+    index or Run and do not rebuild it. A file is stale if its record does
+    not match the current settings and inputs. The owner: "stoping is the way
+    to go, rebuildin g should be concious command" (2026-12-13).
   - Report: HTML from a Jinja2 template, with Altair charts. A local
     interactive file with Vega embedded is gitignored; an exported file
     with SVG charts via vl-convert is committed. Run files and document text

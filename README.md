@@ -57,17 +57,19 @@ build took 5 min 54 s, with a peak of 4.2 GB of RAM. The first `rerank`
 downloads bge-reranker-v2-m3 (about 2 GB) into the Hugging Face cache.
 
 `retrieve` and `rerank` keep an index or a Run that exists. Each one has a
-record of what made it. If that changed, the command stops and names the file
-to delete. It does not rebuild by itself. To redo a Run on purpose, delete its
-run file. `evaluate` and `report` write their output again each time.
+record of what made it. If that changed, `retrieve`, `rerank` or `evaluate`
+stops and names the file or folder to delete. It does not rebuild by itself.
+To redo a Run on purpose, delete its run file. A Run without its document
+text file is not complete, so `retrieve` makes it again. `evaluate` and
+`report` write their output again each time.
 
 ## Known limits
 
 - The peak RAM measurement, and so the index build, works on macOS only.
 - The check for a stale file does not find a change of code that changes no
   recorded value. `report` can show old scores if `evaluate` did not run first.
-- On a new clone, the PyTerrier tests are skipped until `retrieve` has
-  downloaded the Java files.
+- On a new clone, pytest skips the tests of our BM25 until `retrieve`
+  downloads the Java files.
 - `rerank` has one Arm, bge-reranker-v2-m3.
 - `evaluate` gives only nDCG@10. The other metrics come with #11.
 - The report is one table without charts. The charts come with #16.
