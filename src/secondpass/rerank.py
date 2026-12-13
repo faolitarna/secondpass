@@ -10,8 +10,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from secondpass.call_log import OK, Attempt, append_attempt, read_call_log
-from secondpass.call_log import scores_by_query as logged_scores
+from secondpass.call_log import (
+    OK,
+    Attempt,
+    append_attempt,
+    read_call_log,
+    scores_by_query,
+)
 from secondpass.runs import Run, ScoredCandidate, rank
 
 # Settled in AGENTS.md: the seam retries a failed Call up to 3 times.
@@ -40,17 +45,25 @@ class Scores:
 class CallFailedError(Exception):
     """A Call to a Reranker failed.
 
-    `status` is the HTTP status or `timeout`. `retryable` is true when a second try
-    can succeed. `retry_after` is the wait in seconds that the response asks for.
+    `status` is the HTTP status, `timeout`, or the name of a check that the answer
+    failed. `retryable` is true when a second try can succeed. `retry_after` is the
+    wait in seconds that the response asks for. `usage` is the usage of an answer
+    that came back but failed a check, because that answer can be billed.
     """
 
     def __init__(
-        self, status: str, message: str, retryable: bool, retry_after: float | None
+        self,
+        status: str,
+        message: str,
+        retryable: bool,
+        retry_after: float | None,
+        usage: Usage | None = None,
     ) -> None:
         super().__init__(message)
         self.status = status
         self.retryable = retryable
         self.retry_after = retry_after
+        self.usage = usage
 
 
 class VariantAdapter(Protocol):
@@ -86,9 +99,18 @@ def _call_with_retries(
             result = variant.score(query, texts)
         except CallFailedError as err:
             seconds = timing.clock() - start
+            usage = err.usage or Usage(cost=None)
             append_attempt(
                 call_log,
-                Attempt(query_id, seconds, err.status, None, None, None, None),
+                Attempt(
+                    query_id,
+                    seconds,
+                    err.status,
+                    usage.cost,
+                    usage.search_units,
+                    usage.total_tokens,
+                    None,
+                ),
             )
             if not err.retryable or retry == MAX_RETRIES:
                 raise
@@ -129,7 +151,7 @@ def rerank(
     A Query with a successful attempt in the Call log is not called again.
     """
     timing = _Timing(clock, wait)
-    done = logged_scores(read_call_log(call_log))
+    done = scores_by_query(read_call_log(call_log))
     run: Run = {}
     for query_id, candidates in first_stage.items():
         doc_ids = [candidate.doc_id for candidate in candidates]

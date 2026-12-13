@@ -4,7 +4,7 @@ from typing import override
 
 import pytest
 
-from secondpass.call_log import read_call_log
+from secondpass.call_log import read_call_log, run_cost
 from secondpass.rerank import (
     BACKOFF_SECONDS,
     CallFailedError,
@@ -154,6 +154,27 @@ def test_rerank_stops_after_three_retries(tmp_path: Path) -> None:
         )
 
     assert len(read_call_log(call_log)) == 4
+
+
+def test_rerank_logs_the_cost_of_an_answer_that_failed_a_check(
+    tmp_path: Path,
+) -> None:
+    call_log = tmp_path / "v.calls.jsonl"
+    billed = Usage(cost=0.003, search_units=1, total_tokens=20)
+    wrong_answer = CallFailedError("missing-index", "No score", False, None, billed)
+
+    with pytest.raises(CallFailedError):
+        rerank(
+            FIRST_STAGE,
+            {"q1": "q"},
+            DOCUMENT_TEXTS,
+            FlakyVariant(wrong_answer),
+            call_log,
+        )
+
+    attempts = read_call_log(call_log)
+    assert [attempt.cost for attempt in attempts] == [0.003]
+    assert run_cost(attempts) == 0.003
 
 
 def test_rerank_stops_at_once_on_an_error_that_a_retry_cannot_fix(

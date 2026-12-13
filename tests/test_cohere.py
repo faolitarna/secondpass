@@ -22,8 +22,13 @@ DOCUMENTS = [
 
 @pytest.fixture(scope="module")
 def vcr_config() -> dict[str, object]:
-    # The authorization header carries the opened API key.
-    return {"filter_headers": ["authorization"]}
+    # The authorization header carries the opened API key. The body is matched,
+    # so that each test checks the settings of the request: top_n, the fixed
+    # provider and no fallbacks.
+    return {
+        "filter_headers": ["authorization"],
+        "match_on": ["method", "uri", "json_body"],
+    }
 
 
 @pytest.fixture

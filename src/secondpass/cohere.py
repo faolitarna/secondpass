@@ -52,18 +52,27 @@ def _retry_after(headers: object) -> float | None:
         return None
 
 
+def _usage(response: "CreateRerankResponseBody") -> Usage:
+    usage = response.usage
+    if usage is None:
+        return Usage(cost=None)
+    return Usage(usage.cost, usage.search_units, usage.total_tokens)
+
+
 class _Cohere:
     def __init__(self, client: "OpenRouter") -> None:
         self._client = client
 
     def score(self, query: str, document_texts: Sequence[str]) -> Scores:
         response = self._call(query, document_texts)
+        usage = _usage(response)
         if response.provider is not None and response.provider != PROVIDER:
             raise CallFailedError(
                 "wrong-provider",
                 f"{response.provider} answered, not {PROVIDER}.",
                 retryable=False,
                 retry_after=None,
+                usage=usage,
             )
         scores = {result.index: result.relevance_score for result in response.results}
         missing = sorted(set(range(len(document_texts))) - scores.keys())
@@ -73,16 +82,9 @@ class _Cohere:
                 f"The response has no score for the documents {missing}.",
                 retryable=False,
                 retry_after=None,
+                usage=usage,
             )
-        usage = response.usage
-        return Scores(
-            [scores[index] for index in range(len(document_texts))],
-            Usage(
-                cost=None if usage is None else usage.cost,
-                search_units=None if usage is None else usage.search_units,
-                total_tokens=None if usage is None else usage.total_tokens,
-            ),
-        )
+        return Scores([scores[index] for index in range(len(document_texts))], usage)
 
     def _call(
         self, query: str, document_texts: Sequence[str]
@@ -115,6 +117,14 @@ class _Cohere:
                 "timeout",
                 f"No answer within {TIMEOUT_MS / 1000:.0f} s.",
                 retryable=True,
+                retry_after=None,
+            ) from err
+        except httpx.TransportError as err:
+            # Not in the retried errors of AGENTS.md, so it stops with a message.
+            raise CallFailedError(
+                "connection",
+                f"No connection to OpenRouter: {err}",
+                retryable=False,
                 retry_after=None,
             ) from err
         if not isinstance(response, CreateRerankResponseBody):
