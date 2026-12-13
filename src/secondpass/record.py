@@ -62,10 +62,12 @@ def check_record(
     if path.exists():
         saved = json.loads(path.read_text())
         names = sorted(saved.keys() | record.keys())
-        changed = [n for n in names if saved.get(n) != record.get(n)]
+        changed = [name for name in names if saved.get(name) != record.get(name)]
         if not changed:
             return
-        why = "; ".join(_difference(n, saved.get(n), record.get(n)) for n in changed)
+        why = "; ".join(
+            _difference(name, saved.get(name), record.get(name)) for name in changed
+        )
     else:
         why = "it has no record of what made it"
     raise StaleFileError(

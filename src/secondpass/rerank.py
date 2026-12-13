@@ -18,11 +18,11 @@ def rerank(
     """Score the Candidates of each Query and sort them by the new score."""
     run: Run = {}
     for query_id, candidates in first_stage.items():
-        texts = [passages[c.doc_id] for c in candidates]
+        texts = [passages[candidate.doc_id] for candidate in candidates]
         scores = score(queries[query_id], texts)
         run[query_id] = rank(
-            ScoredCandidate(c.doc_id, float(s))
-            for c, s in zip(candidates, scores, strict=True)
+            ScoredCandidate(candidate.doc_id, float(new_score))
+            for candidate, new_score in zip(candidates, scores, strict=True)
         )
         after_query()
     return run

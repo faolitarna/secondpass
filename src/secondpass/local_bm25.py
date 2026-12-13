@@ -69,7 +69,7 @@ def index_record() -> dict[str, object]:
     }
 
 
-def run_record(queries: Mapping[str, str], k: int) -> dict[str, object]:
+def run_record(queries: Mapping[str, str], candidate_count: int) -> dict[str, object]:
     """The settings and inputs of a Run of this adapter, the index included."""
     # Every control, under the names that AGENTS.md uses.
     names = {"bm25.k_1": "k1", "c": "b"}
@@ -78,7 +78,7 @@ def run_record(queries: Mapping[str, str], k: int) -> dict[str, object]:
         index_record()
         | controls
         | {
-            "candidates": k,
+            "candidates": candidate_count,
             "queries": queries_checksum(queries),
         }
     )
@@ -143,11 +143,13 @@ class LocalBm25:
         """The indexing time and peak memory of the saved index."""
         return Measurements.load(self._index_dir / MEASUREMENTS_FILE)
 
-    def record(self, queries: Mapping[str, str], k: int) -> dict[str, object]:
+    def record(
+        self, queries: Mapping[str, str], candidate_count: int
+    ) -> dict[str, object]:
         """What `retrieve` makes a Run from."""
-        return run_record(queries, k)
+        return run_record(queries, candidate_count)
 
-    def retrieve(self, queries: Mapping[str, str], k: int) -> Run:
+    def retrieve(self, queries: Mapping[str, str], candidate_count: int) -> Run:
         """Search the index, which is built first if it is not complete.
 
         A complete index that is stale stops the search.
@@ -155,8 +157,8 @@ class LocalBm25:
         self._stop_if_index_is_stale()
         pt = _pyterrier()
         self._build_index_if_missing(pt)
-        results = self._search_index(pt, queries, k)
-        return top_candidates(results, list(queries), k)
+        results = self._search_index(pt, queries, candidate_count)
+        return top_candidates(results, list(queries), candidate_count)
 
     def _stop_if_index_is_stale(self) -> None:
         """Check a complete index. A missing one is built, so it cannot be stale."""
@@ -182,7 +184,7 @@ class LocalBm25:
         self,
         pt: Any,  # noqa: ANN401 - PyTerrier has no types
         queries: Mapping[str, str],
-        k: int,
+        candidate_count: int,
     ) -> list[tuple[str, str, float]]:
         """The k best passages of each Query, as (query ID, document ID, score)."""
         import pandas as pd
@@ -190,7 +192,10 @@ class LocalBm25:
         index = pt.IndexFactory.of(str(self._index_dir / PROPERTIES_FILE))
         # Tokenise first: Terrier reads "define: x" as a search in a field.
         search = pt.rewrite.tokenise() >> pt.terrier.Retriever(
-            index, wmodel=WEIGHTING_MODEL, controls=CONTROLS, num_results=k
+            index,
+            wmodel=WEIGHTING_MODEL,
+            controls=CONTROLS,
+            num_results=candidate_count,
         )
         result_table = search.transform(
             pd.DataFrame(list(queries.items()), columns=["qid", "query"])

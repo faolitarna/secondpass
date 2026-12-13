@@ -30,7 +30,9 @@ def rank(candidates: Iterable[ScoredCandidate]) -> list[ScoredCandidate]:
 
 
 def top_candidates(
-    scored_docs: Iterable[tuple[str, str, float]], query_ids: Sequence[str], k: int
+    scored_docs: Iterable[tuple[str, str, float]],
+    query_ids: Sequence[str],
+    candidate_count: int,
 ) -> Run:
     """Keep the best k scored documents of each Query in `query_ids`."""
     wanted = set(query_ids)
@@ -40,7 +42,7 @@ def top_candidates(
             candidate = ScoredCandidate(doc_id, score)
             candidates_by_query.setdefault(query_id, []).append(candidate)
     return {
-        query_id: rank(candidates)[:k]
+        query_id: rank(candidates)[:candidate_count]
         for query_id, candidates in candidates_by_query.items()
     }
 

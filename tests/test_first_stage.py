@@ -27,10 +27,12 @@ class FakeStage:
         self.calls = 0
         self._measurements = measurements
 
-    def record(self, queries: Mapping[str, str], k: int) -> dict[str, object]:
-        return {"candidates": k}
+    def record(
+        self, queries: Mapping[str, str], candidate_count: int
+    ) -> dict[str, object]:
+        return {"candidates": candidate_count}
 
-    def retrieve(self, queries: Mapping[str, str], k: int) -> Run:
+    def retrieve(self, queries: Mapping[str, str], candidate_count: int) -> Run:
         self.calls += 1
         return self.run
 
@@ -50,7 +52,10 @@ class FakeCollection:
 
 
 def _run(*doc_ids: str) -> Run:
-    candidates = [ScoredCandidate(d, float(10 - i)) for i, d in enumerate(doc_ids)]
+    candidates = [
+        ScoredCandidate(doc_id, float(10 - position))
+        for position, doc_id in enumerate(doc_ids)
+    ]
     return {"q1": candidates, "q2": candidates}
 
 

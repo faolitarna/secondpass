@@ -6,7 +6,7 @@ from secondpass.runs import ScoredCandidate
 
 def score_by_length(query: str, passages: Sequence[str]) -> list[float]:
     # A fake Reranker: the longer passage is the better one.
-    return [float(len(p)) for p in passages]
+    return [float(len(passage)) for passage in passages]
 
 
 def test_rerank_reorders_every_candidate_by_the_new_score() -> None:

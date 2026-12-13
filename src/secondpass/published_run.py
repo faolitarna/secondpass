@@ -80,12 +80,12 @@ def scored_docs() -> Iterator[tuple[str, str, float]]:
                     raise PublishedRunError(f"{path}:{line_number}: {err}") from err
 
 
-def run_record(queries: Mapping[str, str], k: int) -> dict[str, object]:
+def run_record(queries: Mapping[str, str], candidate_count: int) -> dict[str, object]:
     """The settings and inputs of a Run of this adapter."""
     return {
         "revision": REVISION,
         "files": checksum(json.dumps(FILES).encode()),
-        "candidates": k,
+        "candidates": candidate_count,
         "queries": queries_checksum(queries),
     }
 
@@ -95,13 +95,15 @@ class PublishedBm25:
 
     name = PUBLISHED_RUN
 
-    def record(self, queries: Mapping[str, str], k: int) -> dict[str, object]:
+    def record(
+        self, queries: Mapping[str, str], candidate_count: int
+    ) -> dict[str, object]:
         """What `retrieve` makes a Run from."""
-        return run_record(queries, k)
+        return run_record(queries, candidate_count)
 
-    def retrieve(self, queries: Mapping[str, str], k: int) -> Run:
+    def retrieve(self, queries: Mapping[str, str], candidate_count: int) -> Run:
         """The best k Candidates of each Query, from the published scores."""
-        return top_candidates(scored_docs(), list(queries), k)
+        return top_candidates(scored_docs(), list(queries), candidate_count)
 
     def measurements(self) -> None:
         """We did not build its index, so there is nothing to report."""

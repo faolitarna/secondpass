@@ -12,7 +12,7 @@ def render_report(evaluation: Evaluation) -> str:
         autoescape=select_autoescape(["html", "j2"]),
     )
     rows = [
-        (run, [evaluation.mean(run, m) for m in evaluation.metrics])
+        (run, [evaluation.mean(run, metric) for metric in evaluation.metrics])
         for run in evaluation.runs
     ]
     return env.get_template("report.html.j2").render(

@@ -72,7 +72,9 @@ def _queries(subset: Subset) -> dict[str, str]:
     from secondpass import trec_dl
 
     texts = trec_dl.queries()
-    return {q: texts[q] for q in read_subset(paths.subset_file(subset))}
+    return {
+        query_id: texts[query_id] for query_id in read_subset(paths.subset_file(subset))
+    }
 
 
 def _bge_record(subset: Subset) -> dict[str, object]:
@@ -147,7 +149,7 @@ def retrieve(
 
         def collection_bar(label: str) -> Callable[[int], None]:
             task = progress.add_task(label, total=trec_dl.COLLECTION_SIZE)
-            return lambda n: progress.advance(task, n)
+            return lambda read_count: progress.advance(task, read_count)
 
         def documents() -> Iterator[tuple[str, str]]:
             return trec_dl.documents(collection_bar("Indexing passages"))
@@ -235,7 +237,9 @@ def _difference_table(evaluation: Evaluation, texts: dict[str, str]) -> Table:
     for column in ("ours", "published", "difference"):
         table.add_column(column, justify="right")
     # Worst for us first, so both ends of the table hold the large differences.
-    for query_id in sorted(ours, key=lambda q: (ours[q] - published[q], q)):
+    for query_id in sorted(
+        ours, key=lambda query_id: (ours[query_id] - published[query_id], query_id)
+    ):
         table.add_row(
             query_id,
             texts[query_id],
@@ -258,7 +262,7 @@ def evaluate(
     order = {name: position for position, name in enumerate(FIRST_STAGE_RUNS)}
     run_paths = sorted(
         paths.runs_dir(subset).glob("*.run"),
-        key=lambda p: (order.get(p.stem, len(order)), p.stem),
+        key=lambda run_path: (order.get(run_path.stem, len(order)), run_path.stem),
     )
     if not run_paths:
         _stop(
@@ -273,7 +277,10 @@ def evaluate(
     except StaleFileError as err:
         _stop(str(err))
     evaluation = evaluate_runs(
-        {p.stem: read_run(p) for p in run_paths}, trec_dl.qrels(), subset, query_ids
+        {run_path.stem: read_run(run_path) for run_path in run_paths},
+        trec_dl.qrels(),
+        subset,
+        query_ids,
     )
 
     out = paths.scores_file(subset)
@@ -283,7 +290,7 @@ def evaluate(
     for metric in evaluation.metrics:
         table.add_column(metric, justify="right")
     for run in evaluation.runs:
-        means = [evaluation.mean(run, m) for m in evaluation.metrics]
+        means = [evaluation.mean(run, metric) for metric in evaluation.metrics]
         table.add_row(run, *(f"{value:.3f}" for value in means))
     console.print(table)
     if set(FIRST_STAGE_RUNS) <= set(evaluation.runs):

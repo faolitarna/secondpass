@@ -50,8 +50,10 @@ def _no_documents() -> Iterator[tuple[str, str]]:
 def test_scores_follow_bm25_with_k1_09_and_b_04(tmp_path: Path) -> None:
     run = LocalBm25(tmp_path / "index", _documents).retrieve({"q": "the dogs"}, 100)
 
-    assert [c.doc_id for c in run["q"]] == ["d2", "d1"]
-    assert [c.score for c in run["q"]] == pytest.approx([0.564195, 0.505595], abs=1e-6)
+    assert [candidate.doc_id for candidate in run["q"]] == ["d2", "d1"]
+    assert [candidate.score for candidate in run["q"]] == pytest.approx(
+        [0.564195, 0.505595], abs=1e-6
+    )
 
 
 def test_words_are_stemmed_and_query_syntax_is_plain_text(tmp_path: Path) -> None:
@@ -59,14 +61,14 @@ def test_words_are_stemmed_and_query_syntax_is_plain_text(tmp_path: Path) -> Non
 
     run = stage.retrieve({"stem": "runs", "colon": "define: bird?"}, 100)
 
-    assert [c.doc_id for c in run["stem"]] == ["d1"]
-    assert [c.doc_id for c in run["colon"]] == ["d4"]
+    assert [candidate.doc_id for candidate in run["stem"]] == ["d1"]
+    assert [candidate.doc_id for candidate in run["colon"]] == ["d4"]
 
 
 def test_k_limits_the_candidates(tmp_path: Path) -> None:
     run = LocalBm25(tmp_path / "index", _documents).retrieve({"q": "dog"}, 1)
 
-    assert [c.doc_id for c in run["q"]] == ["d2"]
+    assert [candidate.doc_id for candidate in run["q"]] == ["d2"]
 
 
 def test_the_index_is_built_once_and_keeps_its_measurements(tmp_path: Path) -> None:
@@ -77,7 +79,7 @@ def test_the_index_is_built_once_and_keeps_its_measurements(tmp_path: Path) -> N
     again = LocalBm25(tmp_path / "index", _no_documents)
     run = again.retrieve({"q": "dog"}, 100)
 
-    assert [c.doc_id for c in run["q"]] == ["d2", "d1"]
+    assert [candidate.doc_id for candidate in run["q"]] == ["d2", "d1"]
     assert measured is not None
     assert measured.indexing_seconds > 0
     assert measured.peak_memory_bytes > 10_000_000
@@ -90,7 +92,7 @@ def test_a_half_built_index_is_built_again(tmp_path: Path) -> None:
 
     run = LocalBm25(tmp_path / "index", _documents).retrieve({"q": "dog"}, 100)
 
-    assert [c.doc_id for c in run["q"]] == ["d2", "d1"]
+    assert [candidate.doc_id for candidate in run["q"]] == ["d2", "d1"]
 
 
 def test_the_time_to_fetch_the_collection_is_not_indexing_time(tmp_path: Path) -> None:
@@ -104,7 +106,7 @@ def test_the_time_to_fetch_the_collection_is_not_indexing_time(tmp_path: Path) -
     measured = stage.measurements()
     assert measured is not None
     assert measured.indexing_seconds < 3
-    assert [c.doc_id for c in run["q"]] == ["d2", "d1"]
+    assert [candidate.doc_id for candidate in run["q"]] == ["d2", "d1"]
 
 
 def test_an_index_with_other_stopwords_is_stale(
@@ -132,7 +134,7 @@ def test_a_second_build_stops_and_leaves_the_first_one_alone(tmp_path: Path) -> 
 
     run = first.retrieve({"q": "dog"}, 100)
 
-    assert [c.doc_id for c in run["q"]] == ["d2", "d1"]
+    assert [candidate.doc_id for candidate in run["q"]] == ["d2", "d1"]
 
 
 def test_a_broken_build_is_not_marked_as_complete(tmp_path: Path) -> None:

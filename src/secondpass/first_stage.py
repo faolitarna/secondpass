@@ -50,11 +50,13 @@ class FirstStage(Protocol):
         """The name of the adapter and of its Run."""
         ...
 
-    def record(self, queries: Mapping[str, str], k: int) -> dict[str, object]:
+    def record(
+        self, queries: Mapping[str, str], candidate_count: int
+    ) -> dict[str, object]:
         """The settings and inputs that `retrieve` makes a Run from."""
         ...
 
-    def retrieve(self, queries: Mapping[str, str], k: int) -> Run:
+    def retrieve(self, queries: Mapping[str, str], candidate_count: int) -> Run:
         """The best k Candidates of each Query."""
         ...
 
@@ -81,7 +83,7 @@ def write_first_stages(
     stages: Sequence[FirstStage],
     subset: str,
     queries: Mapping[str, str],
-    k: int,
+    candidate_count: int,
     fetch_passages: Callable[[set[str]], Mapping[str, str]],
 ) -> tuple[dict[str, Run], list[str]]:
     """Return the Run of each stage, after making the ones that are not complete.
@@ -92,11 +94,11 @@ def write_first_stages(
     `fetch_passages` reads the whole collection, so it is called at most once,
     for all the new Runs together.
     """
-    records = {stage.name: stage.record(queries, k) for stage in stages}
+    records = {stage.name: stage.record(queries, candidate_count) for stage in stages}
     kept_runs = _read_complete_runs(subset, records)
     stages_to_run = [stage for stage in stages if stage.name not in kept_runs]
     new_runs = {
-        stage.name: _retrieve_for_every_query(stage, queries, k)
+        stage.name: _retrieve_for_every_query(stage, queries, candidate_count)
         for stage in stages_to_run
     }
     _write_passage_files(subset, new_runs, fetch_passages)
@@ -129,10 +131,10 @@ def _read_complete_runs(
 
 
 def _retrieve_for_every_query(
-    stage: FirstStage, queries: Mapping[str, str], k: int
+    stage: FirstStage, queries: Mapping[str, str], candidate_count: int
 ) -> Run:
     """The Run of one stage, or an error if a Query has no Candidates."""
-    run = stage.retrieve(queries, k)
+    run = stage.retrieve(queries, candidate_count)
     queries_without_candidates = sorted(queries.keys() - run.keys())
     if queries_without_candidates:
         raise FirstStageError(
@@ -150,7 +152,9 @@ def _write_passage_files(
     if not runs:
         return
     doc_ids_by_run = {
-        name: {c.doc_id for candidates in run.values() for c in candidates}
+        name: {
+            candidate.doc_id for candidates in run.values() for candidate in candidates
+        }
         for name, run in runs.items()
     }
     all_doc_ids = set().union(*doc_ids_by_run.values())
@@ -160,7 +164,8 @@ def _write_passage_files(
         raise FirstStageError(f"Not in the collection: {doc_ids_without_text[:5]}")
     for name, doc_ids in doc_ids_by_run.items():
         write_passages(
-            paths.passages_file(subset, name), {d: texts[d] for d in doc_ids}
+            paths.passages_file(subset, name),
+            {doc_id: texts[doc_id] for doc_id in doc_ids},
         )
 
 

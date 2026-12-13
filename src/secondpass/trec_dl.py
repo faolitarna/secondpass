@@ -30,7 +30,7 @@ def _load(dataset_id: str) -> Any:  # noqa: ANN401 - ir_datasets has no types
 def judged_query_ids_by_year() -> dict[str, list[str]]:
     """The judged query IDs of each year."""
     return {
-        year: [q.query_id for q in _load(name).queries_iter()]
+        year: [query.query_id for query in _load(name).queries_iter()]
         for year, name in DATASETS.items()
     }
 
@@ -38,17 +38,17 @@ def judged_query_ids_by_year() -> dict[str, list[str]]:
 def queries() -> dict[str, str]:
     """The text of every judged Query of both years."""
     return {
-        q.query_id: q.text
+        query.query_id: query.text
         for name in DATASETS.values()
-        for q in _load(name).queries_iter()
+        for query in _load(name).queries_iter()
     }
 
 
 def qrels() -> Iterator[tuple[str, str, int]]:
     """The Grades of both years, as (query ID, document ID, Grade)."""
     for name in DATASETS.values():
-        for q in _load(name).qrels_iter():
-            yield str(q.query_id), str(q.doc_id), int(q.relevance)
+        for qrel in _load(name).qrels_iter():
+            yield str(qrel.query_id), str(qrel.doc_id), int(qrel.relevance)
 
 
 def documents(advance: Callable[[int], None]) -> Iterator[tuple[str, str]]:

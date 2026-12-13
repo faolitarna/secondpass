@@ -47,10 +47,10 @@ def load_scorer() -> Scorer:
 
     def score(query: str, passages: Sequence[str]) -> list[float]:
         scores = model.predict(
-            [(query, p) for p in passages],
+            [(query, passage) for passage in passages],
             batch_size=BATCH_SIZE,
             show_progress_bar=False,
         )
-        return [float(s) for s in scores]
+        return [float(score) for score in scores]
 
     return score

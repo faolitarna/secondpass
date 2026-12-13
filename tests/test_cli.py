@@ -44,13 +44,15 @@ class FakeLocalBm25:
     def __init__(self, index_dir: Path, documents: object) -> None:
         pass
 
-    def record(self, queries: Mapping[str, str], k: int) -> dict[str, object]:
-        return local_bm25.run_record(queries, k)
+    def record(
+        self, queries: Mapping[str, str], candidate_count: int
+    ) -> dict[str, object]:
+        return local_bm25.run_record(queries, candidate_count)
 
-    def retrieve(self, queries: Mapping[str, str], k: int) -> Run:
+    def retrieve(self, queries: Mapping[str, str], candidate_count: int) -> Run:
         return {
-            q: [ScoredCandidate("other", 2.0), ScoredCandidate("relevant", 1.0)]
-            for q in queries
+            query_id: [ScoredCandidate("other", 2.0), ScoredCandidate("relevant", 1.0)]
+            for query_id in queries
         }
 
     def measurements(self) -> Measurements:
@@ -67,19 +69,25 @@ def pipeline(data_in: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     ids = _development_query_ids()
 
     def scored_docs() -> Iterator[tuple[str, str, float]]:
-        for q in ids:
-            yield q, "relevant", 2.0
-            yield q, "other", 1.0
+        for query_id in ids:
+            yield query_id, "relevant", 2.0
+            yield query_id, "other", 1.0
 
     monkeypatch.setenv("JAVA_HOME", str(data_in))
     monkeypatch.setattr(published_run, "scored_docs", scored_docs)
     monkeypatch.setattr(local_bm25, "LocalBm25", FakeLocalBm25)
-    monkeypatch.setattr(trec_dl, "queries", lambda: {q: f"text of {q}" for q in ids})
-    monkeypatch.setattr(trec_dl, "qrels", lambda: [(q, "relevant", 3) for q in ids])
+    monkeypatch.setattr(
+        trec_dl,
+        "queries",
+        lambda: {query_id: f"text of {query_id}" for query_id in ids},
+    )
+    monkeypatch.setattr(
+        trec_dl, "qrels", lambda: [(query_id, "relevant", 3) for query_id in ids]
+    )
     monkeypatch.setattr(
         trec_dl,
         "passages",
-        lambda doc_ids, advance: {d: f"text of {d}" for d in doc_ids},
+        lambda doc_ids, advance: {doc_id: f"text of {doc_id}" for doc_id in doc_ids},
     )
     return data_in
 
@@ -145,11 +153,15 @@ def reranker(monkeypatch: pytest.MonkeyPatch) -> None:
     from secondpass import bge
 
     monkeypatch.setattr(bge, "device", lambda: "cpu")
-    monkeypatch.setattr(bge, "load_scorer", lambda: lambda q, texts: [1.0] * len(texts))
+    monkeypatch.setattr(
+        bge, "load_scorer", lambda: lambda query_id, texts: [1.0] * len(texts)
+    )
 
 
-def _find_only_ours(self: FakeLocalBm25, queries: Mapping[str, str], k: int) -> Run:
-    return {q: [ScoredCandidate("only-ours", 1.0)] for q in queries}
+def _find_only_ours(
+    self: FakeLocalBm25, queries: Mapping[str, str], candidate_count: int
+) -> Run:
+    return {query_id: [ScoredCandidate("only-ours", 1.0)] for query_id in queries}
 
 
 def test_rerank_reads_the_candidates_of_the_local_run(
@@ -162,7 +174,9 @@ def test_rerank_reads_the_candidates_of_the_local_run(
 
     assert result.exit_code == 0, result.output
     reranked = read_run(paths.run_file("development", "bge"))
-    assert [c.doc_id for c in reranked[_development_query_ids()[0]]] == ["only-ours"]
+    assert [
+        candidate.doc_id for candidate in reranked[_development_query_ids()[0]]
+    ] == ["only-ours"]
     assert runner.invoke(app, ["rerank"]).exit_code == 0
     assert runner.invoke(app, ["evaluate"]).exit_code == 0
 
