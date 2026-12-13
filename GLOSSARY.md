@@ -69,5 +69,10 @@ _Avoid_: official run, scoreddocs, top1000, baseline
 
 **Development subset**:
 A small fixed set of **Queries** for building and checking the pipeline
-quickly. It stays in the full evaluation.
+quickly. It stays in the **All-judged subset**.
 _Avoid_: dev set, sample
+
+**All-judged subset**:
+All 97 **Queries** of TREC DL 2019 and 2020 that have **Grades**. The full
+evaluation uses it.
+_Avoid_: all, full set

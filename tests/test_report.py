@@ -1,15 +1,18 @@
 from secondpass.evaluate import evaluate
 from secondpass.report import render_report
-from secondpass.runs import ScoredCandidate as C
+from secondpass.runs import ScoredCandidate
 
 QRELS = [("q1", "d1", 3), ("q1", "d2", 0)]
 
 
 def test_report_has_one_row_per_run_with_the_mean_of_each_metric() -> None:
     evaluation = evaluate(
-        {"perfect": {"q1": [C("d1", 2.0), C("d2", 1.0)]}, "empty": {"q1": []}},
+        {
+            "perfect": {"q1": [ScoredCandidate("d1", 2.0), ScoredCandidate("d2", 1.0)]},
+            "empty": {"q1": []},
+        },
         QRELS,
-        "dev",
+        "development",
         query_ids=["q1"],
     )
 
@@ -23,7 +26,10 @@ def test_report_has_one_row_per_run_with_the_mean_of_each_metric() -> None:
 
 def test_report_escapes_run_names() -> None:
     evaluation = evaluate(
-        {"<b>x</b>": {"q1": [C("d1", 1.0)]}}, QRELS, "dev", query_ids=["q1"]
+        {"<b>x</b>": {"q1": [ScoredCandidate("d1", 1.0)]}},
+        QRELS,
+        "development",
+        query_ids=["q1"],
     )
 
     html = render_report(evaluation)

@@ -1,7 +1,7 @@
 """The folders the pipeline reads and writes, all relative to the repo root.
 
-Data goes in `local/`, which git ignores. Results go in `results/<subset>/`;
-git ignores `results/dev/`.
+Data and run files go in `local/`, which git ignores. Results go in
+`results/<subset>/`; git ignores `results/development/`.
 
 Each path is a function that reads `LOCAL_DIR`, `SUBSETS_DIR` or `RESULTS_DIR`
 when it is called. A test can then redirect every path by patching those three.
@@ -16,7 +16,7 @@ RESULTS_DIR = REPO_ROOT / "results"
 
 
 def ir_datasets_home() -> Path:
-    """The folder where ir_datasets keeps TREC DL and the MS MARCO passages."""
+    """The folder where ir_datasets keeps TREC DL and the MS MARCO documents."""
     return LOCAL_DIR / "ir_datasets"
 
 
@@ -32,11 +32,11 @@ def subset_file(subset: str) -> Path:
 
 def runs_dir(subset: str) -> Path:
     """The run files of one subset."""
-    return RESULTS_DIR / subset / "runs"
+    return LOCAL_DIR / "runs" / subset
 
 
 def run_file(subset: str, name: str) -> Path:
-    """The run file of one Run of one subset, such as `bm25-published` or `bge`."""
+    """The run file of one Run of one subset, such as `bge`."""
     return runs_dir(subset) / f"{name}.run"
 
 
@@ -50,6 +50,21 @@ def report_file(subset: str) -> Path:
     return RESULTS_DIR / subset / "report.html"
 
 
-def passages_file(subset: str) -> Path:
-    """The text of the Candidates of one subset. Passage text stays out of git."""
-    return LOCAL_DIR / "passages" / f"{subset}.jsonl"
+def document_texts_file(subset: str, run_name: str) -> Path:
+    """The text of the Candidates of one Run. Document text stays out of git."""
+    return LOCAL_DIR / "document_texts" / subset / f"{run_name}.jsonl"
+
+
+def measurements_file(subset: str, run_name: str) -> Path:
+    """The measurements of one Run, such as its indexing time."""
+    return RESULTS_DIR / subset / "measurements" / f"{run_name}.json"
+
+
+def index_dir() -> Path:
+    """The BM25 index of the whole collection. All subsets share it."""
+    return LOCAL_DIR / "index"
+
+
+def pyterrier_home() -> Path:
+    """The folder where PyTerrier keeps its Java files."""
+    return LOCAL_DIR / "pyterrier"

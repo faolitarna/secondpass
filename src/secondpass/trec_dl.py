@@ -30,7 +30,7 @@ def _load(dataset_id: str) -> Any:  # noqa: ANN401 - ir_datasets has no types
 def judged_query_ids_by_year() -> dict[str, list[str]]:
     """The judged query IDs of each year."""
     return {
-        year: [q.query_id for q in _load(name).queries_iter()]
+        year: [query.query_id for query in _load(name).queries_iter()]
         for year, name in DATASETS.items()
     }
 
@@ -38,30 +38,37 @@ def judged_query_ids_by_year() -> dict[str, list[str]]:
 def queries() -> dict[str, str]:
     """The text of every judged Query of both years."""
     return {
-        q.query_id: q.text
+        query.query_id: query.text
         for name in DATASETS.values()
-        for q in _load(name).queries_iter()
+        for query in _load(name).queries_iter()
     }
 
 
 def qrels() -> Iterator[tuple[str, str, int]]:
     """The Grades of both years, as (query ID, document ID, Grade)."""
     for name in DATASETS.values():
-        for q in _load(name).qrels_iter():
-            yield str(q.query_id), str(q.doc_id), int(q.relevance)
+        for qrel in _load(name).qrels_iter():
+            yield str(qrel.query_id), str(qrel.doc_id), int(qrel.relevance)
 
 
-def passages(doc_ids: set[str], advance: Callable[[int], None]) -> dict[str, str]:
+def documents(advance: Callable[[int], None]) -> Iterator[tuple[str, str]]:
+    """Every Document of the collection, as (document ID, text).
+
+    `advance` gets the number of Documents read since its last call.
+    """
+    step = 100_000
+    count = 0
+    for count, doc in enumerate(_load(COLLECTION).docs_iter(), start=1):
+        yield str(doc.doc_id), str(doc.text)
+        if count % step == 0:
+            advance(step)
+    advance(count % step)
+
+
+def document_texts(doc_ids: set[str], advance: Callable[[int], None]) -> dict[str, str]:
     """The text of the given Documents, from one pass over the collection.
 
     One pass avoids the docstore, which ir_datasets estimates at 14 GB.
     `advance` gets the number of Documents read since its last call.
     """
-    found: dict[str, str] = {}
-    step = 100_000
-    for count, doc in enumerate(_load(COLLECTION).docs_iter(), start=1):
-        if doc.doc_id in doc_ids:
-            found[doc.doc_id] = doc.text
-        if count % step == 0:
-            advance(step)
-    return found
+    return {doc_id: text for doc_id, text in documents(advance) if doc_id in doc_ids}

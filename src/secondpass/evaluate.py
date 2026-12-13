@@ -9,6 +9,9 @@ from typing import Any, Self
 
 from secondpass.runs import Run
 
+# The name of the Metric that the scores and the tables use.
+NDCG = "nDCG@10"
+
 
 class MissingQueryError(ValueError):
     """A Query of the subset has no Candidates in a Run, or no score."""
@@ -35,36 +38,36 @@ class Evaluation:
     _scores: tuple[_Score, ...]
 
     @property
-    def runs(self) -> list[str]:
+    def run_names(self) -> list[str]:
         """The Run names, in the order they were evaluated."""
-        return list(dict.fromkeys(s.run for s in self._scores))
+        return list(dict.fromkeys(score.run for score in self._scores))
 
     @property
     def metrics(self) -> list[str]:
         """The Metric names, in the order of `_metrics()`."""
-        return list(dict.fromkeys(s.metric for s in self._scores))
+        return list(dict.fromkeys(score.metric for score in self._scores))
 
-    def per_query(self, run: str, metric: str) -> dict[str, float]:
+    def per_query(self, run_name: str, metric: str) -> dict[str, float]:
         """The score of each Query, in the order of `query_ids`."""
         found = {
-            s.query_id: s.value
-            for s in self._scores
-            if s.run == run and s.metric == metric
+            score.query_id: score.value
+            for score in self._scores
+            if score.run == run_name and score.metric == metric
         }
         if not found:
-            raise KeyError(f"No {metric} scores for the Run {run}.")
-        return {q: found[q] for q in self.query_ids}
+            raise KeyError(f"No {metric} scores for the Run {run_name}.")
+        return {query_id: found[query_id] for query_id in self.query_ids}
 
-    def mean(self, run: str, metric: str) -> float:
+    def mean(self, run_name: str, metric: str) -> float:
         """The mean of one Metric over all the Queries, for one Run."""
-        return fmean(self.per_query(run, metric).values())
+        return fmean(self.per_query(run_name, metric).values())
 
     def save(self, path: Path) -> None:
         """Write the subset, the Query IDs and every score as JSON."""
         data = {
             "subset": self.subset,
             "query_ids": list(self.query_ids),
-            "scores": [vars(s) for s in self._scores],
+            "scores": [vars(score) for score in self._scores],
         }
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, indent=2) + "\n")
@@ -76,7 +79,7 @@ class Evaluation:
         return cls(
             subset=data["subset"],
             query_ids=tuple(data["query_ids"]),
-            _scores=tuple(_Score(**s) for s in data["scores"]),
+            _scores=tuple(_Score(**score) for score in data["scores"]),
         )
 
 
@@ -86,7 +89,7 @@ def _metrics() -> dict[str, Any]:
 
     # Settled in AGENTS.md: nDCG@10 with the Grade (0 to 3) as the gain.
     # Built directly: parse_measure uses ast.Num, which Python 3.14 removes.
-    return {"nDCG@10": ir_measures.nDCG @ 10}
+    return {NDCG: ir_measures.nDCG @ 10}
 
 
 def evaluate(
@@ -101,31 +104,40 @@ def evaluate(
     metrics = _metrics()
     names = {measure: name for name, measure in metrics.items()}
     wanted = set(query_ids)
-    judged = [ir_measures.Qrel(q, d, grade) for q, d, grade in qrels if q in wanted]
+    subset_qrels = [
+        ir_measures.Qrel(query_id, doc_id, grade)
+        for query_id, doc_id, grade in qrels
+        if query_id in wanted
+    ]
     scores: list[_Score] = []
     for run_name, run in runs.items():
         # ir_measures skips a Query without Candidates, which would raise the mean.
         missing = sorted(wanted - run.keys())
         if missing:
             raise MissingQueryError(f"Run {run_name} has no Candidates for {missing}")
-        scored = [
-            ir_measures.ScoredDoc(q, c.doc_id, c.score)
-            for q, candidates in run.items()
-            if q in wanted
-            for c in candidates
+        scored_documents = [
+            ir_measures.ScoredDoc(query_id, candidate.doc_id, candidate.score)
+            for query_id, candidates in run.items()
+            if query_id in wanted
+            for candidate in candidates
         ]
         values = {
-            (m.query_id, names[m.measure]): float(m.value)
-            for m in ir_measures.iter_calc(list(names), judged, scored)
+            (result.query_id, names[result.measure]): float(result.value)
+            for result in ir_measures.iter_calc(
+                list(names), subset_qrels, scored_documents
+            )
         }
         for metric in metrics:
             # A Query without Grades gets no score, which would also raise the mean.
-            unscored = [q for q in query_ids if (q, metric) not in values]
+            unscored = [
+                query_id for query_id in query_ids if (query_id, metric) not in values
+            ]
             if unscored:
                 raise MissingQueryError(
                     f"Run {run_name} has no {metric} for {unscored}"
                 )
             scores += [
-                _Score(run_name, q, metric, values[q, metric]) for q in query_ids
+                _Score(run_name, query_id, metric, values[query_id, metric])
+                for query_id in query_ids
             ]
     return Evaluation(subset=subset, query_ids=tuple(query_ids), _scores=tuple(scores))

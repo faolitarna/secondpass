@@ -9,6 +9,7 @@ dependencies = [
     "ir-measures>=0.4.3",
     "jinja2>=3.1.6",
     "pydantic-settings>=2.16.4",
+    "pyterrier[java]>=1.1.2",
     "rich>=15.0.0",
     "sentence-transformers>=6.3.0",
     "torch>=2.15.0",
@@ -25,7 +26,8 @@ build-backend = "uv_build"
 [tool.ruff.lint]
 # E, F: basic errors. I: import order. UP: modern syntax. B: likely bugs.
 # S: security. ANN: type annotations on every function.
-select = ["E", "F", "I", "UP", "B", "S", "ANN"]
+# C90: a function with too many paths; Ruff's limit is 10.
+select = ["E", "F", "I", "UP", "B", "S", "ANN", "C90"]
 
 [tool.ruff.lint.per-file-ignores]
 # Tests use assert on purpose.

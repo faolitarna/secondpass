@@ -1,8 +1,9 @@
 """The secondpass command line: one command for each step of the pipeline."""
 
+from collections.abc import Callable, Iterator
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated, NoReturn
+from typing import Annotated, NoReturn, assert_never
 
 import typer
 from rich.console import Console
@@ -10,12 +11,26 @@ from rich.progress import Progress
 from rich.table import Table
 
 from secondpass import paths
-from secondpass.passages import read_passages, write_passages
-from secondpass.runs import Run, read_run, top_candidates, write_run
+from secondpass.document_texts import read_document_texts
+from secondpass.evaluate import NDCG, Evaluation
+from secondpass.first_stage import (
+    LOCAL_RUN_NAME,
+    PUBLISHED_RUN_NAME,
+    FirstStageError,
+    read_measurements,
+    write_first_stage_runs,
+)
+from secondpass.record import (
+    StaleFileError,
+    check_record,
+    command_hint,
+    save_record,
+)
+from secondpass.runs import read_run, write_run
 from secondpass.subset import read_subset
 
 app = typer.Typer(
-    help="Measure when reranking pays off: a BM25 first stage and three rerankers.",
+    help="Measure when reranking pays off: a BM25 first stage and rerankers.",
     no_args_is_help=True,
 )
 console = Console()
@@ -23,14 +38,15 @@ errors = Console(stderr=True)
 
 # Settled in AGENTS.md: each Reranker reorders the top 100 Candidates.
 CANDIDATE_COUNT = 100
-FIRST_STAGE_RUN = "bm25-published"
+# The First stage Runs come first in every table, ours before the Published run.
+FIRST_STAGE_RUN_NAMES = (LOCAL_RUN_NAME, PUBLISHED_RUN_NAME)
 
 
 class Subset(StrEnum):
     """The Queries a command works on."""
 
-    dev = "dev"
-    all = "all"
+    development = "development"
+    all_judged = "all-judged"
 
 
 class Arm(StrEnum):
@@ -39,7 +55,10 @@ class Arm(StrEnum):
     bge = "bge"
 
 
-SUBSET_HELP = "dev: the 10 queries of subsets/dev.txt. all: the 97 judged queries."
+SUBSET_HELP = (
+    "The queries to work on, from subsets/<name>.txt. development: a small set "
+    "to check the pipeline. all-judged: the full evaluation."
+)
 SubsetOption = Annotated[Subset, typer.Option(help=SUBSET_HELP)]
 ArmOption = Annotated[Arm, typer.Option(help="The Reranker to run.")]
 
@@ -49,149 +68,273 @@ def _stop(message: str) -> NoReturn:
     raise typer.Exit(code=1)
 
 
-def _query_ids(subset: Subset) -> list[str]:
-    if subset is Subset.dev:
-        return read_subset(paths.subset_file(subset))
+def _queries(subset: Subset) -> dict[str, str]:
+    """The ID and text of each Query of the subset."""
     from secondpass import trec_dl
 
-    return [q for ids in trec_dl.judged_query_ids_by_year().values() for q in ids]
+    texts = trec_dl.queries()
+    return {
+        query_id: texts[query_id] for query_id in read_subset(paths.subset_file(subset))
+    }
 
 
-def _skip_existing(path: Path) -> bool:
-    """Print a skip message and return True if the output at `path` exists."""
-    if path.exists():
-        console.print(f"[yellow]Skipped: {path} exists. Delete it to redo.[/yellow]")
-        return True
-    return False
+def _bge_record(subset: Subset) -> dict[str, object]:
+    """The record of the bge Run: it reranks the Run of our own BM25."""
+    from secondpass import bge
+
+    return bge.run_record(
+        paths.run_file(subset, LOCAL_RUN_NAME),
+        paths.document_texts_file(subset, LOCAL_RUN_NAME),
+    )
 
 
-def _first_stage_run(subset: Subset) -> Run:
-    """Select the top Candidates of each Query from the Published run."""
-    from secondpass import published_run
+def _expected_record(
+    subset: Subset, name: str, queries: dict[str, str]
+) -> tuple[dict[str, object], str]:
+    """The record a current Run has, and the command that makes the Run."""
+    from secondpass import local_bm25, published_run
 
-    query_ids = _query_ids(subset)
-    try:
-        run = top_candidates(published_run.scored_docs(), query_ids, CANDIDATE_COUNT)
-    except published_run.PublishedRunError as err:
-        _stop(str(err))
-    missing = sorted(set(query_ids) - run.keys())
-    if missing:
-        _stop(f"The Published run has no Candidates for {missing}.")
-    return run
+    path = paths.run_file(subset, name)
+    retrieve_command = command_hint("retrieve", subset)
+    if name == LOCAL_RUN_NAME:
+        record = local_bm25.run_record(queries, CANDIDATE_COUNT)
+        return record, retrieve_command
+    if name == PUBLISHED_RUN_NAME:
+        record = published_run.run_record(queries, CANDIDATE_COUNT)
+        return record, retrieve_command
+    if name == Arm.bge:
+        inputs = (
+            paths.run_file(subset, LOCAL_RUN_NAME),
+            paths.document_texts_file(subset, LOCAL_RUN_NAME),
+        )
+        if not all(path_of_input.exists() for path_of_input in inputs):
+            # The Run of the Arm may still be current, so do not ask to delete it.
+            raise StaleFileError(
+                f"{path} needs its first stage. Run {retrieve_command} first."
+            )
+        return _bge_record(subset), command_hint("rerank", subset)
+    raise StaleFileError(
+        f"{path} is not a Run that this program knows. Move it out of the folder."
+    )
+
+
+def _check_run(subset: Subset, name: str, queries: dict[str, str]) -> None:
+    """Stop if the Run file `name` is stale, or if no command writes it."""
+    path = paths.run_file(subset, name)
+    record, command = _expected_record(subset, name, queries)
+    check_record(path, record, path_to_delete=path, command=command)
+
+
+def _first_stage_table(evaluation: Evaluation) -> Table:
+    """nDCG@10 and the cost of the index, for each First stage Run."""
+    table = Table(title=f"First stage, {evaluation.subset} subset")
+    table.add_column("Run")
+    for column in (NDCG, "indexing time", "peak RAM"):
+        table.add_column(column, justify="right")
+    for run_name in evaluation.run_names:
+        measurements = read_measurements(evaluation.subset, run_name)
+        duration, memory = "-", "-"
+        if measurements is not None:
+            minutes, seconds = divmod(round(measurements.indexing_seconds), 60)
+            duration = f"{minutes} min {seconds} s"
+            memory = f"{measurements.peak_memory_bytes / 1e9:.2f} GB"
+        mean_ndcg = f"{evaluation.mean(run_name, NDCG):.3f}"
+        table.add_row(run_name, mean_ndcg, duration, memory)
+    return table
 
 
 @app.command()
 def retrieve(
-    subset: SubsetOption = Subset.dev,
+    subset: SubsetOption = Subset.development,
 ) -> None:
     """Run the first stage: BM25 selects the candidates for each query.
 
-    For now the BM25 scores come from the Published run: castorini's BM25
-    top 100 with k1 = 0.9 and b = 0.4.
+    Our own BM25 searches a PyTerrier index of all documents, built on the first
+    run. The Published run of castorini is read next to it, as the check of our
+    setup.
     """
     from secondpass import trec_dl
+    from secondpass.config import JavaSettings, MissingJavaError, require_java_home
+    from secondpass.evaluate import evaluate as evaluate_runs
+    from secondpass.local_bm25 import LocalBm25
+    from secondpass.published_run import PublishedBm25, PublishedRunError
 
-    # Each output is skipped on its own, so a missing passages file is
-    # rebuilt from the existing run file.
-    run_path = paths.run_file(subset, FIRST_STAGE_RUN)
-    if _skip_existing(run_path):
-        run = read_run(run_path)
-    else:
-        run = _first_stage_run(subset)
-        write_run(run_path, run, tag=FIRST_STAGE_RUN)
-        console.print(f"Wrote {run_path} with {len(run)} queries.")
-
-    passages_path = paths.passages_file(subset)
-    if _skip_existing(passages_path):
-        return
-    doc_ids = {c.doc_id for candidates in run.values() for c in candidates}
+    try:
+        require_java_home(JavaSettings())
+    except MissingJavaError as err:
+        _stop(str(err))
+    queries = _queries(subset)
     with Progress(console=console) as progress:
-        task = progress.add_task("Reading passages", total=trec_dl.COLLECTION_SIZE)
-        texts = trec_dl.passages(doc_ids, lambda n: progress.advance(task, n))
-    if len(texts) != len(doc_ids):
-        _stop(f"{len(doc_ids) - len(texts)} Candidates are not in the collection.")
-    write_passages(passages_path, texts)
-    console.print(f"Wrote {passages_path} with {len(texts)} passages.")
+
+        def add_progress_bar(label: str) -> Callable[[int], None]:
+            task = progress.add_task(label, total=trec_dl.COLLECTION_SIZE)
+            return lambda read_count: progress.advance(task, read_count)
+
+        def read_documents() -> Iterator[tuple[str, str]]:
+            return trec_dl.documents(add_progress_bar("Indexing documents"))
+
+        def fetch_document_texts(doc_ids: set[str]) -> dict[str, str]:
+            return trec_dl.document_texts(
+                doc_ids, add_progress_bar("Reading documents")
+            )
+
+        try:
+            runs, kept_run_names = write_first_stage_runs(
+                [LocalBm25(paths.index_dir(), read_documents), PublishedBm25()],
+                subset,
+                queries,
+                CANDIDATE_COUNT,
+                fetch_document_texts,
+            )
+        except (FirstStageError, PublishedRunError, StaleFileError) as err:
+            _stop(str(err))
+    for name in kept_run_names:
+        console.print(
+            f"[yellow]Kept the existing {name} run. To redo it, delete "
+            f"{paths.run_file(subset, name)}.[/yellow]"
+        )
+    evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
+    console.print(_first_stage_table(evaluation))
+    console.print(f"The runs are in {paths.runs_dir(subset)}.")
 
 
 @app.command()
 def rerank(
-    subset: SubsetOption = Subset.dev,
+    subset: SubsetOption = Subset.development,
     arm: ArmOption = Arm.bge,
 ) -> None:
     """Reorder the candidates of the first stage with one reranker arm."""
-    from secondpass import bge, trec_dl
+    from secondpass import bge
     from secondpass.rerank import rerank as rerank_run
 
     run_path = paths.run_file(subset, arm)
-    if _skip_existing(run_path):
-        return
-    first_stage_path = paths.run_file(subset, FIRST_STAGE_RUN)
-    passages_path = paths.passages_file(subset)
-    if not first_stage_path.exists() or not passages_path.exists():
-        _stop(f"Run `secondpass retrieve --subset {subset}` first.")
+    # The Arms rerank only the Candidates of our own BM25.
+    first_stage_path = paths.run_file(subset, LOCAL_RUN_NAME)
+    document_texts_path = paths.document_texts_file(subset, LOCAL_RUN_NAME)
+    if not first_stage_path.exists() or not document_texts_path.exists():
+        _stop(f"Run {command_hint('retrieve', subset)} first.")
+    queries = _queries(subset)
+    try:
+        _check_run(subset, LOCAL_RUN_NAME, queries)
+        if run_path.exists():
+            _check_run(subset, arm, queries)
+            console.print(
+                f"[yellow]Skipped: {run_path} exists. Delete it to redo.[/yellow]"
+            )
+            return
+    except StaleFileError as err:
+        _stop(str(err))
     first_stage = read_run(first_stage_path)
-    passages = read_passages(passages_path)
+    document_texts = read_document_texts(document_texts_path)
 
-    console.print(f"Loading {bge.MODEL} on {bge.device()}.")
-    score = bge.load_scorer()
+    match arm:
+        case Arm.bge:
+            console.print(f"Loading {bge.MODEL} on {bge.device()}.")
+            record = _bge_record(subset)
+            score = bge.load_scorer()
+        case _:
+            assert_never(arm)
     with Progress(console=console) as progress:
         task = progress.add_task(f"Reranking with {arm}", total=len(first_stage))
         run = rerank_run(
             first_stage,
-            trec_dl.queries(),
-            passages,
+            queries,
+            document_texts,
             score,
             after_query=lambda: progress.advance(task),
         )
+    save_record(run_path, record)
     write_run(run_path, run, tag=str(arm))
     console.print(f"Wrote {run_path}.")
 
 
-@app.command()
-def evaluate(
-    subset: SubsetOption = Subset.dev,
-) -> None:
-    """Score each run against the qrels: nDCG@10 and the other metrics."""
-    from secondpass import trec_dl
-    from secondpass.evaluate import evaluate as evaluate_runs
+def _difference_table(evaluation: Evaluation, texts: dict[str, str]) -> Table:
+    """nDCG@10 of each Query for our BM25 against the Published run."""
+    ours = evaluation.per_query(LOCAL_RUN_NAME, NDCG)
+    published = evaluation.per_query(PUBLISHED_RUN_NAME, NDCG)
+    differences = {query_id: ours[query_id] - published[query_id] for query_id in ours}
+    table = Table(title=f"Our BM25 against the Published run, {NDCG} per query")
+    table.add_column("Query ID")
+    table.add_column("Query")
+    for column in ("ours", "published", "difference"):
+        table.add_column(column, justify="right")
+    # Worst for us first, so both ends of the table hold the large differences.
+    for difference, query_id in sorted(
+        (difference, query_id) for query_id, difference in differences.items()
+    ):
+        table.add_row(
+            query_id,
+            texts[query_id],
+            f"{ours[query_id]:.3f}",
+            f"{published[query_id]:.3f}",
+            f"{difference:+.3f}",
+        )
+    return table
 
-    # The first stage comes first, then the Arms in name order.
-    run_paths = sorted(
-        paths.runs_dir(subset).glob("*.run"),
-        key=lambda p: (p.stem != FIRST_STAGE_RUN, p.stem),
-    )
-    if not run_paths:
-        _stop(f"No run files in {paths.runs_dir(subset)}. Run `retrieve` first.")
-    query_ids = _query_ids(subset)
-    evaluation = evaluate_runs(
-        {p.stem: read_run(p) for p in run_paths}, trec_dl.qrels(), subset, query_ids
-    )
 
-    out = paths.scores_file(subset)
-    evaluation.save(out)
-    table = Table(title=f"Means, {subset} subset, {len(query_ids)} queries")
+def _run_files_in_table_order(subset: Subset) -> list[Path]:
+    """The run files of a subset: the First stage Runs, then the Arms by name."""
+    first_stage_files = [paths.run_file(subset, name) for name in FIRST_STAGE_RUN_NAMES]
+    other_files = sorted(
+        set(paths.runs_dir(subset).glob("*.run")) - set(first_stage_files)
+    )
+    return [path for path in first_stage_files if path.exists()] + other_files
+
+
+def _means_table(evaluation: Evaluation) -> Table:
+    """The mean of each Metric for each Run."""
+    title = f"Means, {evaluation.subset} subset, {len(evaluation.query_ids)} queries"
+    table = Table(title=title)
     table.add_column("Run")
     for metric in evaluation.metrics:
         table.add_column(metric, justify="right")
-    for run in evaluation.runs:
-        means = [evaluation.mean(run, m) for m in evaluation.metrics]
-        table.add_row(run, *(f"{value:.3f}" for value in means))
-    console.print(table)
+    for run_name in evaluation.run_names:
+        means = [evaluation.mean(run_name, metric) for metric in evaluation.metrics]
+        table.add_row(run_name, *(f"{value:.3f}" for value in means))
+    return table
+
+
+@app.command()
+def evaluate(
+    subset: SubsetOption = Subset.development,
+) -> None:
+    """Score each run against the qrels."""
+    from secondpass import trec_dl
+    from secondpass.evaluate import evaluate as evaluate_runs
+
+    run_paths = _run_files_in_table_order(subset)
+    if not run_paths:
+        _stop(
+            f"No run files in {paths.runs_dir(subset)}. "
+            f"Run {command_hint('retrieve', subset)} first."
+        )
+    queries = _queries(subset)
+    try:
+        for path in run_paths:
+            _check_run(subset, path.stem, queries)
+    except StaleFileError as err:
+        _stop(str(err))
+    runs = {path.stem: read_run(path) for path in run_paths}
+    evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
+
+    out = paths.scores_file(subset)
+    evaluation.save(out)
+    console.print(_means_table(evaluation))
+    if set(FIRST_STAGE_RUN_NAMES) <= set(evaluation.run_names):
+        console.print(_difference_table(evaluation, queries))
     console.print(f"Wrote {out}.")
 
 
 @app.command()
 def report(
-    subset: SubsetOption = Subset.dev,
+    subset: SubsetOption = Subset.development,
 ) -> None:
-    """Write the HTML report with the tables and charts of the scored runs."""
-    from secondpass.evaluate import Evaluation
+    """Write the HTML report of the scored runs."""
     from secondpass.report import render_report
 
     scores_path = paths.scores_file(subset)
     if not scores_path.exists():
-        _stop(f"Run `secondpass evaluate --subset {subset}` first.")
+        _stop(f"Run {command_hint('evaluate', subset)} first.")
     evaluation = Evaluation.load(scores_path)
     if evaluation.subset != subset:
         _stop(f"{scores_path} holds the {evaluation.subset} subset, not {subset}.")

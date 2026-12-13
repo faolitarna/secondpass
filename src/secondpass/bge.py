@@ -4,7 +4,9 @@ The model downloads on first use, so tests do not call this module.
 """
 
 from collections.abc import Sequence
+from pathlib import Path
 
+from secondpass.record import file_checksum
 from secondpass.rerank import Scorer
 
 # https://huggingface.co/BAAI/bge-reranker-v2-m3
@@ -12,9 +14,20 @@ MODEL = "BAAI/bge-reranker-v2-m3"
 # Pinned to one commit of the model repository, so that every machine loads
 # the same weights. Change it on purpose, and rerun the Arm when you do.
 REVISION = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
-# MS MARCO passages are short; 512 tokens keep the memory low on a laptop.
+# MS MARCO documents are short; 512 tokens keep the memory low on a laptop.
 MAX_LENGTH = 512
 BATCH_SIZE = 32
+
+
+def run_record(first_stage_path: Path, document_texts_path: Path) -> dict[str, object]:
+    """The settings and inputs of a Run of this Arm."""
+    return {
+        "model": MODEL,
+        "revision": REVISION,
+        "max_length": MAX_LENGTH,
+        "first_stage_run": file_checksum(first_stage_path),
+        "document_texts": file_checksum(document_texts_path),
+    }
 
 
 def device() -> str:
@@ -32,12 +45,12 @@ def load_scorer() -> Scorer:
         MODEL, revision=REVISION, max_length=MAX_LENGTH, device=device()
     )
 
-    def score(query: str, passages: Sequence[str]) -> list[float]:
+    def score(query: str, document_texts: Sequence[str]) -> list[float]:
         scores = model.predict(
-            [(query, p) for p in passages],
+            [(query, document_text) for document_text in document_texts],
             batch_size=BATCH_SIZE,
             show_progress_bar=False,
         )
-        return [float(s) for s in scores]
+        return [float(score) for score in scores]
 
     return score
