@@ -10,7 +10,7 @@ from secondpass.first_stage import (
     read_measurements,
     write_first_stages,
 )
-from secondpass.passages import read_passages, write_passages
+from secondpass.passages import read_passages
 from secondpass.runs import Run, ScoredCandidate, read_run
 
 QUERIES = {"q1": "first query", "q2": "second query"}
@@ -87,28 +87,17 @@ def test_the_measurements_of_a_stage_are_kept_with_its_run(data_in: Path) -> Non
     assert read_measurements("development", "unmeasured") is None
 
 
-def test_an_existing_run_is_kept_and_its_missing_passages_are_fetched(
-    data_in: Path,
-) -> None:
+def test_a_run_without_its_passage_file_is_made_again(data_in: Path) -> None:
     stage = FakeStage("one", _run("d1"))
     write_first_stages([stage], "development", QUERIES, 100, FakeCollection())
     paths.passages_file("development", "one").unlink()
     collection = FakeCollection()
 
-    write_first_stages([stage], "development", QUERIES, 100, collection)
+    _, kept = write_first_stages([stage], "development", QUERIES, 100, collection)
 
-    assert stage.calls == 1
+    assert kept == []
+    assert stage.calls == 2
     assert collection.passes == [{"d1"}]
-
-
-def test_passages_that_do_not_cover_the_run_are_fetched_again(data_in: Path) -> None:
-    stage = FakeStage("one", _run("d1", "d2"))
-    write_first_stages([stage], "development", QUERIES, 100, FakeCollection())
-    write_passages(paths.passages_file("development", "one"), {"d1": "text of d1"})
-
-    write_first_stages([stage], "development", QUERIES, 100, FakeCollection())
-
-    assert set(read_passages(paths.passages_file("development", "one"))) == {"d1", "d2"}
 
 
 def test_nothing_is_fetched_when_every_output_exists(data_in: Path) -> None:

@@ -3,7 +3,8 @@
 `write_first_stages` writes each Run together with the text of its Candidates
 and its measurements, so that they cannot get out of step. The run file is
 written last: if it exists, the other outputs of that Run were written too.
-An existing Run is kept only if its record matches (see `record.py`).
+An existing Run is kept only if its record matches (see `record.py`) and its
+passage file exists.
 """
 
 import json
@@ -13,7 +14,7 @@ from pathlib import Path
 from typing import Protocol, Self
 
 from secondpass import paths
-from secondpass.passages import read_passages, write_passages
+from secondpass.passages import write_passages
 from secondpass.record import check_record, checksum, command_hint, save_record
 from secondpass.runs import Run, read_run, write_run
 
@@ -83,56 +84,96 @@ def write_first_stages(
     k: int,
     fetch_passages: Callable[[set[str]], Mapping[str, str]],
 ) -> tuple[dict[str, Run], list[str]]:
-    """Return the Run of each stage, after writing what is missing on disk.
+    """Return the Run of each stage, after making the ones that are not complete.
 
-    The second value names the stages whose run file existed and was kept. A
-    stale run file stops the command.
+    A Run is complete if its run file and its passage file exist. The second
+    value names the stages whose Run was complete and was kept. A stale run file
+    stops the command.
     `fetch_passages` reads the whole collection, so it is called at most once,
-    for all the Runs together.
+    for all the new Runs together.
     """
     records = {stage.name: stage.record(queries, k) for stage in stages}
-    # Check every kept Run first, so that a stale one stops before slow work.
-    runs: dict[str, Run] = {}
-    for stage in stages:
-        path = paths.run_file(subset, stage.name)
-        if path.exists():
-            command = command_hint("retrieve", subset)
-            check_record(path, records[stage.name], delete=path, command=command)
-            runs[stage.name] = read_run(path)
-    kept = list(runs)
-
-    new = [stage for stage in stages if stage.name not in runs]
-    for stage in new:
-        run = stage.retrieve(queries, k)
-        missing = sorted(queries.keys() - run.keys())
-        if missing:
-            raise FirstStageError(f"{stage.name} has no Candidates for {missing}.")
-        runs[stage.name] = run
+    kept_runs = _read_complete_runs(subset, records)
+    stages_to_run = [stage for stage in stages if stage.name not in kept_runs]
+    new_runs = {
+        stage.name: _retrieve_for_every_query(stage, queries, k)
+        for stage in stages_to_run
+    }
+    _write_passage_files(subset, new_runs, fetch_passages)
+    for stage in stages_to_run:
+        _write_run_file_and_its_facts(
+            subset, stage, new_runs[stage.name], records[stage.name]
+        )
+    all_runs = kept_runs | new_runs
     # The tables list the Runs in the order of the stages, kept or new.
-    runs = {stage.name: runs[stage.name] for stage in stages}
+    return {stage.name: all_runs[stage.name] for stage in stages}, list(kept_runs)
 
-    stale: dict[str, set[str]] = {}
-    for name, run in runs.items():
-        wanted = {c.doc_id for candidates in run.values() for c in candidates}
-        path = paths.passages_file(subset, name)
-        if not path.exists() or not wanted <= read_passages(path).keys():
-            stale[name] = wanted
-    if stale:
-        wanted = set().union(*stale.values())
-        texts = fetch_passages(wanted)
-        absent = sorted(wanted - texts.keys())
-        if absent:
-            raise FirstStageError(f"Not in the collection: {absent[:5]}")
-        for name, doc_ids in stale.items():
-            write_passages(
-                paths.passages_file(subset, name), {d: texts[d] for d in doc_ids}
-            )
 
-    for stage in new:
-        measured = stage.measurements()
-        if measured is not None:
-            measured.save(paths.measurements_file(subset, stage.name))
-        path = paths.run_file(subset, stage.name)
-        save_record(path, records[stage.name])
-        write_run(path, runs[stage.name], tag=stage.name)
-    return runs, kept
+def _read_complete_runs(
+    subset: str, records: Mapping[str, Mapping[str, object]]
+) -> dict[str, Run]:
+    """Read each complete Run, after checking every existing run file.
+
+    The check comes before any slow work, so that a stale file stops early.
+    """
+    command = command_hint("retrieve", subset)
+    complete_runs: dict[str, Run] = {}
+    for name, record in records.items():
+        run_path = paths.run_file(subset, name)
+        if not run_path.exists():
+            continue
+        check_record(run_path, record, delete=run_path, command=command)
+        if paths.passages_file(subset, name).exists():
+            complete_runs[name] = read_run(run_path)
+    return complete_runs
+
+
+def _retrieve_for_every_query(
+    stage: FirstStage, queries: Mapping[str, str], k: int
+) -> Run:
+    """The Run of one stage, or an error if a Query has no Candidates."""
+    run = stage.retrieve(queries, k)
+    queries_without_candidates = sorted(queries.keys() - run.keys())
+    if queries_without_candidates:
+        raise FirstStageError(
+            f"{stage.name} has no Candidates for {queries_without_candidates}."
+        )
+    return run
+
+
+def _write_passage_files(
+    subset: str,
+    runs: Mapping[str, Run],
+    fetch_passages: Callable[[set[str]], Mapping[str, str]],
+) -> None:
+    """Write the passage file of each Run, from one pass over the collection."""
+    if not runs:
+        return
+    doc_ids_by_run = {
+        name: {c.doc_id for candidates in run.values() for c in candidates}
+        for name, run in runs.items()
+    }
+    all_doc_ids = set().union(*doc_ids_by_run.values())
+    texts = fetch_passages(all_doc_ids)
+    doc_ids_without_text = sorted(all_doc_ids - texts.keys())
+    if doc_ids_without_text:
+        raise FirstStageError(f"Not in the collection: {doc_ids_without_text[:5]}")
+    for name, doc_ids in doc_ids_by_run.items():
+        write_passages(
+            paths.passages_file(subset, name), {d: texts[d] for d in doc_ids}
+        )
+
+
+def _write_run_file_and_its_facts(
+    subset: str, stage: FirstStage, run: Run, record: Mapping[str, object]
+) -> None:
+    """Write the measurements and the record of a Run, and then its run file.
+
+    The run file is last: if it exists, the other files were written.
+    """
+    measured = stage.measurements()
+    if measured is not None:
+        measured.save(paths.measurements_file(subset, stage.name))
+    path = paths.run_file(subset, stage.name)
+    save_record(path, record)
+    write_run(path, run, tag=stage.name)
