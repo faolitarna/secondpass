@@ -1,29 +1,60 @@
-# Built by hand from the OpenRouter API reference, not recorded: there was no
-# API key when it was written. Replace it with a recording: delete this file and run
-# `uv run pytest tests/test_cohere.py --record-mode=once` with the key set.
 interactions:
 - request:
-    body: '{"documents": ["BM25 ranks documents by term frequency.", "The weather
-      is sunny today.", "Rerankers reorder BM25 candidates."], "model": "cohere/rerank-5-pro",
-      "provider": {"allow_fallbacks": false, "only": ["Cohere"]}, "query": "what does
-      a reranker do", "top_n": 3}'
+    body: '{"documents":["BM25 ranks documents by term frequency.","The weather is
+      sunny today.","Rerankers reorder BM25 candidates."],"model":"cohere/rerank-5-pro","query":"what
+      does a reranker do","provider":{"allow_fallbacks":false,"only":["Cohere"]},"top_n":3}'
     headers:
-      Content-Type:
+      accept:
+      - application/json;q=1, text/event-stream;q=0
+      accept-encoding:
+      - gzip, deflate
+      connection:
+      - keep-alive
+      content-length:
+      - '253'
+      content-type:
       - application/json
+      host:
+      - openrouter.ai
+      user-agent:
+      - speakeasy-sdk/python 1.3.285 2.950.13 1.0.0 openrouter
     method: POST
     uri: https://openrouter.ai/api/v1/rerank
   response:
+    body:
+      string: '{"id":"gen-rerank-1797172457-GSnqIHRE1D0azidDZVMM","model":"rerank-v5.0-pro","results":[{"index":2,"relevance_score":0.7522221,"document":{"text":"Rerankers
+        reorder BM25 candidates."}},{"index":0,"relevance_score":0.04406858,"document":{"text":"BM25
+        ranks documents by term frequency."}},{"index":1,"relevance_score":0.00067742984,"document":{"text":"The
+        weather is sunny today."}}],"usage":{"total_tokens":41,"cost":0.00000205},"provider":"Cohere"}'
+    headers:
+      access-control-allow-origin:
+      - '*'
+      access-control-expose-headers:
+      - WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,X-Audio-Media-Type,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,x-openrouter-subscription-passthrough,anthropic-ratelimit-unified-status,Retry-After,cf-ray
+      alt-svc:
+      - h3=":443"; ma=86400
+      cf-ray:
+      - a695b053bb7a11d5-VIE
+      connection:
+      - keep-alive
+      content-type:
+      - application/json
+      date:
+      - Sun, 13 Dec 2026 14:34:18 GMT
+      permissions-policy:
+      - payment=(self "https://checkout.stripe.com" "https://connect-js.stripe.com"
+        "https://js.stripe.com" "https://*.js.stripe.com" "https://hooks.stripe.com")
+      referrer-policy:
+      - no-referrer, strict-origin-when-cross-origin
+      server:
+      - cloudflare
+      strict-transport-security:
+      - max-age=63072000; includeSubDomains
+      transfer-encoding:
+      - chunked
+      x-content-type-options:
+      - nosniff
     status:
       code: 200
       message: OK
-    headers:
-      Content-Type:
-      - application/json
-    body:
-      string: '{"id": "gen-rerank-1", "model": "cohere/rerank-5-pro", "provider":
-        "Cohere", "results": [{"index": 2, "relevance_score": 0.91, "document": {"text":
-        "Rerankers reorder BM25 candidates."}}, {"index": 0, "relevance_score": 0.42,
-        "document": {"text": "BM25 ranks documents by term frequency."}}, {"index":
-        1, "relevance_score": 0.01, "document": {"text": "The weather is sunny today."}}],
-        "usage": {"search_units": 1, "total_tokens": 31, "cost": 1.55e-06}}'
 version: 1

@@ -5,6 +5,7 @@ whether it was recorded or built by hand.
 """
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -20,14 +21,23 @@ DOCUMENTS = [
 ]
 
 
+def _without_cookies(response: dict[str, Any]) -> dict[str, Any]:
+    """Drop the cookie that the server sets. It has no use in a test."""
+    response["headers"].pop("set-cookie", None)
+    return response
+
+
 @pytest.fixture(scope="module")
 def vcr_config() -> dict[str, object]:
     # The authorization header carries the opened API key. The body is matched,
     # so that each test checks the settings of the request: top_n, the fixed
     # provider and no fallbacks.
+    # The answer body is stored decompressed, so that a reader can see it in git.
     return {
         "filter_headers": ["authorization"],
         "match_on": ["method", "uri", "json_body"],
+        "decode_compressed_response": True,
+        "before_record_response": _without_cookies,
     }
 
 
@@ -47,8 +57,9 @@ def test_cohere_scores_each_document_in_the_input_order(
 
     assert len(result.scores) == len(DOCUMENTS)
     assert result.scores[2] > result.scores[0] > result.scores[1]
+    # rerank-5-pro is priced per token, so the answer has no search units.
     assert result.usage.cost is not None
-    assert result.usage.search_units is not None
+    assert result.usage.total_tokens is not None
 
 
 @pytest.mark.vcr
