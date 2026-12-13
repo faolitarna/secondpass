@@ -70,8 +70,6 @@ class _Cohere:
             raise CallFailedError(
                 "wrong-provider",
                 f"{response.provider} answered, not {PROVIDER}.",
-                retryable=False,
-                retry_after=None,
                 usage=usage,
             )
         scores = {result.index: result.relevance_score for result in response.results}
@@ -80,8 +78,6 @@ class _Cohere:
             raise CallFailedError(
                 "missing-index",
                 f"The response has no score for the documents {missing}.",
-                retryable=False,
-                retry_after=None,
                 usage=usage,
             )
         return Scores([scores[index] for index in range(len(document_texts))], usage)
@@ -117,22 +113,17 @@ class _Cohere:
                 "timeout",
                 f"No answer within {TIMEOUT_MS / 1000:.0f} s.",
                 retryable=True,
-                retry_after=None,
             ) from err
         except httpx.TransportError as err:
             # Not in the retried errors of AGENTS.md, so it stops with a message.
             raise CallFailedError(
                 "connection",
                 f"No connection to OpenRouter: {err}",
-                retryable=False,
-                retry_after=None,
             ) from err
         if not isinstance(response, CreateRerankResponseBody):
             raise CallFailedError(
                 "not-json",
                 "The response is not JSON.",
-                retryable=False,
-                retry_after=None,
             )
         return response
 

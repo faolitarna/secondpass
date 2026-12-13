@@ -13,6 +13,7 @@ from typing import Protocol
 from secondpass.call_log import (
     OK,
     Attempt,
+    Usage,
     append_attempt,
     read_call_log,
     scores_by_query,
@@ -23,15 +24,6 @@ from secondpass.runs import Run, ScoredCandidate, rank
 MAX_RETRIES = 3
 # The wait before each retry when the response gives no Retry-After.
 BACKOFF_SECONDS = (1.0, 2.0, 4.0)
-
-
-@dataclass(frozen=True)
-class Usage:
-    """What one Call used. `cost` is in USD, and is `None` when it is unknown."""
-
-    cost: float | None
-    search_units: int | None = None
-    total_tokens: int | None = None
 
 
 @dataclass(frozen=True)
@@ -55,8 +47,8 @@ class CallFailedError(Exception):
         self,
         status: str,
         message: str,
-        retryable: bool,
-        retry_after: float | None,
+        retryable: bool = False,
+        retry_after: float | None = None,
         usage: Usage | None = None,
     ) -> None:
         super().__init__(message)
@@ -83,64 +75,65 @@ class _Timing:
     wait: Callable[[float], None]
 
 
-def _call_with_retries(
+@dataclass(frozen=True)
+class _QueryCall:
+    """What the Call for one Query needs: the Query and its Candidates."""
+
+    query_id: str
+    query: str
+    doc_ids: Sequence[str]
+    texts: Sequence[str]
+
+
+def _attempt_once(
     variant: VariantAdapter,
-    query_id: str,
-    query: str,
-    doc_ids: Sequence[str],
-    texts: Sequence[str],
+    call: _QueryCall,
     call_log: Path,
-    timing: _Timing,
+    clock: Callable[[], float],
 ) -> dict[str, float]:
-    """Make the Call for one Query, log each attempt, and return the scores."""
-    for retry in range(MAX_RETRIES + 1):
-        start = timing.clock()
+    """Make one attempt, log it, and return the scores.
+
+    Raise `CallFailedError` when the attempt fails.
+    """
+    start = clock()
+    try:
+        result = variant.score(call.query, call.texts)
+    except CallFailedError as err:
+        usage = err.usage or Usage(cost=None)
+        failed = Attempt(call.query_id, clock() - start, err.status, usage, None)
+        append_attempt(call_log, failed)
+        raise
+    scores = dict(zip(call.doc_ids, map(float, result.scores), strict=True))
+    append_attempt(
+        call_log, Attempt(call.query_id, clock() - start, OK, result.usage, scores)
+    )
+    return scores
+
+
+def _seconds_to_wait(err: CallFailedError, retry: int) -> float:
+    """The wait that the response asks for, or else the backoff of this retry."""
+    return BACKOFF_SECONDS[retry] if err.retry_after is None else err.retry_after
+
+
+def _call_with_retries(
+    variant: VariantAdapter, call: _QueryCall, call_log: Path, timing: _Timing
+) -> dict[str, float]:
+    """Make the Call for one Query, retry it if it can succeed, return the scores."""
+    for retry in range(MAX_RETRIES):
         try:
-            result = variant.score(query, texts)
+            return _attempt_once(variant, call, call_log, timing.clock)
         except CallFailedError as err:
-            seconds = timing.clock() - start
-            usage = err.usage or Usage(cost=None)
-            append_attempt(
-                call_log,
-                Attempt(
-                    query_id,
-                    seconds,
-                    err.status,
-                    usage.cost,
-                    usage.search_units,
-                    usage.total_tokens,
-                    None,
-                ),
-            )
-            if not err.retryable or retry == MAX_RETRIES:
+            if not err.retryable:
                 raise
-            wait = err.retry_after
-            timing.wait(BACKOFF_SECONDS[retry] if wait is None else wait)
-            continue
-        seconds = timing.clock() - start
-        scores = dict(zip(doc_ids, map(float, result.scores), strict=True))
-        usage = result.usage
-        append_attempt(
-            call_log,
-            Attempt(
-                query_id,
-                seconds,
-                OK,
-                usage.cost,
-                usage.search_units,
-                usage.total_tokens,
-                scores,
-            ),
-        )
-        return scores
-    raise AssertionError("unreachable")  # pragma: no cover
+            timing.wait(_seconds_to_wait(err, retry))
+    return _attempt_once(variant, call, call_log, timing.clock)
 
 
 def rerank(
     first_stage: Run,
     queries: Mapping[str, str],
     document_texts: Mapping[str, str],
-    variant: VariantAdapter,
+    load_variant: Callable[[], VariantAdapter],
     call_log: Path,
     after_query: Callable[[], None] = lambda: None,
     clock: Callable[[], float] = time.perf_counter,
@@ -148,19 +141,22 @@ def rerank(
 ) -> Run:
     """Score the Candidates of each Query and sort them by the new score.
 
-    A Query with a successful attempt in the Call log is not called again.
+    A Query with a successful attempt in the Call log is not called again. The
+    Variant is loaded only when a Query is left to call.
     """
     timing = _Timing(clock, wait)
     done = scores_by_query(read_call_log(call_log))
+    variant: VariantAdapter | None = None
     run: Run = {}
     for query_id, candidates in first_stage.items():
         doc_ids = [candidate.doc_id for candidate in candidates]
         scores = done.get(query_id)
         if scores is None:
+            if variant is None:
+                variant = load_variant()
             texts = [document_texts[doc_id] for doc_id in doc_ids]
-            scores = _call_with_retries(
-                variant, query_id, queries[query_id], doc_ids, texts, call_log, timing
-            )
+            call = _QueryCall(query_id, queries[query_id], doc_ids, texts)
+            scores = _call_with_retries(variant, call, call_log, timing)
         run[query_id] = rank(
             ScoredCandidate(doc_id, scores[doc_id]) for doc_id in doc_ids
         )

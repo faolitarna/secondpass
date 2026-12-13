@@ -44,7 +44,7 @@ def test_rerank_reorders_every_candidate_by_the_new_score(tmp_path: Path) -> Non
         FIRST_STAGE,
         {"q1": "query"},
         DOCUMENT_TEXTS,
-        LengthVariant(),
+        LengthVariant,
         tmp_path / "v.calls.jsonl",
     )
 
@@ -60,7 +60,13 @@ def test_rerank_reorders_every_candidate_by_the_new_score(tmp_path: Path) -> Non
 def test_rerank_gives_the_variant_the_query_text(tmp_path: Path) -> None:
     variant = LengthVariant()
 
-    rerank(FIRST_STAGE, {"q1": "what is bm25"}, DOCUMENT_TEXTS, variant, tmp_path / "c")
+    rerank(
+        FIRST_STAGE,
+        {"q1": "what is bm25"},
+        DOCUMENT_TEXTS,
+        lambda: variant,
+        tmp_path / "c",
+    )
 
     assert variant.queries == ["what is bm25"]
 
@@ -73,7 +79,7 @@ def test_rerank_logs_each_call_with_its_time_cost_and_scores(tmp_path: Path) -> 
         FIRST_STAGE,
         {"q1": "query"},
         DOCUMENT_TEXTS,
-        LengthVariant(),
+        LengthVariant,
         call_log,
         clock=lambda: next(ticks),
     )
@@ -82,9 +88,9 @@ def test_rerank_logs_each_call_with_its_time_cost_and_scores(tmp_path: Path) -> 
     assert attempt.query_id == "q1"
     assert attempt.seconds == 2.5
     assert attempt.status == "ok"
-    assert attempt.cost == 0.001
-    assert attempt.search_units == 1
-    assert attempt.total_tokens == 20
+    assert attempt.usage.cost == 0.001
+    assert attempt.usage.search_units == 1
+    assert attempt.usage.total_tokens == 20
     assert attempt.scores == {"short": 1.0, "long": 6.0, "mid": 3.0}
 
 
@@ -112,9 +118,9 @@ def test_rerank_resumes_from_the_queries_in_the_call_log(tmp_path: Path) -> None
     queries = {"q1": "first", "q2": "second"}
     first_stage = {**FIRST_STAGE, "q2": FIRST_STAGE["q1"]}
 
-    rerank(FIRST_STAGE, queries, DOCUMENT_TEXTS, LengthVariant(), call_log)
+    rerank(FIRST_STAGE, queries, DOCUMENT_TEXTS, LengthVariant, call_log)
     resumed = LengthVariant()
-    run = rerank(first_stage, queries, DOCUMENT_TEXTS, resumed, call_log)
+    run = rerank(first_stage, queries, DOCUMENT_TEXTS, lambda: resumed, call_log)
 
     assert resumed.queries == ["second"]
     assert run["q1"] == run["q2"]
@@ -127,7 +133,12 @@ def test_rerank_retries_and_waits_as_the_response_asks(tmp_path: Path) -> None:
     waits: list[float] = []
 
     run = rerank(
-        FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS, variant, call_log, wait=waits.append
+        FIRST_STAGE,
+        {"q1": "q"},
+        DOCUMENT_TEXTS,
+        lambda: variant,
+        call_log,
+        wait=waits.append,
     )
 
     assert waits == [7.0, BACKOFF_SECONDS[1]]
@@ -148,7 +159,7 @@ def test_rerank_stops_after_three_retries(tmp_path: Path) -> None:
             FIRST_STAGE,
             {"q1": "q"},
             DOCUMENT_TEXTS,
-            variant,
+            lambda: variant,
             call_log,
             wait=lambda seconds: None,
         )
@@ -168,12 +179,12 @@ def test_rerank_logs_the_cost_of_an_answer_that_failed_a_check(
             FIRST_STAGE,
             {"q1": "q"},
             DOCUMENT_TEXTS,
-            FlakyVariant(wrong_answer),
+            lambda: FlakyVariant(wrong_answer),
             call_log,
         )
 
     attempts = read_call_log(call_log)
-    assert [attempt.cost for attempt in attempts] == [0.003]
+    assert [attempt.usage.cost for attempt in attempts] == [0.003]
     assert run_cost(attempts) == 0.003
 
 
@@ -185,6 +196,24 @@ def test_rerank_stops_at_once_on_an_error_that_a_retry_cannot_fix(
     variant = FlakyVariant(no_credits, _rate_limited())
 
     with pytest.raises(CallFailedError, match="Payment required"):
-        rerank(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS, variant, call_log)
+        rerank(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS, lambda: variant, call_log)
 
     assert [attempt.status for attempt in read_call_log(call_log)] == ["402"]
+
+
+def test_a_run_without_a_call_log_has_an_unknown_cost() -> None:
+    assert run_cost([]) is None
+
+
+def test_rerank_does_not_load_the_variant_when_every_query_is_logged(
+    tmp_path: Path,
+) -> None:
+    call_log = tmp_path / "v.calls.jsonl"
+    rerank(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS, LengthVariant, call_log)
+
+    def must_not_load() -> LengthVariant:
+        raise AssertionError("The Variant was loaded.")
+
+    run = rerank(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS, must_not_load, call_log)
+
+    assert run["q1"][0].doc_id == "long"

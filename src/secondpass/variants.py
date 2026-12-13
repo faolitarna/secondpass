@@ -68,3 +68,8 @@ VARIANTS: dict[VariantName, Variant] = {
         VariantName.openrouter_cohere, LOCAL_RUN_NAME, _cohere_record, _load_cohere
     ),
 }
+
+
+def is_variant(run_name: str) -> bool:
+    """Whether a Run with this name comes from a Variant."""
+    return run_name in set(VariantName)

@@ -12,37 +12,54 @@ OK = "ok"
 
 
 @dataclass(frozen=True)
+class Usage:
+    """What one Call used. `cost` is in USD, and is `None` when it is unknown."""
+
+    cost: float | None
+    search_units: int | None = None
+    total_tokens: int | None = None
+
+
+@dataclass(frozen=True)
 class Attempt:
     """One attempt of the Call for one Query.
 
     `status` is `ok`, an HTTP status such as `429`, or `timeout`. `scores` maps each
-    Candidate to its new score, and is `None` when the attempt failed. `cost` is in
-    USD, and is `None` when the response did not give it.
+    Candidate to its new score, and is `None` when the attempt failed.
     """
 
     query_id: str
     seconds: float
     status: str
-    cost: float | None
-    search_units: int | None
-    total_tokens: int | None
+    usage: Usage
     scores: dict[str, float] | None
 
 
 def append_attempt(path: Path, attempt: Attempt) -> None:
-    """Add one line to the end of the Call log."""
+    """Add one line to the end of the Call log.
+
+    The fields of the usage sit on the line itself, next to the other fields.
+    """
+    line = asdict(attempt)
+    line.update(line.pop("usage"))
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as log:
-        log.write(json.dumps(asdict(attempt)) + "\n")
+        log.write(json.dumps(line) + "\n")
+
+
+def _attempt(line: str) -> Attempt:
+    fields = json.loads(line)
+    usage = Usage(
+        fields.pop("cost"), fields.pop("search_units"), fields.pop("total_tokens")
+    )
+    return Attempt(usage=usage, **fields)
 
 
 def read_call_log(path: Path) -> list[Attempt]:
     """Every attempt in the Call log, in the order they were made."""
     if not path.exists():
         return []
-    return [
-        Attempt(**json.loads(line)) for line in path.read_text().splitlines() if line
-    ]
+    return [_attempt(line) for line in path.read_text().splitlines() if line]
 
 
 def scores_by_query(attempts: list[Attempt]) -> dict[str, dict[str, float]]:
@@ -57,14 +74,18 @@ def scores_by_query(attempts: list[Attempt]) -> dict[str, dict[str, float]]:
 def run_cost(attempts: list[Attempt]) -> float | None:
     """The cost of a Run: the sum over its attempts. `None` if a cost is unknown.
 
-    A failed attempt with no cost is not billed (inference), so only a successful
-    attempt without a cost makes the sum unknown.
+    With no attempts, nothing was logged, so the cost is unknown. A failed attempt
+    with no cost is not billed (inference), so only a successful attempt without a
+    cost makes the sum unknown.
     """
+    if not attempts:
+        return None
     total = 0.0
     for attempt in attempts:
-        if attempt.cost is None:
+        cost = attempt.usage.cost
+        if cost is None:
             if attempt.status == OK:
                 return None
             continue
-        total += attempt.cost
+        total += cost
     return total
