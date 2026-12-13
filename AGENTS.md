@@ -68,14 +68,14 @@ words, with the date.
     (oracle − BM25).
   - Significance: a paired t-test on the per-query nDCG@10 for each of the
     six pairs of BM25 and the three rerankers, with the Holm correction,
-    and the count of queries each arm wins, ties and loses.
+    and the count of queries each Variant wins, ties and loses.
   - Latency: the reranker call alone, per query on its 100 candidates, one
-    request per query for the API arms. The warm-up queries are excluded
+    request per query for the API Variants. The warm-up queries are excluded
     and reported as the cold start. The report gives p50 and p95, with the
     hardware and the time of day.
   - Cost: the sum of `usage.cost` per run, and per 1,000 queries. The local
-    arm counts as $0, with its run time.
-  - Run-to-run noise: each API arm runs three times. The owner: "three it
+    Variant counts as $0, with its run time.
+  - Run-to-run noise: each API Variant runs three times. The owner: "three it
     is". Its nDCG@10 is the mean of the three runs. The report shows the
     range of the run means and the mean per-query change between runs.
 - The stack (2026-12-08):
@@ -95,7 +95,7 @@ words, with the date.
     of the Published run. The owner: "we need to check, maybe there are
     differences that we can explain?" (2026-12-12)
   - First stage: one interface with two adapters, `local-bm25-pyterrier` and
-    `published-bm25-pyserini`. Each Run has the name of its adapter. The Arms
+    `published-bm25-pyserini`. Each Run has the name of its adapter. The Variants
     rerank only the Candidates of `local-bm25-pyterrier`. The owner:
     "bm25-published should be published-bm25 and the tech stack identifier
     used" (2026-12-12).
@@ -155,6 +155,48 @@ words, with the date.
 - Predictions for Own BM25 (2026-12-12), written before the first full
   build: nDCG@10 0.48 (0.47 to 0.50) on the 97 queries, indexing time
   7 minutes (6 to 9), peak memory footprint 4 GB (3 to 5).
+- The metrics of 2026-12-08 are the confirmatory set. A metric that is
+  chosen after the results are seen is reported as exploratory. The owner
+  approved it (2026-12-13): "Yes, start this please".
+- The Variant seam and the Cohere Variant (2026-12-13), from the grilling of
+  #12 (Cohere Variant):
+  - Name: a compared Reranker setting is a Variant. The earlier term was
+    Arm. The owner: "variant would work way better". The name is the route
+    and the full model ID, with `/` replaced by `-`:
+    `local-baai-bge-reranker-v2-m3`, `openrouter-cohere-rerank-5-pro` and
+    `openrouter-typesafe-jev-1.14`. The owner: "variant can't be just
+    cohere, we need to add rerank-5-pro".
+  - The seam comes first, inside #12. One module runs any Variant. Each
+    Variant is one entry in a table, with its name, record, loader and First
+    stage. bge and a fake Variant move behind the seam before Cohere is
+    added. The owner: "rearchitecting first is fine".
+  - An adapter only scores. It returns the scores and, if it has them, the
+    usage. The seam times each attempt and writes the Call log. The warm-up
+    rule belongs to #14 (Latency).
+  - The Call log has one line for each attempt: the seconds, the status, the
+    cost, `search_units`, `total_tokens` and the scores. A stopped `rerank`
+    command resumes from it. The seam writes the Run file only when every Query is
+    in the log.
+  - The seam turns off the retries of the SDK and makes its own. It retries
+    429, 5XX and timeouts up to 3 times. It waits for `Retry-After` when the
+    response gives it. It stops on 401 and 402. The owner: "I want to see
+    retries".
+  - The Cohere request: one request for each Query, with the texts as plain
+    strings, `top_n` equal to the number of Candidates, and a timeout of
+    30 s. The adapter maps the results by `index` and stops if an index is
+    missing. The provider is fixed to Cohere, with fallbacks off. If the
+    response names another provider, the `rerank` command stops. The owner:
+    "of course it needs to be fixed, no automatic rerouting here in the
+    experimetn". The
+    record holds the provider, the timeout and the exact SDK version.
+  - Cost: `usage.cost`, read as USD. This is an inference from the credit
+    docs of OpenRouter. If a response has no cost, the Call log holds `null`
+    and the report shows the cost as unknown. The local Variant logs a cost
+    of 0.
+  - Checks: the bge Run from the seam must have the same ranking and
+    nDCG@10 as the old bge Run on the Development subset. The fake Variant
+    covers the seam and CLI tests. The cassettes cover only the Cohere
+    adapter.
 
 ## Research items
 

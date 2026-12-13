@@ -240,6 +240,60 @@ with each document).
 - OpenRouter sets no request cap for paid models [67]. This research did not
   find the upstream providers' rate limits or a latency for rerank.
 
+### Python SDK
+
+This research was done on 2026-12-13 for #12 (Cohere Variant). The facts come
+from the source of the 1.3.285 wheel [73] and the API reference [74]. Nobody
+made a live call.
+
+- The latest version is 1.3.285, released on 2026-12-13 [72]. PyPI calls
+  the SDK stable since 1.0. Speakeasy generates the code, and new versions
+  come out several times a day. So a project must pin one version
+  (inference).
+- The call is `OpenRouter(api_key=...).rerank.rerank(model=..., query=...,
+  documents=..., top_n=..., provider=..., retries=..., timeout_ms=...)`
+  [73]. A JSON response gives a pydantic `CreateRerankResponseBody`.
+- The response has `model` and `results`, and the optional fields `id`,
+  `provider` and `usage` [73]. Each result has `index`, `relevance_score`
+  and `document`. `index` is the position in the input list. The results
+  are sorted by relevance [74].
+- `usage.cost`, `usage.search_units` and `usage.total_tokens` are all
+  optional [73]. The example response in the reference has no `cost` [74].
+  The reference gives the unit of `cost` as credits. One credit is one USD
+  (inference from [36]).
+- The optional response field `provider` names the provider that served the
+  request [73].
+- The documents can be plain strings or objects with `text` [74]. The API
+  of Cohere takes strings only [54].
+- `top_n` is optional. The OpenRouter reference does not say what happens
+  without it [74]. Without `top_n`, Cohere returns all results [54].
+- The request has a `provider` object with `only`, `order` and
+  `allow_fallbacks` [74]. This research did not test whether the rerank
+  endpoint enforces it. `cohere/rerank-5-pro` has one provider, Cohere [75].
+- The rerank schema of OpenRouter has no `max_tokens_per_doc`. So the
+  default of Cohere, 4,096 tokens, applies (inference from [54]).
+- For rerank v5.0, Cohere accepts up to 10,000 documents in one request
+  [76].
+
+The errors and retries of `rerank()` [73]:
+
+- Each error status has its own exception, a subclass of `OpenRouterError`.
+  Examples are `UnauthorizedResponseError` (401),
+  `PaymentRequiredResponseError` (402), `TooManyRequestsResponseError`
+  (429) and `ServiceUnavailableResponseError` (503). Other 4XX and 5XX
+  statuses give `OpenRouterDefaultError`.
+- An `OpenRouterError` carries `status_code`, `body` and `headers`. The
+  `Retry-After` value is in `headers`.
+- A timeout or a connection failure gives an `httpx` exception, not an
+  `OpenRouterError`.
+- Without a `retries` argument, `rerank()` retries 5XX statuses and
+  connection errors with backoff. The first wait is 0.5 s, the longest wait
+  is 60 s, and the total is at most 1 hour. It does not retry 429, 401 or
+  402.
+- `retries=RetryConfig("none", ...)` turns off the retries for one call.
+- The SDK does not report the retries that it made. So a timer around the
+  call measures all attempts together (inference).
+
 ## OpenRouter decisions endpoint
 
 Setup: the same account, API key and credits as the rerank endpoint [36].
@@ -608,7 +662,7 @@ TREC DL on a laptop, and how long does it take?
 51. https://raw.githubusercontent.com/VisualAIKHU/SRF/main/README.md and https://huggingface.co/api/datasets/dbdms/SRF_captions : file names, license tag.
 52. https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2 : 1,800 documents per second, V100.
 53. https://huggingface.co/mixedbread-ai/mxbai-rerank-base-v2 and https://huggingface.co/mixedbread-ai/mxbai-rerank-large-v2 : latency on an A100.
-54. https://docs.cohere.com/reference/rerank.md : 1,000-document recommendation, `max_tokens_per_doc`.
+54. https://docs.cohere.com/reference/rerank.md : 1,000-document recommendation, `max_tokens_per_doc`, documents as strings, all results without `top_n`.
 55. https://docs.voyageai.com/reference/reranker-api.md : document and token limits.
 56. https://cohere.com/pricing : search unit, 500-token chunks.
 57. `https://huggingface.co/api/datasets/<id>?blobs=true` and `https://datasets-server.huggingface.co/info?dataset=<id>` for `mteb/VATEX_test_1k`, `friedrichor/MSR-VTT`, `friedrichor/MSVD`, `yerevann/coco-karpathy` and `nlphuji/flickr30k` : files, fields, splits.
@@ -626,3 +680,8 @@ TREC DL on a laptop, and how long does it take?
 69. Test run on 2026-12-05: `uv run --no-project --python 3.13 --with ir-measures` (ir_measures 0.4.3) on a 3-document example; provider order.
 70. `https://huggingface.co/api/datasets?search=<term>` for "qvhighlights", "QVHighlights" and "qvh", 2026-12-05 : dataset list.
 71. https://raw.githubusercontent.com/jayleicn/moment_detr/main/data/highlight_val_release.jsonl : val query and video counts.
+72. https://pypi.org/pypi/openrouter/json : SDK version, date and stability.
+73. The `openrouter` 1.3.285 wheel, read on 2026-12-13: `rerank.py`, `operations/creatererank.py`, `errors/` and `utils/retries.py`.
+74. https://openrouter.ai/docs/api/api-reference/rerank/submit-a-rerank-request.md : document forms, `top_n`, result order, `index`, `provider`, cost in credits.
+75. https://openrouter.ai/api/v1/models/cohere/rerank-5-pro/endpoints : the providers of `cohere/rerank-5-pro`.
+76. https://docs.cohere.com/docs/reranking-best-practices : 10,000 documents for rerank v5.0.

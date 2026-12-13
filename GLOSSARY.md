@@ -26,9 +26,10 @@ _Avoid_: second pass
 **Reranker**:
 A model that gives each **Candidate** a new score for the **Query**.
 
-**Arm**:
-One **Reranker** setting that an experiment compares.
-_Avoid_: variant, system
+**Variant**:
+One **Reranker** setting that an experiment compares. Its name is the route
+and the full model ID, for example `openrouter-cohere-rerank-5-pro`.
+_Avoid_: arm, system
 
 ## Evaluation
 
@@ -49,8 +50,19 @@ A **Document** without a **Grade** in the top k of a **Run**.
 _Avoid_: unjudged document
 
 **Run**:
-The ranked list of **Documents** that the **First stage** or an **Arm**
+The ranked list of **Documents** that the **First stage** or a **Variant**
 returns for each **Query**.
+
+**Call**:
+One request to a **Reranker** for the **Candidates** of one **Query**. A
+local **Reranker** also makes one **Call** for each **Query**. A failed
+**Call** can have more than one attempt.
+
+**Call log**:
+The file that records each attempt of each **Call** of one **Variant**
+**Run**: the seconds, the status, the cost, the usage and the scores. It is
+`<variant>.calls.jsonl`, next to the **Run**. A stopped `rerank` command
+resumes from it.
 
 **Metric**:
 A way to score a **Run** against the **Qrels**, for example nDCG@10.
