@@ -9,6 +9,9 @@ from typing import Any, Self
 
 from secondpass.runs import Run
 
+# The name of the Metric that the scores and the tables use.
+NDCG = "nDCG@10"
+
 
 class MissingQueryError(ValueError):
     """A Query of the subset has no Candidates in a Run, or no score."""
@@ -86,7 +89,7 @@ def _metrics() -> dict[str, Any]:
 
     # Settled in AGENTS.md: nDCG@10 with the Grade (0 to 3) as the gain.
     # Built directly: parse_measure uses ast.Num, which Python 3.14 removes.
-    return {"nDCG@10": ir_measures.nDCG @ 10}
+    return {NDCG: ir_measures.nDCG @ 10}
 
 
 def evaluate(

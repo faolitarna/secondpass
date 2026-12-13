@@ -116,10 +116,29 @@ def test_nothing_is_fetched_when_every_output_exists(data_in: Path) -> None:
     write_first_stages([stage], "development", QUERIES, 100, FakeCollection())
     collection = FakeCollection()
 
-    runs = write_first_stages([stage], "development", QUERIES, 100, collection)
+    runs, kept = write_first_stages([stage], "development", QUERIES, 100, collection)
 
     assert collection.passes == []
     assert runs == {"one": _run("d1")}
+    assert kept == ["one"]
+
+
+def test_runs_keep_the_order_of_the_stages_when_only_a_later_one_exists(
+    data_in: Path,
+) -> None:
+    second = FakeStage("two", _run("d2"))
+    write_first_stages([second], "development", QUERIES, 100, FakeCollection())
+
+    runs, kept = write_first_stages(
+        [FakeStage("one", _run("d1")), second],
+        "development",
+        QUERIES,
+        100,
+        FakeCollection(),
+    )
+
+    assert list(runs) == ["one", "two"]
+    assert kept == ["two"]
 
 
 def test_a_query_without_candidates_stops_the_run_from_being_written(

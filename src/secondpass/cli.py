@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Iterator
 from enum import StrEnum
-from typing import TYPE_CHECKING, Annotated, NoReturn, assert_never
+from typing import Annotated, NoReturn, assert_never
 
 import typer
 from rich.console import Console
@@ -10,6 +10,7 @@ from rich.progress import Progress
 from rich.table import Table
 
 from secondpass import paths
+from secondpass.evaluate import NDCG, Evaluation
 from secondpass.first_stage import (
     LOCAL_RUN,
     PUBLISHED_RUN,
@@ -22,9 +23,6 @@ from secondpass.record import StaleFileError, check_record, save_record
 from secondpass.runs import read_run, write_run
 from secondpass.subset import read_subset
 
-if TYPE_CHECKING:
-    from secondpass.evaluate import Evaluation
-
 app = typer.Typer(
     help="Measure when reranking pays off: a BM25 first stage and three rerankers.",
     no_args_is_help=True,
@@ -34,8 +32,6 @@ errors = Console(stderr=True)
 
 # Settled in AGENTS.md: each Reranker reorders the top 100 Candidates.
 CANDIDATE_COUNT = 100
-# The name of the Metric that the First stage tables show (evaluate._metrics).
-NDCG = "nDCG@10"
 # The First stage Runs come first in every table, ours before the Published run.
 FIRST_STAGE_RUNS = (LOCAL_RUN, PUBLISHED_RUN)
 
@@ -54,8 +50,8 @@ class Arm(StrEnum):
 
 
 SUBSET_HELP = (
-    "development: the 10 queries of subsets/development.txt. "
-    "all-judged: the 97 judged queries."
+    "The queries to work on, from subsets/<name>.txt. development: a small set "
+    "to check the pipeline. all-judged: the full evaluation."
 )
 SubsetOption = Annotated[Subset, typer.Option(help=SUBSET_HELP)]
 ArmOption = Annotated[Arm, typer.Option(help="The Reranker to run.")]
@@ -67,16 +63,7 @@ def _stop(message: str) -> NoReturn:
 
 
 def _query_ids(subset: Subset) -> list[str]:
-    from secondpass import trec_dl
-
-    match subset:
-        case Subset.development:
-            return read_subset(paths.subset_file(subset))
-        case Subset.all_judged:
-            years = trec_dl.judged_query_ids_by_year().values()
-            return [q for ids in years for q in ids]
-        case _:
-            assert_never(subset)
+    return read_subset(paths.subset_file(subset))
 
 
 def _queries(subset: Subset) -> dict[str, str]:
@@ -117,7 +104,7 @@ def _check_run(subset: Subset, name: str, queries: dict[str, str]) -> None:
     check_record(path, record, delete=path, command=command)
 
 
-def _first_stage_table(evaluation: "Evaluation") -> Table:
+def _first_stage_table(evaluation: Evaluation) -> Table:
     """nDCG@10 and the cost of the index, for each First stage Run."""
     table = Table(title=f"First stage, {evaluation.subset} subset")
     table.add_column("Run")
@@ -142,7 +129,7 @@ def retrieve(
 
     Our own BM25 searches a PyTerrier index of all passages, built on the first
     run. The Published run of castorini is read next to it, as the check of our
-    setup. Both use k1 = 0.9 and b = 0.4.
+    setup.
     """
     from secondpass import trec_dl
     from secondpass.config import JavaSettings, MissingJavaError, require_java_home
@@ -156,7 +143,6 @@ def retrieve(
         _stop(str(err))
     query_ids = _query_ids(subset)
     queries = _queries(subset)
-    kept = [n for n in FIRST_STAGE_RUNS if paths.run_file(subset, n).exists()]
     with Progress(console=console) as progress:
 
         def collection_bar(label: str) -> Callable[[int], None]:
@@ -170,7 +156,7 @@ def retrieve(
             return trec_dl.passages(doc_ids, collection_bar("Reading passages"))
 
         try:
-            runs = write_first_stages(
+            runs, kept = write_first_stages(
                 [LocalBm25(paths.index_dir(), documents), PublishedBm25()],
                 subset,
                 queries,
@@ -239,11 +225,11 @@ def rerank(
     console.print(f"Wrote {run_path}.")
 
 
-def _difference_table(evaluation: "Evaluation", texts: dict[str, str]) -> Table:
+def _difference_table(evaluation: Evaluation, texts: dict[str, str]) -> Table:
     """nDCG@10 of each Query for our BM25 against the Published run."""
     ours = evaluation.per_query(LOCAL_RUN, NDCG)
     published = evaluation.per_query(PUBLISHED_RUN, NDCG)
-    table = Table(title="Our BM25 against the Published run, nDCG@10 per query")
+    table = Table(title=f"Our BM25 against the Published run, {NDCG} per query")
     table.add_column("Query ID")
     table.add_column("Query")
     for column in ("ours", "published", "difference"):
@@ -307,7 +293,6 @@ def report(
     subset: SubsetOption = Subset.development,
 ) -> None:
     """Write the HTML report with the tables and charts of the scored runs."""
-    from secondpass.evaluate import Evaluation
     from secondpass.report import render_report
 
     scores_path = paths.scores_file(subset)

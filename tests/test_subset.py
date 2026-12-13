@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from secondpass import paths
 from secondpass.subset import draw_subset, read_subset, write_subset
 
 
@@ -26,3 +27,10 @@ def test_subset_file_keeps_the_query_ids_and_skips_comment_lines(
 
     assert path.read_text().startswith("# seed: 7\n")
     assert read_subset(path) == ["q1", "q2"]
+
+
+def test_all_judged_file_holds_97_queries_and_the_development_subset() -> None:
+    all_judged = read_subset(paths.subset_file("all-judged"))
+
+    assert len(set(all_judged)) == len(all_judged) == 97
+    assert set(read_subset(paths.subset_file("development"))) <= set(all_judged)

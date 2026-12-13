@@ -82,34 +82,34 @@ def write_first_stages(
     queries: Mapping[str, str],
     k: int,
     fetch_passages: Callable[[set[str]], Mapping[str, str]],
-) -> dict[str, Run]:
+) -> tuple[dict[str, Run], list[str]]:
     """Return the Run of each stage, after writing what is missing on disk.
 
-    An existing run file is kept, and a stale one stops the command.
+    The second value names the stages whose run file existed and was kept. A
+    stale run file stops the command.
     `fetch_passages` reads the whole collection, so it is called at most once,
     for all the Runs together.
     """
     records = {stage.name: stage.record(queries, k) for stage in stages}
     # Check every kept Run first, so that a stale one stops before slow work.
+    runs: dict[str, Run] = {}
     for stage in stages:
         path = paths.run_file(subset, stage.name)
         if path.exists():
             command = f"`retrieve --subset {subset}`"
             check_record(path, records[stage.name], delete=path, command=command)
-
-    runs: dict[str, Run] = {}
-    new: list[FirstStage] = []
-    for stage in stages:
-        path = paths.run_file(subset, stage.name)
-        if path.exists():
             runs[stage.name] = read_run(path)
-            continue
+    kept = list(runs)
+
+    new = [stage for stage in stages if stage.name not in runs]
+    for stage in new:
         run = stage.retrieve(queries, k)
         missing = sorted(queries.keys() - run.keys())
         if missing:
             raise FirstStageError(f"{stage.name} has no Candidates for {missing}.")
         runs[stage.name] = run
-        new.append(stage)
+    # The tables list the Runs in the order of the stages, kept or new.
+    runs = {stage.name: runs[stage.name] for stage in stages}
 
     stale: dict[str, set[str]] = {}
     for name, run in runs.items():
@@ -135,4 +135,4 @@ def write_first_stages(
         path = paths.run_file(subset, stage.name)
         save_record(path, records[stage.name])
         write_run(path, runs[stage.name], tag=stage.name)
-    return runs
+    return runs, kept
