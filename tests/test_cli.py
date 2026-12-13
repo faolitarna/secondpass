@@ -237,3 +237,17 @@ def test_retrieve_stops_when_a_setting_changed(
     assert "bwas0.4,now0.75" in _one_line(result.output)
     assert "Delete" in result.output
     assert path.read_text() == before
+
+
+def test_evaluate_asks_for_a_missing_first_stage_run_and_keeps_the_reranked_one(
+    pipeline: Path, reranker: None
+) -> None:
+    runner.invoke(app, ["retrieve"])
+    runner.invoke(app, ["rerank"])
+    paths.run_file("development", LOCAL_RUN).unlink()
+
+    result = runner.invoke(app, ["evaluate"])
+
+    assert result.exit_code == 1
+    assert "retrieve--subsetdevelopment" in _one_line(result.output)
+    assert "Delete" not in result.output

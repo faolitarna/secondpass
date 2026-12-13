@@ -111,7 +111,9 @@ def test_an_index_with_other_stopwords_is_stale(
     LocalBm25(tmp_path / "index", _documents).retrieve({"q": "dog"}, 100)
     monkeypatch.setattr(local_bm25, "STOPWORDS", ["the"])
 
-    with pytest.raises(StaleFileError, match="stopwords changed"):
+    with pytest.raises(
+        StaleFileError, match="stopwords changed.*the same `retrieve` command"
+    ):
         LocalBm25(tmp_path / "index", _no_documents).retrieve({"q": "dog"}, 100)
 
     assert (tmp_path / "index" / "data.properties").exists()

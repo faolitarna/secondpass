@@ -96,14 +96,17 @@ def _check_run(subset: Subset, name: str, queries: dict[str, str]) -> None:
     from secondpass import local_bm25, published_run
 
     path = paths.run_file(subset, name)
-    command = f"retrieve --subset {subset}"
+    command = f"`retrieve --subset {subset}`"
     if name == LOCAL_RUN:
         record = local_bm25.run_record(queries, CANDIDATE_COUNT)
     elif name == PUBLISHED_RUN:
         record = published_run.run_record(queries, CANDIDATE_COUNT)
     elif name == Arm.bge:
+        if not paths.run_file(subset, LOCAL_RUN).exists():
+            # The Run of the Arm may still be current, so do not ask to delete it.
+            raise StaleFileError(f"{path} needs its first stage. Run {command} first.")
         record = _bge_record(subset)
-        command = f"rerank --subset {subset}"
+        command = f"`rerank --subset {subset}`"
     else:
         raise StaleFileError(f"{path} is not a Run that a command writes. Delete it.")
     check_record(path, record, delete=path, command=command)

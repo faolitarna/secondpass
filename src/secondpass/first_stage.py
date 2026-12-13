@@ -94,7 +94,7 @@ def write_first_stages(
     for stage in stages:
         path = paths.run_file(subset, stage.name)
         if path.exists():
-            command = f"retrieve --subset {subset}"
+            command = f"`retrieve --subset {subset}`"
             check_record(path, records[stage.name], delete=path, command=command)
 
     runs: dict[str, Run] = {}

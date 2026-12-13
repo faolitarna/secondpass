@@ -50,8 +50,8 @@ def check_record(
 ) -> None:
     """Stop if `output` was not made with `record`.
 
-    The message names what changed, and then `delete` and `command`, which
-    make the file again.
+    The message names what changed, then `delete`, and then the `command` that
+    makes the file again.
     """
     path = _record_path(output)
     if path.exists():
@@ -64,5 +64,5 @@ def check_record(
     else:
         why = "it has no record of what made it"
     raise StaleFileError(
-        f"{output} is stale: {why}. Delete {delete} and run `{command}` again."
+        f"{output} is stale: {why}. Delete {delete} and run {command} again."
     )

@@ -39,6 +39,9 @@ STOPWORDS = (
 ).split()
 
 STEMMER = "porter"
+WEIGHTING_MODEL = "BM25"
+# The file of the index that Terrier opens.
+PROPERTIES_FILE = "data.properties"
 
 # The longest document ID the index can hold.
 DOC_ID_LENGTH = 20
@@ -53,6 +56,7 @@ def index_record() -> dict[str, object]:
         "collection": trec_dl.COLLECTION,
         "terrier": TERRIER_VERSION,
         "stemmer": STEMMER,
+        "weighting_model": WEIGHTING_MODEL,
         "stopwords": " ".join(STOPWORDS),
         "document_id_length": DOC_ID_LENGTH,
     }
@@ -60,12 +64,17 @@ def index_record() -> dict[str, object]:
 
 def run_record(queries: Mapping[str, str], k: int) -> dict[str, object]:
     """The settings and inputs of a Run of this adapter, the index included."""
-    return index_record() | {
-        "k1": CONTROLS["bm25.k_1"],
-        "b": CONTROLS["c"],
-        "candidates": k,
-        "queries": queries_checksum(queries),
-    }
+    # Every control, under the names that AGENTS.md uses.
+    names = {"bm25.k_1": "k1", "c": "b"}
+    controls = {names.get(key, key): value for key, value in CONTROLS.items()}
+    return (
+        index_record()
+        | controls
+        | {
+            "candidates": k,
+            "queries": queries_checksum(queries),
+        }
+    )
 
 
 def _peak_memory_bytes() -> int:
@@ -120,20 +129,21 @@ class LocalBm25:
         complete = self.measurements() is not None
         if complete:
             check_record(
-                self._index_dir / "data.properties",
+                self._index_dir / PROPERTIES_FILE,
                 index_record(),
                 delete=self._index_dir,
-                command="retrieve",
+                # The adapter does not know the subset of the command.
+                command="the same `retrieve` command",
             )
         pt = _pyterrier()
         import pandas as pd
 
         if not complete:
             self._build(pt)
-        index = pt.IndexFactory.of(str(self._index_dir / "data.properties"))
+        index = pt.IndexFactory.of(str(self._index_dir / PROPERTIES_FILE))
         # Tokenise first: Terrier reads "define: x" as a search in a field.
         search = pt.rewrite.tokenise() >> pt.terrier.Retriever(
-            index, wmodel="BM25", controls=CONTROLS, num_results=k
+            index, wmodel=WEIGHTING_MODEL, controls=CONTROLS, num_results=k
         )
         found = search.transform(
             pd.DataFrame(list(queries.items()), columns=["qid", "query"])
@@ -167,5 +177,5 @@ class LocalBm25:
             {"docno": d, "text": t} for d, t in itertools.chain(head, documents)
         )
         measured = Measurements(time.perf_counter() - started, _peak_memory_bytes())
-        save_record(self._index_dir / "data.properties", index_record())
+        save_record(self._index_dir / PROPERTIES_FILE, index_record())
         measured.save(self._index_dir / MEASUREMENTS_FILE)
