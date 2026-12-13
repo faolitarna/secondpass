@@ -45,10 +45,14 @@ def require_java_home(settings: JavaSettings) -> Path:
     return settings.java_home
 
 
-def require_api_key(settings: Settings) -> str:
-    """Return the OpenRouter API key, or stop if it is not set."""
+def require_api_key(settings: Settings) -> SecretStr:
+    """Return the OpenRouter API key, or stop if it is not set.
+
+    The key stays a `SecretStr`. Open it only inside the call that builds the client,
+    so that the plain key never travels through the code, where a log could show it.
+    """
     if settings.openrouter_api_key is None:
         raise MissingApiKeyError(
             "OPENROUTER_API_KEY is not set. Copy .env.template to .env and add the key."
         )
-    return settings.openrouter_api_key.get_secret_value()
+    return settings.openrouter_api_key

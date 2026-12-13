@@ -6,12 +6,12 @@
 </head>
 <body>
 <h1>secondpass: {{ subset }} subset</h1>
-<p>The mean of each metric over {{ query_count }} queries.</p>
+<p>The mean of each metric over {{ query_count }} queries, and the cost of each run in USD.</p>
 <table>
-<thead><tr><th>Run</th>{% for metric in metrics %}<th>{{ metric }}</th>{% endfor %}</tr></thead>
+<thead><tr><th>Run</th>{% for metric in metrics %}<th>{{ metric }}</th>{% endfor %}<th>cost</th></tr></thead>
 <tbody>
 {% for run, means in rows %}
-<tr><td>{{ run }}</td>{% for mean in means %}<td>{{ "%.3f" | format(mean) }}</td>{% endfor %}</tr>
+<tr><td>{{ run }}</td>{% for mean in means %}<td>{{ "%.3f" | format(mean) }}</td>{% endfor %}<td>{% if run not in costs %}-{% elif costs[run] is none %}unknown{% else %}${{ "%.4f" | format(costs[run]) }}{% endif %}</td></tr>
 {% endfor %}
 </tbody>
 </table>

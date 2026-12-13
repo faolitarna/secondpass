@@ -16,11 +16,11 @@ def test_report_has_one_row_per_run_with_the_mean_of_each_metric() -> None:
         query_ids=["q1"],
     )
 
-    html = render_report(evaluation)
+    html = render_report(evaluation, {"perfect": 0.0123, "empty": None})
 
-    assert "<th>nDCG@10</th>" in html
-    assert "<tr><td>perfect</td><td>1.000</td></tr>" in html
-    assert "<tr><td>empty</td><td>0.000</td></tr>" in html
+    assert "<th>nDCG@10</th><th>cost</th>" in html
+    assert "<tr><td>perfect</td><td>1.000</td><td>$0.0123</td></tr>" in html
+    assert "<tr><td>empty</td><td>0.000</td><td>unknown</td></tr>" in html
     assert "1 queries" in html
 
 
@@ -32,6 +32,6 @@ def test_report_escapes_run_names() -> None:
         query_ids=["q1"],
     )
 
-    html = render_report(evaluation)
+    html = render_report(evaluation, {})
 
     assert "<b>x</b>" not in html

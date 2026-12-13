@@ -36,8 +36,13 @@ def runs_dir(subset: str) -> Path:
 
 
 def run_file(subset: str, name: str) -> Path:
-    """The run file of one Run of one subset, such as `bge`."""
+    """The run file of one Run of one subset, such as `local-bm25-pyterrier`."""
     return runs_dir(subset) / f"{name}.run"
+
+
+def call_log_file(subset: str, variant: str) -> Path:
+    """The Call log of one Variant Run, next to its run file."""
+    return runs_dir(subset) / f"{variant}.calls.jsonl"
 
 
 def scores_file(subset: str) -> Path:

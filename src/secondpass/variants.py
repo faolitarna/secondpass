@@ -1,0 +1,70 @@
+"""The table of Variants: every fact about a Variant is in its one entry.
+
+To add a Variant, add its name to `VariantName` and its entry to `VARIANTS`.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+
+from secondpass.first_stage import LOCAL_RUN_NAME
+from secondpass.rerank import VariantAdapter
+
+
+class VariantName(StrEnum):
+    """The route and the full model ID, with `/` replaced by `-`."""
+
+    local_bge = "local-baai-bge-reranker-v2-m3"
+    openrouter_cohere = "openrouter-cohere-rerank-5-pro"
+
+
+@dataclass(frozen=True)
+class Variant:
+    """One Reranker setting that an experiment compares.
+
+    `record` gets the paths of the First stage Run and of its document texts.
+    `load` builds the adapter; heavy libraries load only then.
+    """
+
+    name: VariantName
+    first_stage: str
+    record: Callable[[Path, Path], dict[str, object]]
+    load: Callable[[], VariantAdapter]
+
+
+def _bge_record(first_stage_path: Path, document_texts_path: Path) -> dict[str, object]:
+    from secondpass import bge
+
+    return bge.run_record(first_stage_path, document_texts_path)
+
+
+def _load_bge() -> VariantAdapter:
+    from secondpass import bge
+
+    return bge.load()
+
+
+def _cohere_record(
+    first_stage_path: Path, document_texts_path: Path
+) -> dict[str, object]:
+    from secondpass import cohere
+
+    return cohere.run_record(first_stage_path, document_texts_path)
+
+
+def _load_cohere() -> VariantAdapter:
+    from secondpass import cohere
+
+    return cohere.load()
+
+
+# Settled in AGENTS.md: the Variants rerank only the Candidates of our own BM25.
+VARIANTS: dict[VariantName, Variant] = {
+    VariantName.local_bge: Variant(
+        VariantName.local_bge, LOCAL_RUN_NAME, _bge_record, _load_bge
+    ),
+    VariantName.openrouter_cohere: Variant(
+        VariantName.openrouter_cohere, LOCAL_RUN_NAME, _cohere_record, _load_cohere
+    ),
+}
