@@ -4,6 +4,8 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from secondpass.files import replace_file
+
 
 @dataclass(frozen=True)
 class ScoredCandidate:
@@ -30,14 +32,14 @@ def rank(candidates: Iterable[ScoredCandidate]) -> list[ScoredCandidate]:
 
 
 def top_candidates(
-    scored_docs: Iterable[tuple[str, str, float]],
+    scored_documents: Iterable[tuple[str, str, float]],
     query_ids: Sequence[str],
     candidate_count: int,
 ) -> Run:
     """Keep the best k scored documents of each Query in `query_ids`."""
     wanted = set(query_ids)
     candidates_by_query: dict[str, list[ScoredCandidate]] = {}
-    for query_id, doc_id, score in scored_docs:
+    for query_id, doc_id, score in scored_documents:
         if query_id in wanted:
             candidate = ScoredCandidate(doc_id, score)
             candidates_by_query.setdefault(query_id, []).append(candidate)
@@ -48,20 +50,13 @@ def top_candidates(
 
 
 def write_run(path: Path, run: Run, tag: str) -> None:
-    """Write a Run as `query_id Q0 doc_id rank score tag`, one line per Candidate.
-
-    The lines go to a temporary file, which then takes the place of `path`. A
-    program that stops halfway so leaves no half-written run file.
-    """
-    path.parent.mkdir(parents=True, exist_ok=True)
+    """Write a Run as `query_id Q0 doc_id rank score tag`, one line per Candidate."""
     lines = [
         f"{query_id} Q0 {candidate.doc_id} {position} {candidate.score} {tag}"
         for query_id, candidates in run.items()
         for position, candidate in enumerate(candidates, start=1)
     ]
-    temporary_path = path.with_name(f"{path.name}.tmp")
-    temporary_path.write_text("\n".join(lines) + "\n")
-    temporary_path.replace(path)
+    replace_file(path, "\n".join(lines) + "\n")
 
 
 class RunFileError(ValueError):

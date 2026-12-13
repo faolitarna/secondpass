@@ -74,16 +74,16 @@ def test_k_limits_the_candidates(tmp_path: Path) -> None:
 def test_the_index_is_built_once_and_keeps_its_measurements(tmp_path: Path) -> None:
     first = LocalBm25(tmp_path / "index", _documents)
     first.retrieve({"q": "dog"}, 100)
-    measured = first.measurements()
+    measurements = first.measurements()
 
     again = LocalBm25(tmp_path / "index", _no_documents)
     run = again.retrieve({"q": "dog"}, 100)
 
     assert [candidate.doc_id for candidate in run["q"]] == ["d2", "d1"]
-    assert measured is not None
-    assert measured.indexing_seconds > 0
-    assert measured.peak_memory_bytes > 10_000_000
-    assert again.measurements() == measured
+    assert measurements is not None
+    assert measurements.indexing_seconds > 0
+    assert measurements.peak_memory_bytes > 10_000_000
+    assert again.measurements() == measurements
 
 
 def test_a_half_built_index_is_built_again(tmp_path: Path) -> None:
@@ -103,9 +103,9 @@ def test_the_time_to_fetch_the_collection_is_not_indexing_time(tmp_path: Path) -
     stage = LocalBm25(tmp_path / "index", slow_to_start)
     run = stage.retrieve({"q": "dog"}, 100)
 
-    measured = stage.measurements()
-    assert measured is not None
-    assert measured.indexing_seconds < 3
+    measurements = stage.measurements()
+    assert measurements is not None
+    assert measurements.indexing_seconds < 3
     assert [candidate.doc_id for candidate in run["q"]] == ["d2", "d1"]
 
 

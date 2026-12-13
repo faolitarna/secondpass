@@ -4,21 +4,21 @@ from collections.abc import Callable, Mapping, Sequence
 
 from secondpass.runs import Run, ScoredCandidate, rank
 
-# Scores the passages for one query, in the order given.
+# Scores the documents for one query, in the order given.
 type Scorer = Callable[[str, Sequence[str]], Sequence[float]]
 
 
 def rerank(
     first_stage: Run,
     queries: Mapping[str, str],
-    passages: Mapping[str, str],
+    document_texts: Mapping[str, str],
     score: Scorer,
     after_query: Callable[[], None] = lambda: None,
 ) -> Run:
     """Score the Candidates of each Query and sort them by the new score."""
     run: Run = {}
     for query_id, candidates in first_stage.items():
-        texts = [passages[candidate.doc_id] for candidate in candidates]
+        texts = [document_texts[candidate.doc_id] for candidate in candidates]
         scores = score(queries[query_id], texts)
         run[query_id] = rank(
             ScoredCandidate(candidate.doc_id, float(new_score))

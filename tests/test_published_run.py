@@ -8,7 +8,7 @@ from urllib.error import URLError
 import pytest
 
 from secondpass import paths, published_run
-from secondpass.published_run import PublishedRunError, scored_docs
+from secondpass.published_run import PublishedRunError, read_published_scores
 
 GOOD_LINE = json.dumps(
     {
@@ -31,12 +31,12 @@ def _pin(monkeypatch: pytest.MonkeyPatch, content: str) -> Path:
     return path
 
 
-def test_scored_docs_gives_each_candidate_with_its_query_and_score(
+def test_read_published_scores_gives_each_candidate_with_its_query_and_score(
     data_in: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _pin(monkeypatch, GOOD_LINE + "\n")
 
-    assert list(scored_docs()) == [
+    assert list(read_published_scores()) == [
         ("19335", "8412684", 30.5),
         ("19335", "8412687", 29.25),
     ]
@@ -48,7 +48,7 @@ def test_a_malformed_line_is_an_error_with_its_file_and_line(
     path = _pin(monkeypatch, GOOD_LINE + "\n" + '{"query": {}}\n')
 
     with pytest.raises(PublishedRunError, match=f"{path}:2"):
-        list(scored_docs())
+        list(read_published_scores())
 
 
 def test_a_download_that_does_not_match_its_sha256_is_deleted(
@@ -62,7 +62,7 @@ def test_a_download_that_does_not_match_its_sha256_is_deleted(
     )
 
     with pytest.raises(PublishedRunError, match="does not match its pinned SHA-256"):
-        list(scored_docs())
+        list(read_published_scores())
     assert not (paths.published_run_dir() / "run.jsonl").exists()
 
 
@@ -79,4 +79,4 @@ def test_a_failed_download_is_an_error_that_names_the_file(
     monkeypatch.setattr(published_run.urllib.request, "urlopen", no_network)
 
     with pytest.raises(PublishedRunError, match=r"Could not download run\.jsonl"):
-        list(scored_docs())
+        list(read_published_scores())

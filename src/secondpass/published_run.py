@@ -5,7 +5,8 @@ Castorini made it with Pyserini.
 The files come from the Hugging Face dataset castorini/rank_llm_data. Their
 nDCG@10 (0.5058 for 2019, 0.4796 for 2020) matches Anserini's BM25 with
 k1 = 0.9 and b = 0.4. The dataset states no license, so the files stay in
-`local/`. `scored_docs` downloads on first use, so tests replace it or its files.
+`local/`. `read_published_scores` downloads on first use, so tests replace it or
+its files.
 """
 
 import json
@@ -15,7 +16,7 @@ from http.client import HTTPException
 from pathlib import Path
 
 from secondpass import paths
-from secondpass.first_stage import PUBLISHED_RUN, queries_checksum
+from secondpass.first_stage import PUBLISHED_RUN_NAME, queries_checksum
 from secondpass.record import checksum, file_checksum
 from secondpass.runs import Run, top_candidates
 
@@ -64,20 +65,23 @@ def _download(name: str, sha256: str) -> Path:
     return path
 
 
-def scored_docs() -> Iterator[tuple[str, str, float]]:
+def read_published_scores() -> Iterator[tuple[str, str, float]]:
     """The Published run of both years, as (query ID, document ID, BM25 score)."""
     for name, sha256 in FILES.items():
-        path = _download(name, sha256)
-        with path.open() as result_file:
-            for line_number, line in enumerate(result_file, start=1):
-                try:
-                    row = json.loads(line)
-                    query_id = str(row["query"]["qid"])
-                    for candidate in row["candidates"]:
-                        document_id = str(candidate["docid"])
-                        yield query_id, document_id, float(candidate["score"])
-                except (KeyError, TypeError, ValueError) as err:
-                    raise PublishedRunError(f"{path}:{line_number}: {err}") from err
+        yield from _parse_result_file(_download(name, sha256))
+
+
+def _parse_result_file(path: Path) -> Iterator[tuple[str, str, float]]:
+    """The scores of one result file: one Query and its candidates on each line."""
+    with path.open() as result_file:
+        for line_number, line in enumerate(result_file, start=1):
+            try:
+                row = json.loads(line)
+                query_id = str(row["query"]["qid"])
+                for candidate in row["candidates"]:
+                    yield query_id, str(candidate["docid"]), float(candidate["score"])
+            except (KeyError, TypeError, ValueError) as err:
+                raise PublishedRunError(f"{path}:{line_number}: {err}") from err
 
 
 def run_record(queries: Mapping[str, str], candidate_count: int) -> dict[str, object]:
@@ -93,9 +97,9 @@ def run_record(queries: Mapping[str, str], candidate_count: int) -> dict[str, ob
 class PublishedBm25:
     """The First stage that reads the Published run."""
 
-    name = PUBLISHED_RUN
+    name = PUBLISHED_RUN_NAME
 
-    def record(
+    def run_record(
         self, queries: Mapping[str, str], candidate_count: int
     ) -> dict[str, object]:
         """What `retrieve` makes a Run from."""
@@ -103,7 +107,7 @@ class PublishedBm25:
 
     def retrieve(self, queries: Mapping[str, str], candidate_count: int) -> Run:
         """The best k Candidates of each Query, from the published scores."""
-        return top_candidates(scored_docs(), list(queries), candidate_count)
+        return top_candidates(read_published_scores(), list(queries), candidate_count)
 
     def measurements(self) -> None:
         """We did not build its index, so there is nothing to report."""

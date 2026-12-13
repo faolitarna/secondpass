@@ -17,7 +17,7 @@ from typing import Any
 
 from secondpass import paths, trec_dl
 from secondpass.first_stage import (
-    LOCAL_RUN,
+    LOCAL_RUN_NAME,
     FirstStageError,
     Measurements,
     queries_checksum,
@@ -130,7 +130,7 @@ def _pyterrier() -> Any:  # noqa: ANN401 - PyTerrier has no types
 class LocalBm25:
     """The First stage that indexes the collection and searches it with BM25."""
 
-    name = LOCAL_RUN
+    name = LOCAL_RUN_NAME
 
     def __init__(
         self, index_dir: Path, documents: Callable[[], Iterable[tuple[str, str]]]
@@ -143,7 +143,7 @@ class LocalBm25:
         """The indexing time and peak memory of the saved index."""
         return Measurements.load(self._index_dir / MEASUREMENTS_FILE)
 
-    def record(
+    def run_record(
         self, queries: Mapping[str, str], candidate_count: int
     ) -> dict[str, object]:
         """What `retrieve` makes a Run from."""
@@ -160,9 +160,13 @@ class LocalBm25:
         results = self._search_index(pt, queries, candidate_count)
         return top_candidates(results, list(queries), candidate_count)
 
+    def _index_is_complete(self) -> bool:
+        """A build writes the measurements last."""
+        return self.measurements() is not None
+
     def _stop_if_index_is_stale(self) -> None:
         """Check a complete index. A missing one is built, so it cannot be stale."""
-        if self.measurements() is None:
+        if not self._index_is_complete():
             return
         check_record(
             self._index_dir / PROPERTIES_FILE,
@@ -173,11 +177,11 @@ class LocalBm25:
         )
 
     def _build_index_if_missing(self, pt: Any) -> None:  # noqa: ANN401 - no types
-        if self.measurements() is not None:
+        if self._index_is_complete():
             return
         with _build_lock(self._index_dir):
             # Another build may have ended since the check above.
-            if self.measurements() is None:
+            if not self._index_is_complete():
                 self._build(pt)
 
     def _search_index(
@@ -186,7 +190,7 @@ class LocalBm25:
         queries: Mapping[str, str],
         candidate_count: int,
     ) -> list[tuple[str, str, float]]:
-        """The k best passages of each Query, as (query ID, document ID, score)."""
+        """The k best documents of each Query, as (query ID, document ID, score)."""
         import pandas as pd
 
         index = pt.IndexFactory.of(str(self._index_dir / PROPERTIES_FILE))
@@ -223,12 +227,12 @@ class LocalBm25:
         first_document = list(itertools.islice(documents, 1))
         started = time.perf_counter()
         indexer.index(
-            {"docno": document_id, "text": text}
-            for document_id, text in itertools.chain(first_document, documents)
+            {"docno": doc_id, "text": text}
+            for doc_id, text in itertools.chain(first_document, documents)
         )
-        build_cost = Measurements(time.perf_counter() - started, _peak_memory_bytes())
+        measurements = Measurements(time.perf_counter() - started, _peak_memory_bytes())
         # Terrier can return from a failed build without an error. Opening the
         # index fails then, so that it is not marked as complete.
         pt.IndexFactory.of(str(self._index_dir / PROPERTIES_FILE))
         save_record(self._index_dir / PROPERTIES_FILE, index_record())
-        build_cost.save(self._index_dir / MEASUREMENTS_FILE)
+        measurements.save(self._index_dir / MEASUREMENTS_FILE)

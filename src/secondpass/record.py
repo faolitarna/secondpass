@@ -10,6 +10,8 @@ import json
 from collections.abc import Mapping
 from pathlib import Path
 
+from secondpass.files import replace_file
+
 # A longer pair of values, such as two checksums, tells the reader nothing.
 SHOWN_LENGTH = 40
 
@@ -39,9 +41,7 @@ def _record_path(output: Path) -> Path:
 
 def save_record(output: Path, record: Mapping[str, object]) -> None:
     """Keep the record next to the file that it describes."""
-    path = _record_path(output)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(dict(record), indent=2) + "\n")
+    replace_file(_record_path(output), json.dumps(dict(record), indent=2) + "\n")
 
 
 def _difference(name: str, old: object, new: object) -> str:

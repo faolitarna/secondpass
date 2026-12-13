@@ -38,7 +38,7 @@ class Evaluation:
     _scores: tuple[_Score, ...]
 
     @property
-    def runs(self) -> list[str]:
+    def run_names(self) -> list[str]:
         """The Run names, in the order they were evaluated."""
         return list(dict.fromkeys(score.run for score in self._scores))
 
@@ -47,20 +47,20 @@ class Evaluation:
         """The Metric names, in the order of `_metrics()`."""
         return list(dict.fromkeys(score.metric for score in self._scores))
 
-    def per_query(self, run: str, metric: str) -> dict[str, float]:
+    def per_query(self, run_name: str, metric: str) -> dict[str, float]:
         """The score of each Query, in the order of `query_ids`."""
         found = {
             score.query_id: score.value
             for score in self._scores
-            if score.run == run and score.metric == metric
+            if score.run == run_name and score.metric == metric
         }
         if not found:
-            raise KeyError(f"No {metric} scores for the Run {run}.")
+            raise KeyError(f"No {metric} scores for the Run {run_name}.")
         return {query_id: found[query_id] for query_id in self.query_ids}
 
-    def mean(self, run: str, metric: str) -> float:
+    def mean(self, run_name: str, metric: str) -> float:
         """The mean of one Metric over all the Queries, for one Run."""
-        return fmean(self.per_query(run, metric).values())
+        return fmean(self.per_query(run_name, metric).values())
 
     def save(self, path: Path) -> None:
         """Write the subset, the Query IDs and every score as JSON."""
@@ -104,9 +104,9 @@ def evaluate(
     metrics = _metrics()
     names = {measure: name for name, measure in metrics.items()}
     wanted = set(query_ids)
-    judged = [
-        ir_measures.Qrel(query_id, document_id, grade)
-        for query_id, document_id, grade in qrels
+    subset_qrels = [
+        ir_measures.Qrel(query_id, doc_id, grade)
+        for query_id, doc_id, grade in qrels
         if query_id in wanted
     ]
     scores: list[_Score] = []
@@ -115,7 +115,7 @@ def evaluate(
         missing = sorted(wanted - run.keys())
         if missing:
             raise MissingQueryError(f"Run {run_name} has no Candidates for {missing}")
-        scored = [
+        scored_documents = [
             ir_measures.ScoredDoc(query_id, candidate.doc_id, candidate.score)
             for query_id, candidates in run.items()
             if query_id in wanted
@@ -123,7 +123,9 @@ def evaluate(
         ]
         values = {
             (result.query_id, names[result.measure]): float(result.value)
-            for result in ir_measures.iter_calc(list(names), judged, scored)
+            for result in ir_measures.iter_calc(
+                list(names), subset_qrels, scored_documents
+            )
         }
         for metric in metrics:
             # A Query without Grades gets no score, which would also raise the mean.

@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from secondpass.evaluate import Evaluation, MissingQueryError, evaluate
-from secondpass.runs import ScoredCandidate as C
+from secondpass.runs import ScoredCandidate
 
 QRELS = [
     ("q1", "d1", 3),
@@ -14,11 +14,11 @@ QRELS = [
 RUN = {
     # Swapped: DCG = 1/log2(2) + 3/log2(3) = 2.892789,
     # ideal = 3/log2(2) + 1/log2(3) = 3.630930, nDCG = 0.796708.
-    "q1": [C("d2", 2.0), C("d1", 1.0)],
+    "q1": [ScoredCandidate("d2", 2.0), ScoredCandidate("d1", 1.0)],
     # Perfect: nDCG = 1.
-    "q2": [C("d3", 1.0)],
+    "q2": [ScoredCandidate("d3", 1.0)],
     # Outside the subset: its nDCG of 0 must not count.
-    "q3": [C("dx", 1.0)],
+    "q3": [ScoredCandidate("dx", 1.0)],
 }
 
 
@@ -45,19 +45,19 @@ def test_runs_and_metrics_keep_their_order() -> None:
         {"bm25": RUN, "bge": RUN}, QRELS, "development", query_ids=["q1", "q2"]
     )
 
-    assert evaluation.runs == ["bm25", "bge"]
+    assert evaluation.run_names == ["bm25", "bge"]
     assert evaluation.metrics == ["nDCG@10"]
 
 
 def test_a_subset_query_missing_from_a_run_is_an_error() -> None:
-    run = {"q1": [C("d1", 1.0)]}
+    run = {"q1": [ScoredCandidate("d1", 1.0)]}
 
     with pytest.raises(MissingQueryError, match="q2"):
         evaluate({"bge": run}, QRELS, "development", query_ids=["q1", "q2"])
 
 
 def test_a_subset_query_without_grades_is_an_error() -> None:
-    run = {"q1": [C("d1", 1.0)], "q9": [C("d1", 1.0)]}
+    run = {"q1": [ScoredCandidate("d1", 1.0)], "q9": [ScoredCandidate("d1", 1.0)]}
 
     with pytest.raises(MissingQueryError, match="q9"):
         evaluate({"bge": run}, QRELS, "development", query_ids=["q1", "q9"])

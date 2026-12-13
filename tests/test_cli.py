@@ -6,8 +6,8 @@ from typer.testing import CliRunner
 
 from secondpass import local_bm25, paths, published_run, trec_dl
 from secondpass.cli import app
-from secondpass.first_stage import LOCAL_RUN, PUBLISHED_RUN, Measurements
-from secondpass.passages import read_passages
+from secondpass.document_texts import read_document_texts
+from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
 from secondpass.runs import Run, ScoredCandidate, read_run, write_run
 from secondpass.subset import read_subset
 
@@ -39,12 +39,12 @@ def _development_query_ids() -> list[str]:
 class FakeLocalBm25:
     """Stands in for the PyTerrier adapter. It puts the relevant Document second."""
 
-    name = LOCAL_RUN
+    name = LOCAL_RUN_NAME
 
     def __init__(self, index_dir: Path, documents: object) -> None:
         pass
 
-    def record(
+    def run_record(
         self, queries: Mapping[str, str], candidate_count: int
     ) -> dict[str, object]:
         return local_bm25.run_record(queries, candidate_count)
@@ -68,13 +68,13 @@ def pipeline(data_in: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """
     ids = _development_query_ids()
 
-    def scored_docs() -> Iterator[tuple[str, str, float]]:
+    def read_published_scores() -> Iterator[tuple[str, str, float]]:
         for query_id in ids:
             yield query_id, "relevant", 2.0
             yield query_id, "other", 1.0
 
     monkeypatch.setenv("JAVA_HOME", str(data_in))
-    monkeypatch.setattr(published_run, "scored_docs", scored_docs)
+    monkeypatch.setattr(published_run, "read_published_scores", read_published_scores)
     monkeypatch.setattr(local_bm25, "LocalBm25", FakeLocalBm25)
     monkeypatch.setattr(
         trec_dl,
@@ -86,7 +86,7 @@ def pipeline(data_in: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     )
     monkeypatch.setattr(
         trec_dl,
-        "passages",
+        "document_texts",
         lambda doc_ids, advance: {doc_id: f"text of {doc_id}" for doc_id in doc_ids},
     )
     return data_in
@@ -96,9 +96,11 @@ def test_retrieve_writes_both_runs_and_compares_them(pipeline: Path) -> None:
     result = runner.invoke(app, ["retrieve"])
 
     assert result.exit_code == 0, result.output
-    for name in (LOCAL_RUN, PUBLISHED_RUN):
+    for name in (LOCAL_RUN_NAME, PUBLISHED_RUN_NAME):
         assert len(read_run(paths.run_file("development", name))) == 10
-        assert set(read_passages(paths.passages_file("development", name))) == {
+        assert set(
+            read_document_texts(paths.document_texts_file("development", name))
+        ) == {
             "relevant",
             "other",
         }
@@ -117,7 +119,7 @@ def test_retrieve_stops_with_a_message_without_java(
 
     assert result.exit_code == 1
     assert "JAVA_HOME" in result.output
-    assert not paths.run_file("development", LOCAL_RUN).exists()
+    assert not paths.run_file("development", LOCAL_RUN_NAME).exists()
 
 
 def test_retrieve_stops_with_a_message_when_the_published_run_is_malformed(
@@ -127,13 +129,13 @@ def test_retrieve_stops_with_a_message_when_the_published_run_is_malformed(
         raise published_run.PublishedRunError("run.jsonl:3: 'candidates'")
         yield  # pragma: no cover - makes this function a generator
 
-    monkeypatch.setattr(published_run, "scored_docs", malformed)
+    monkeypatch.setattr(published_run, "read_published_scores", malformed)
 
     result = runner.invoke(app, ["retrieve"])
 
     assert result.exit_code == 1
     assert "run.jsonl:3" in result.output
-    assert not paths.run_file("development", PUBLISHED_RUN).exists()
+    assert not paths.run_file("development", PUBLISHED_RUN_NAME).exists()
 
 
 def test_evaluate_shows_the_difference_of_each_query(pipeline: Path) -> None:
@@ -154,7 +156,7 @@ def reranker(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(bge, "device", lambda: "cpu")
     monkeypatch.setattr(
-        bge, "load_scorer", lambda: lambda query_id, texts: [1.0] * len(texts)
+        bge, "load_scorer", lambda: lambda query, texts: [1.0] * len(texts)
     )
 
 
@@ -187,16 +189,16 @@ def test_a_reranked_run_of_an_older_first_stage_is_stale(
 ) -> None:
     runner.invoke(app, ["retrieve"])
     runner.invoke(app, ["rerank"])
-    paths.run_file("development", LOCAL_RUN).unlink()
+    paths.run_file("development", LOCAL_RUN_NAME).unlink()
     monkeypatch.setattr(FakeLocalBm25, "retrieve", _find_only_ours)
     runner.invoke(app, ["retrieve"])
-    old = paths.run_file("development", "bge").read_text()
+    old_run_text = paths.run_file("development", "bge").read_text()
 
     result = runner.invoke(app, [command])
 
     assert result.exit_code == 1
     assert "first_stage_runchanged" in _one_line(result.output)
-    assert paths.run_file("development", "bge").read_text() == old
+    assert paths.run_file("development", "bge").read_text() == old_run_text
     assert not paths.scores_file("development").exists()
 
 
@@ -230,7 +232,7 @@ def test_retrieve_says_which_runs_it_keeps(pipeline: Path) -> None:
     result = runner.invoke(app, ["retrieve"])
 
     assert result.exit_code == 0, result.output
-    assert f"Kept the existing {LOCAL_RUN} run" in result.output
+    assert f"Kept the existing {LOCAL_RUN_NAME} run" in result.output
 
 
 def _one_line(output: str) -> str:
@@ -242,7 +244,7 @@ def test_retrieve_stops_when_a_setting_changed(
     pipeline: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     runner.invoke(app, ["retrieve"])
-    path = paths.run_file("development", LOCAL_RUN)
+    path = paths.run_file("development", LOCAL_RUN_NAME)
     before = path.read_text()
     monkeypatch.setitem(local_bm25.CONTROLS, "c", "0.75")
 
@@ -259,7 +261,21 @@ def test_evaluate_asks_for_a_missing_first_stage_run_and_keeps_the_reranked_one(
 ) -> None:
     runner.invoke(app, ["retrieve"])
     runner.invoke(app, ["rerank"])
-    paths.run_file("development", LOCAL_RUN).unlink()
+    paths.run_file("development", LOCAL_RUN_NAME).unlink()
+
+    result = runner.invoke(app, ["evaluate"])
+
+    assert result.exit_code == 1
+    assert "retrieve--subsetdevelopment" in _one_line(result.output)
+    assert "Delete" not in result.output
+
+
+def test_evaluate_asks_for_retrieve_when_the_document_texts_are_missing(
+    pipeline: Path, reranker: None
+) -> None:
+    runner.invoke(app, ["retrieve"])
+    runner.invoke(app, ["rerank"])
+    paths.document_texts_file("development", LOCAL_RUN_NAME).unlink()
 
     result = runner.invoke(app, ["evaluate"])
 

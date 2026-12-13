@@ -7,7 +7,7 @@ def test_every_data_and_result_path_follows_the_test_folder(data_in: Path) -> No
     redirected = [
         paths.ir_datasets_home(),
         paths.published_run_dir(),
-        paths.passages_file("development", "bge"),
+        paths.document_texts_file("development", "bge"),
         paths.measurements_file("development", "bge"),
         paths.index_dir(),
         paths.pyterrier_home(),

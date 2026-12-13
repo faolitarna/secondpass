@@ -12,8 +12,8 @@ def render_report(evaluation: Evaluation) -> str:
         autoescape=select_autoescape(["html", "j2"]),
     )
     rows = [
-        (run, [evaluation.mean(run, metric) for metric in evaluation.metrics])
-        for run in evaluation.runs
+        (run_name, [evaluation.mean(run_name, metric) for metric in evaluation.metrics])
+        for run_name in evaluation.run_names
     ]
     return env.get_template("report.html.j2").render(
         subset=evaluation.subset,

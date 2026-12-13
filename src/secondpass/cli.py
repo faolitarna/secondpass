@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Iterator
 from enum import StrEnum
+from pathlib import Path
 from typing import Annotated, NoReturn, assert_never
 
 import typer
@@ -10,15 +11,15 @@ from rich.progress import Progress
 from rich.table import Table
 
 from secondpass import paths
+from secondpass.document_texts import read_document_texts
 from secondpass.evaluate import NDCG, Evaluation
 from secondpass.first_stage import (
-    LOCAL_RUN,
-    PUBLISHED_RUN,
+    LOCAL_RUN_NAME,
+    PUBLISHED_RUN_NAME,
     FirstStageError,
     read_measurements,
-    write_first_stages,
+    write_first_stage_runs,
 )
-from secondpass.passages import read_passages
 from secondpass.record import (
     StaleFileError,
     check_record,
@@ -38,7 +39,7 @@ errors = Console(stderr=True)
 # Settled in AGENTS.md: each Reranker reorders the top 100 Candidates.
 CANDIDATE_COUNT = 100
 # The First stage Runs come first in every table, ours before the Published run.
-FIRST_STAGE_RUNS = (LOCAL_RUN, PUBLISHED_RUN)
+FIRST_STAGE_RUN_NAMES = (LOCAL_RUN_NAME, PUBLISHED_RUN_NAME)
 
 
 class Subset(StrEnum):
@@ -82,30 +83,45 @@ def _bge_record(subset: Subset) -> dict[str, object]:
     from secondpass import bge
 
     return bge.run_record(
-        paths.run_file(subset, LOCAL_RUN), paths.passages_file(subset, LOCAL_RUN)
+        paths.run_file(subset, LOCAL_RUN_NAME),
+        paths.document_texts_file(subset, LOCAL_RUN_NAME),
+    )
+
+
+def _expected_record(
+    subset: Subset, name: str, queries: dict[str, str]
+) -> tuple[dict[str, object], str]:
+    """The record a current Run has, and the command that makes the Run."""
+    from secondpass import local_bm25, published_run
+
+    path = paths.run_file(subset, name)
+    retrieve_command = command_hint("retrieve", subset)
+    if name == LOCAL_RUN_NAME:
+        record = local_bm25.run_record(queries, CANDIDATE_COUNT)
+        return record, retrieve_command
+    if name == PUBLISHED_RUN_NAME:
+        record = published_run.run_record(queries, CANDIDATE_COUNT)
+        return record, retrieve_command
+    if name == Arm.bge:
+        inputs = (
+            paths.run_file(subset, LOCAL_RUN_NAME),
+            paths.document_texts_file(subset, LOCAL_RUN_NAME),
+        )
+        if not all(path_of_input.exists() for path_of_input in inputs):
+            # The Run of the Arm may still be current, so do not ask to delete it.
+            raise StaleFileError(
+                f"{path} needs its first stage. Run {retrieve_command} first."
+            )
+        return _bge_record(subset), command_hint("rerank", subset)
+    raise StaleFileError(
+        f"{path} is not a Run that this program knows. Move it out of the folder."
     )
 
 
 def _check_run(subset: Subset, name: str, queries: dict[str, str]) -> None:
     """Stop if the Run file `name` is stale, or if no command writes it."""
-    from secondpass import local_bm25, published_run
-
     path = paths.run_file(subset, name)
-    command = command_hint("retrieve", subset)
-    if name == LOCAL_RUN:
-        record = local_bm25.run_record(queries, CANDIDATE_COUNT)
-    elif name == PUBLISHED_RUN:
-        record = published_run.run_record(queries, CANDIDATE_COUNT)
-    elif name == Arm.bge:
-        if not paths.run_file(subset, LOCAL_RUN).exists():
-            # The Run of the Arm may still be current, so do not ask to delete it.
-            raise StaleFileError(f"{path} needs its first stage. Run {command} first.")
-        record = _bge_record(subset)
-        command = command_hint("rerank", subset)
-    else:
-        raise StaleFileError(
-            f"{path} is not a Run that this program knows. Move it out of the folder."
-        )
+    record, command = _expected_record(subset, name, queries)
     check_record(path, record, path_to_delete=path, command=command)
 
 
@@ -115,14 +131,15 @@ def _first_stage_table(evaluation: Evaluation) -> Table:
     table.add_column("Run")
     for column in (NDCG, "indexing time", "peak RAM"):
         table.add_column(column, justify="right")
-    for run in evaluation.runs:
-        measured = read_measurements(evaluation.subset, run)
+    for run_name in evaluation.run_names:
+        measurements = read_measurements(evaluation.subset, run_name)
         duration, memory = "-", "-"
-        if measured is not None:
-            minutes, seconds = divmod(round(measured.indexing_seconds), 60)
+        if measurements is not None:
+            minutes, seconds = divmod(round(measurements.indexing_seconds), 60)
             duration = f"{minutes} min {seconds} s"
-            memory = f"{measured.peak_memory_bytes / 1e9:.2f} GB"
-        table.add_row(run, f"{evaluation.mean(run, NDCG):.3f}", duration, memory)
+            memory = f"{measurements.peak_memory_bytes / 1e9:.2f} GB"
+        mean_ndcg = f"{evaluation.mean(run_name, NDCG):.3f}"
+        table.add_row(run_name, mean_ndcg, duration, memory)
     return table
 
 
@@ -132,7 +149,7 @@ def retrieve(
 ) -> None:
     """Run the first stage: BM25 selects the candidates for each query.
 
-    Our own BM25 searches a PyTerrier index of all passages, built on the first
+    Our own BM25 searches a PyTerrier index of all documents, built on the first
     run. The Published run of castorini is read next to it, as the check of our
     setup.
     """
@@ -149,27 +166,29 @@ def retrieve(
     queries = _queries(subset)
     with Progress(console=console) as progress:
 
-        def collection_bar(label: str) -> Callable[[int], None]:
+        def add_progress_bar(label: str) -> Callable[[int], None]:
             task = progress.add_task(label, total=trec_dl.COLLECTION_SIZE)
             return lambda read_count: progress.advance(task, read_count)
 
         def documents() -> Iterator[tuple[str, str]]:
-            return trec_dl.documents(collection_bar("Indexing passages"))
+            return trec_dl.documents(add_progress_bar("Indexing documents"))
 
-        def fetch_passages(doc_ids: set[str]) -> dict[str, str]:
-            return trec_dl.passages(doc_ids, collection_bar("Reading passages"))
+        def fetch_document_texts(doc_ids: set[str]) -> dict[str, str]:
+            return trec_dl.document_texts(
+                doc_ids, add_progress_bar("Reading documents")
+            )
 
         try:
-            runs, kept = write_first_stages(
+            runs, kept_run_names = write_first_stage_runs(
                 [LocalBm25(paths.index_dir(), documents), PublishedBm25()],
                 subset,
                 queries,
                 CANDIDATE_COUNT,
-                fetch_passages,
+                fetch_document_texts,
             )
         except (FirstStageError, PublishedRunError, StaleFileError) as err:
             _stop(str(err))
-    for name in kept:
+    for name in kept_run_names:
         console.print(
             f"[yellow]Kept the existing {name} run. To redo it, delete "
             f"{paths.run_file(subset, name)}.[/yellow]"
@@ -190,13 +209,13 @@ def rerank(
 
     run_path = paths.run_file(subset, arm)
     # The Arms rerank only the Candidates of our own BM25.
-    first_stage_path = paths.run_file(subset, LOCAL_RUN)
-    passages_path = paths.passages_file(subset, LOCAL_RUN)
-    if not first_stage_path.exists() or not passages_path.exists():
+    first_stage_path = paths.run_file(subset, LOCAL_RUN_NAME)
+    document_texts_path = paths.document_texts_file(subset, LOCAL_RUN_NAME)
+    if not first_stage_path.exists() or not document_texts_path.exists():
         _stop(f"Run {command_hint('retrieve', subset)} first.")
     queries = _queries(subset)
     try:
-        _check_run(subset, LOCAL_RUN, queries)
+        _check_run(subset, LOCAL_RUN_NAME, queries)
         if run_path.exists():
             _check_run(subset, arm, queries)
             console.print(
@@ -206,7 +225,7 @@ def rerank(
     except StaleFileError as err:
         _stop(str(err))
     first_stage = read_run(first_stage_path)
-    passages = read_passages(passages_path)
+    document_texts = read_document_texts(document_texts_path)
 
     match arm:
         case Arm.bge:
@@ -220,7 +239,7 @@ def rerank(
         run = rerank_run(
             first_stage,
             queries,
-            passages,
+            document_texts,
             score,
             after_query=lambda: progress.advance(task),
         )
@@ -231,24 +250,47 @@ def rerank(
 
 def _difference_table(evaluation: Evaluation, texts: dict[str, str]) -> Table:
     """nDCG@10 of each Query for our BM25 against the Published run."""
-    ours = evaluation.per_query(LOCAL_RUN, NDCG)
-    published = evaluation.per_query(PUBLISHED_RUN, NDCG)
+    ours = evaluation.per_query(LOCAL_RUN_NAME, NDCG)
+    published = evaluation.per_query(PUBLISHED_RUN_NAME, NDCG)
+    differences = {query_id: ours[query_id] - published[query_id] for query_id in ours}
     table = Table(title=f"Our BM25 against the Published run, {NDCG} per query")
     table.add_column("Query ID")
     table.add_column("Query")
     for column in ("ours", "published", "difference"):
         table.add_column(column, justify="right")
     # Worst for us first, so both ends of the table hold the large differences.
-    for query_id in sorted(
-        ours, key=lambda query_id: (ours[query_id] - published[query_id], query_id)
+    for difference, query_id in sorted(
+        (difference, query_id) for query_id, difference in differences.items()
     ):
         table.add_row(
             query_id,
             texts[query_id],
             f"{ours[query_id]:.3f}",
             f"{published[query_id]:.3f}",
-            f"{ours[query_id] - published[query_id]:+.3f}",
+            f"{difference:+.3f}",
         )
+    return table
+
+
+def _run_files_in_table_order(subset: Subset) -> list[Path]:
+    """The run files of a subset: the First stage Runs, then the Arms by name."""
+    first_stage_files = [paths.run_file(subset, name) for name in FIRST_STAGE_RUN_NAMES]
+    other_files = sorted(
+        set(paths.runs_dir(subset).glob("*.run")) - set(first_stage_files)
+    )
+    return [path for path in first_stage_files if path.exists()] + other_files
+
+
+def _means_table(evaluation: Evaluation) -> Table:
+    """The mean of each Metric for each Run."""
+    title = f"Means, {evaluation.subset} subset, {len(evaluation.query_ids)} queries"
+    table = Table(title=title)
+    table.add_column("Run")
+    for metric in evaluation.metrics:
+        table.add_column(metric, justify="right")
+    for run_name in evaluation.run_names:
+        means = [evaluation.mean(run_name, metric) for metric in evaluation.metrics]
+        table.add_row(run_name, *(f"{value:.3f}" for value in means))
     return table
 
 
@@ -260,42 +302,25 @@ def evaluate(
     from secondpass import trec_dl
     from secondpass.evaluate import evaluate as evaluate_runs
 
-    # The First stage Runs come first, then the Arms in name order.
-    order = {name: position for position, name in enumerate(FIRST_STAGE_RUNS)}
-    run_paths = sorted(
-        paths.runs_dir(subset).glob("*.run"),
-        key=lambda run_path: (order.get(run_path.stem, len(order)), run_path.stem),
-    )
+    run_paths = _run_files_in_table_order(subset)
     if not run_paths:
         _stop(
             f"No run files in {paths.runs_dir(subset)}. "
             f"Run {command_hint('retrieve', subset)} first."
         )
     queries = _queries(subset)
-    query_ids = list(queries)
     try:
         for path in run_paths:
             _check_run(subset, path.stem, queries)
     except StaleFileError as err:
         _stop(str(err))
-    evaluation = evaluate_runs(
-        {run_path.stem: read_run(run_path) for run_path in run_paths},
-        trec_dl.qrels(),
-        subset,
-        query_ids,
-    )
+    runs = {path.stem: read_run(path) for path in run_paths}
+    evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
 
     out = paths.scores_file(subset)
     evaluation.save(out)
-    table = Table(title=f"Means, {subset} subset, {len(query_ids)} queries")
-    table.add_column("Run")
-    for metric in evaluation.metrics:
-        table.add_column(metric, justify="right")
-    for run in evaluation.runs:
-        means = [evaluation.mean(run, metric) for metric in evaluation.metrics]
-        table.add_row(run, *(f"{value:.3f}" for value in means))
-    console.print(table)
-    if set(FIRST_STAGE_RUNS) <= set(evaluation.runs):
+    console.print(_means_table(evaluation))
+    if set(FIRST_STAGE_RUN_NAMES) <= set(evaluation.run_names):
         console.print(_difference_table(evaluation, queries))
     console.print(f"Wrote {out}.")
 

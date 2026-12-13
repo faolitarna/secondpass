@@ -65,14 +65,10 @@ def documents(advance: Callable[[int], None]) -> Iterator[tuple[str, str]]:
     advance(count % step)
 
 
-def passages(doc_ids: set[str], advance: Callable[[int], None]) -> dict[str, str]:
+def document_texts(doc_ids: set[str], advance: Callable[[int], None]) -> dict[str, str]:
     """The text of the given Documents, from one pass over the collection.
 
     One pass avoids the docstore, which ir_datasets estimates at 14 GB.
     `advance` gets the number of Documents read since its last call.
     """
-    found: dict[str, str] = {}
-    for doc_id, text in documents(advance):
-        if doc_id in doc_ids:
-            found[doc_id] = text
-    return found
+    return {doc_id: text for doc_id, text in documents(advance) if doc_id in doc_ids}

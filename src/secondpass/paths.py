@@ -16,7 +16,7 @@ RESULTS_DIR = REPO_ROOT / "results"
 
 
 def ir_datasets_home() -> Path:
-    """The folder where ir_datasets keeps TREC DL and the MS MARCO passages."""
+    """The folder where ir_datasets keeps TREC DL and the MS MARCO documents."""
     return LOCAL_DIR / "ir_datasets"
 
 
@@ -50,14 +50,14 @@ def report_file(subset: str) -> Path:
     return RESULTS_DIR / subset / "report.html"
 
 
-def passages_file(subset: str, run: str) -> Path:
-    """The text of the Candidates of one Run. Passage text stays out of git."""
-    return LOCAL_DIR / "passages" / subset / f"{run}.jsonl"
+def document_texts_file(subset: str, run_name: str) -> Path:
+    """The text of the Candidates of one Run. Document text stays out of git."""
+    return LOCAL_DIR / "document_texts" / subset / f"{run_name}.jsonl"
 
 
-def measurements_file(subset: str, run: str) -> Path:
+def measurements_file(subset: str, run_name: str) -> Path:
     """The measurements of one Run, such as its indexing time."""
-    return RESULTS_DIR / subset / "measurements" / f"{run}.json"
+    return RESULTS_DIR / subset / "measurements" / f"{run_name}.json"
 
 
 def index_dir() -> Path:
