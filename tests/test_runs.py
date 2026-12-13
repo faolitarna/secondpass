@@ -20,12 +20,13 @@ def test_top_candidates_keeps_the_best_k_of_the_subset_queries_in_score_order() 
     }
 
 
-def test_top_candidates_orders_equal_scores_by_document_id() -> None:
-    scored_docs = [("q1", "d9", 1.0), ("q1", "d1", 1.0), ("q1", "d5", 1.0)]
+def test_top_candidates_orders_equal_scores_as_trec_eval_does() -> None:
+    # trec_eval compares IDs as text and puts the higher one first: "9" before "10".
+    scored_docs = [("q1", "10", 1.0), ("q1", "9", 1.0), ("q1", "100", 1.0)]
 
     run = top_candidates(scored_docs, query_ids=["q1"], k=2)
 
-    assert run == {"q1": [ScoredCandidate("d1", 1.0), ScoredCandidate("d5", 1.0)]}
+    assert run == {"q1": [ScoredCandidate("9", 1.0), ScoredCandidate("100", 1.0)]}
 
 
 def test_run_file_keeps_the_order_and_the_scores(tmp_path: Path) -> None:

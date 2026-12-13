@@ -18,8 +18,11 @@ type Run = dict[str, list[ScoredCandidate]]
 
 
 def rank(candidates: Iterable[ScoredCandidate]) -> list[ScoredCandidate]:
-    """Sort by score, best first. Equal scores keep a stable order by document ID."""
-    return sorted(candidates, key=lambda c: (-c.score, c.doc_id))
+    """Sort by score, best first. Of equal scores, the higher document ID is first.
+
+    trec_eval scores a Run in this order and ignores the order of the run file.
+    """
+    return sorted(candidates, key=lambda c: (c.score, c.doc_id), reverse=True)
 
 
 def top_candidates(
