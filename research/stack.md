@@ -348,6 +348,12 @@ The catalog lists 48 decision models from 18 providers [38]:
   once for each question, layout B costs up to about $6.63 (computed). Both
   assume a 10-token query, 80-token passages and 20 instruction tokens per
   question.
+- Jev bills `state` once for each request, so the $6.63 case above does not
+  apply to Jev. A measured layout B request had
+  about 12,000 to 14,000 input tokens and cost $0.51 to $0.58 per 1,000
+  queries. Layout C sends one request for each candidate. The measurements,
+  Jev's limits on request size and the choice for #13 (Jev Variant) are in
+  `research/jev-request-layout.md`.
 - OpenRouter limits models whose id ends in `:free` to 20 requests per
   minute and 50 per day, or 1,000 per day after 10 credits bought in total
   [67]. One run of 43 queries in layout A is 43 requests (computed).
@@ -564,7 +570,8 @@ TREC DL on a laptop, and how long does it take?
   on 3.13.
 - The RAM of the Mac. It decides which local models fit.
 - For the decisions endpoint: layout A (one question per candidate) or
-  layout B (all candidates in `state`).
+  layout B (all candidates in `state`). Answered for Jev: layout B, in
+  `research/jev-request-layout.md`.
 - For QVHighlights: 2-s clips or 10-s segments, and the rule that combines 5
   clip labels.
 - The test split or the val split, for QVHighlights and for TVR and TVC.

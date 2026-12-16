@@ -36,10 +36,13 @@ words, with the date.
      The owner: "let's try the bge reranker then".
   2. Rerank endpoint: `cohere/rerank-5-pro`. The owner: "let's take
      rerank-5-pro".
-  3. Decisions endpoint: `typesafe/jev-1.14`. One request per query: the
-     query is the `state`, with one `noul` (yes/no) question per candidate.
-     The candidates are sorted by the probability of yes. The owner: "let's
-     start with jev".
+  3. Decisions endpoint: `typesafe/jev-1.14`. The owner: "let's start with
+     jev". One request per query, in layout B (2026-12-14): the `state`
+     holds the query and all Candidates, with one `noul` (yes/no) question
+     per candidate. The candidates are sorted by the probability of yes. The
+     owner: "Yeah, A3 now other layout maybe in the future" (A3 was the name
+    of layout B in the grilling). The details are
+     under "The Jev Variant".
 
   Known bias: the dedicated rerankers were likely trained on MS MARCO (not
   checked), so TREC DL likely favors them. The owner accepts it: "in the future run it on video
@@ -154,6 +157,13 @@ words, with the date.
     source measures bge on a Mac.
   - H3, decision model against dedicated reranker: Jev is about 0.02 below
     rerank-5-pro, not significant after the Holm correction.
+  - Note (2026-12-15): Gruber measured Jev in layout C (one request per
+    Candidate) with his own question sentence. The Jev Variant uses layout B
+    and the S1Rank sentence (`research/jev-request-layout.md`). Its
+    expected cost is about $0.60 per 1,000 queries, not $1.70. The
+    predictions stay as they are. The report gives the difference from
+    Gruber's numbers as exploratory. The owner: "yes we can change notes if
+    it makes sense".
 - Predictions for Own BM25 (2026-12-12), written before the first full
   build: nDCG@10 0.48 (0.47 to 0.50) on the 97 queries, indexing time
   7 minutes (6 to 9), peak memory footprint 4 GB (3 to 5).
@@ -199,6 +209,46 @@ words, with the date.
     nDCG@10 as the old bge Run on the Development subset. The fake Variant
     covers the seam and CLI tests. The cassettes cover only the Cohere
     adapter.
+- The Jev Variant (2026-12-15), from the grilling of #13 (Jev Variant). The
+  evidence is in `research/jev-request-layout.md`.
+  - Layout B: one request for each Query. The `state` is
+    `{"query": <query text>, "documents": {<Document ID>: <Document text>, …}}`,
+    with all Candidates in First stage order. There is one `noul` question
+    for each Candidate, and the question name is the Document ID. One Call is
+    one request, as for Cohere. Layouts A and C may come later as other
+    Variants. The owner: "Yeah, A3 now other layout maybe in the future"
+    (2026-12-14). A3 was the name of layout B in the grilling.
+  - Keys: the real Document IDs, not D1 to D100. The owner: "I don't have
+    preference to D00 keys, extra complexity".
+  - Question sentence: the S1Rank sentence, with `{doc}` replaced by
+    `documents.<Document ID>`: "Is document `{doc}` relevant to the `query`?
+    Relevant means it answers the query or contains information that
+    directly addresses it." The record holds the exact sentence. A changed
+    sentence makes a new Variant. The owner: "Yes".
+  - Question type: `noul`. `score` may come later as another Variant. The
+    owner: "noul now score eventauly later".
+  - Ties: Jev rounds P(yes) to two decimals. For every reranked Variant,
+    ties keep the First stage order, not the document ID order. The owner:
+    "yes good idea". `ir_measures` sorts a Run again by score and document
+    ID, so the rule must change the scores in the Run, not only their order.
+    The Call log keeps the raw scores.
+  - Failures: a refusal, a missing answer or an answer of another type fails
+    the attempt. The seam retries it like a 429, up to 3 times, and then the
+    `rerank` command stops. The owner: "yes".
+  - Provider: TypeSafe only, with fallbacks off. If the response names
+    another provider, the `rerank` command stops. The owner: "yep".
+  - Usage: the Call log adds `total_tokens` as input plus output tokens, and
+    a new optional field `cached_tokens`. Old Call logs read it as `null`.
+    The owner: "yes".
+  - Scope: build and test on the Development subset, then do one run on the
+    97 judged Queries. Repeated runs stay in #15 (Significance and noise),
+    and the warm-up stays in #14 (Latency). The owner: "yeah we can compare
+    just to know".
+  - Assumed and approved: the model ID is pinned to `typesafe/jev-1.14`; no
+    long-context header is sent; the timeout is 60 s; the SDK retries are
+    off, as for Cohere; the cassettes are one real request and hand-built
+    responses for a 429, a refusal, another provider and a missing answer.
+    The owner: "All approved" (2026-12-14).
 
 ## Research items
 

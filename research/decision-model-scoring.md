@@ -63,7 +63,8 @@ tokens, logits, bi-encoders, cross-encoders and the input limit.
 - **Layout A and layout B**: the two ways to send candidates to the decisions
   endpoint that `research/stack.md` compares. Layout A puts one candidate in
   each question. Layout B puts the query and all 100 candidates in the
-  `state`.
+  `state`. `research/jev-request-layout.md` adds layout C: one request for
+  each candidate, with the query and that candidate in the `state`.
 
 ## From a question to a score
 
@@ -162,7 +163,10 @@ pointwise predictions so that they can be used for comparisons in sorting"
 On the decisions endpoint, all questions in one request are answered in
 parallel and cannot see each other's answers (`research/stack.md`). So layout
 A, with one question for each candidate, is pointwise scoring, also when one
-request holds all 100 questions (inference).
+request holds all 100 questions (inference). In layout B, every question reads
+all candidates in the `state`, so its score can depend on the other
+candidates (inference). `research/jev-request-layout.md` gives the measured
+effect for Jev.
 
 **Pairwise.** A pairwise scorer compares two candidates in one run. PRP-Allpair
 compares all pairs, with "costly O(N²) calls" [9]. For 100 candidates, that
@@ -314,7 +318,7 @@ query counts, 43 and 54 (computed).
 |---|---|---|---|
 | BM25 alone | 0.506 | 0.480 | 0.492 |
 | bge-reranker-v2-m3 | 0.724 | 0.681 | 0.700 |
-| Jev 1.14, one yes/no question per passage | 0.728 | 0.691 | 0.707 |
+| Jev 1.14, one request per passage (layout C) | 0.728 | 0.691 | 0.707 |
 | Cohere Rerank 4 Pro | 0.749 | 0.709 | 0.727 |
 
 - Jev 1.14 costs $1.67 per 1,000 queries at list price (Table 2 of [29]).
