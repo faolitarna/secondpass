@@ -17,6 +17,7 @@ from secondpass.first_stage import (
     FirstStage,
     FirstStageError,
     check_first_stage_run,
+    read_measurements,
     write_first_stage_runs,
 )
 from secondpass.record import StaleFileError, command_hint
@@ -156,7 +157,10 @@ def retrieve(
             f"{paths.run_file(subset, name)}.[/yellow]"
         )
     evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
-    console.print(first_stage_table(evaluation))
+    measurements = {
+        name: read_measurements(subset, name) for name in evaluation.run_names
+    }
+    console.print(first_stage_table(evaluation, measurements))
     console.print(f"The runs are in {paths.runs_dir(subset)}.")
 
 

@@ -1,9 +1,6 @@
-from pathlib import Path
-
 from rich.console import Console
 from rich.table import Table
 
-from secondpass import paths
 from secondpass.evaluate import Evaluation, evaluate
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
 from secondpass.runs import ScoredCandidate
@@ -27,14 +24,15 @@ def _render(table: Table) -> str:
     return console.export_text()
 
 
-def test_first_stage_table_shows_the_score_and_the_cost_of_each_run(
-    data_in: Path,
-) -> None:
-    Measurements(indexing_seconds=423.0, peak_memory_bytes=3_900_000_000).save(
-        paths.measurements_file("development", LOCAL_RUN_NAME)
-    )
+def test_first_stage_table_shows_the_score_and_the_cost_of_each_run() -> None:
+    measurements = {
+        LOCAL_RUN_NAME: Measurements(
+            indexing_seconds=423.0, peak_memory_bytes=3_900_000_000
+        ),
+        PUBLISHED_RUN_NAME: None,
+    }
 
-    table = first_stage_table(_evaluation())
+    table = first_stage_table(_evaluation(), measurements)
 
     assert table.title == "First stage, development subset"
     assert [column.header for column in table.columns] == [
