@@ -5,7 +5,6 @@ whether it was recorded or built by hand.
 """
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -20,26 +19,6 @@ DOCUMENTS = [
     "Rerankers reorder BM25 candidates.",
 ]
 DOC_IDS = ["d1", "d2", "d3"]
-
-
-def _without_cookies(response: dict[str, Any]) -> dict[str, Any]:
-    """Drop the cookie that the server sets. It has no use in a test."""
-    response["headers"].pop("set-cookie", None)
-    return response
-
-
-@pytest.fixture(scope="module")
-def vcr_config() -> dict[str, object]:
-    # The authorization header carries the opened API key. The body is matched,
-    # so that each test checks the settings of the request: top_n, the fixed
-    # provider and no fallbacks.
-    # The answer body is stored decompressed, so that a reader can see it in git.
-    return {
-        "filter_headers": ["authorization"],
-        "match_on": ["method", "uri", "json_body"],
-        "decode_compressed_response": True,
-        "before_record_response": _without_cookies,
-    }
 
 
 @pytest.fixture
