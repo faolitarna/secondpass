@@ -4,15 +4,26 @@ from typing import override
 
 import pytest
 
+from secondpass import paths
 from secondpass.call_log import read_call_log, run_cost
+from secondpass.document_texts import write_document_texts
+from secondpass.record import StaleFileError
 from secondpass.rerank import (
     BACKOFF_SECONDS,
     CallFailedError,
     Scores,
     Usage,
+    VariantAdapter,
+    check_variant_run,
+    has_first_stage_files,
+    make_variant_run,
+    prepare_variant_run,
+    read_variant_cost,
     rerank,
+    rerank_hint,
 )
-from secondpass.runs import ScoredCandidate
+from secondpass.runs import ScoredCandidate, read_run, write_run
+from secondpass.variants import Variant, VariantName
 
 
 class LengthVariant:
@@ -254,3 +265,256 @@ def test_rerank_keeps_the_first_stage_order_of_tied_scores(tmp_path: Path) -> No
     assert scores[0] > scores[1] > scores[2]
     attempt = read_call_log(call_log)[0]
     assert attempt.scores == {"short": 1.0, "long": 1.0, "mid": 1.0}
+
+
+FIRST_STAGE_NAME = "first"
+SUBSET = "development"
+TWO_QUERIES = {"q1": "first query", "q2": "second query"}
+
+
+def _write_first_stage_files() -> None:
+    first_stage = {query_id: FIRST_STAGE["q1"] for query_id in TWO_QUERIES}
+    write_run(
+        paths.run_file(SUBSET, FIRST_STAGE_NAME), first_stage, tag=FIRST_STAGE_NAME
+    )
+    write_document_texts(
+        paths.document_texts_file(SUBSET, FIRST_STAGE_NAME), DOCUMENT_TEXTS
+    )
+
+
+def _variant(
+    adapter: VariantAdapter, record: dict[str, object] | None = None
+) -> Variant:
+    settings = record if record is not None else {"model": "m"}
+    return Variant(
+        VariantName.local_bge,
+        FIRST_STAGE_NAME,
+        lambda *inputs: settings,
+        lambda: adapter,
+    )
+
+
+def _make_run(variant: Variant, adapter: VariantAdapter) -> float | None:
+    return make_variant_run(SUBSET, variant, TWO_QUERIES, lambda: adapter)
+
+
+def test_the_first_stage_files_of_a_variant_must_both_exist(data_in: Path) -> None:
+    variant = _variant(LengthVariant())
+    assert not has_first_stage_files(SUBSET, variant)
+
+    write_run(paths.run_file(SUBSET, FIRST_STAGE_NAME), {}, tag=FIRST_STAGE_NAME)
+    assert not has_first_stage_files(SUBSET, variant)
+
+    write_document_texts(paths.document_texts_file(SUBSET, FIRST_STAGE_NAME), {})
+    assert has_first_stage_files(SUBSET, variant)
+
+
+def test_the_rerank_hint_names_the_subset_and_the_variant() -> None:
+    hint = rerank_hint(SUBSET, _variant(LengthVariant()))
+
+    assert hint == (
+        "`secondpass rerank --subset development "
+        "--variant local-baai-bge-reranker-v2-m3`"
+    )
+
+
+def test_make_variant_run_reranks_the_candidates_of_the_first_stage_run(
+    data_in: Path,
+) -> None:
+    _write_first_stage_files()
+    variant = _variant(LengthVariant())
+
+    cost = _make_run(variant, LengthVariant())
+
+    reranked = read_run(paths.run_file(SUBSET, variant.name))
+    assert set(reranked) == set(TWO_QUERIES)
+    assert [candidate.doc_id for candidate in reranked["q1"]] == [
+        "long",
+        "mid",
+        "short",
+    ]
+    assert cost == pytest.approx(0.002)
+
+
+def test_make_variant_run_reports_each_finished_query(data_in: Path) -> None:
+    _write_first_stage_files()
+    finished: list[str] = []
+
+    make_variant_run(
+        SUBSET,
+        _variant(LengthVariant()),
+        TWO_QUERIES,
+        LengthVariant,
+        after_query=lambda: finished.append("query"),
+    )
+
+    assert finished == ["query", "query"]
+
+
+def test_prepare_finds_nothing_to_make_when_a_current_run_exists(
+    data_in: Path,
+) -> None:
+    _write_first_stage_files()
+    variant = _variant(LengthVariant())
+    _make_run(variant, LengthVariant())
+
+    assert prepare_variant_run(SUBSET, variant) is True
+
+
+def test_prepare_gives_a_new_call_log_its_record(data_in: Path) -> None:
+    _write_first_stage_files()
+    variant = _variant(LengthVariant())
+    call_log = paths.call_log_file(SUBSET, variant.name)
+
+    assert prepare_variant_run(SUBSET, variant) is False
+
+    assert call_log.with_name(f"{call_log.name}.record.json").exists()
+    assert not call_log.exists()
+
+
+def test_prepare_stops_on_a_call_log_of_other_settings(data_in: Path) -> None:
+    _write_first_stage_files()
+    with pytest.raises(CallFailedError):
+        _make_run(_variant(LengthVariant()), StopsAtSecondQuery())
+
+    with pytest.raises(StaleFileError) as error:
+        prepare_variant_run(SUBSET, _variant(LengthVariant(), {"model": "other"}))
+
+    assert "calls.jsonl" in str(error.value)
+
+
+def test_a_variant_run_is_current_after_make_variant_run(data_in: Path) -> None:
+    _write_first_stage_files()
+    variant = _variant(LengthVariant())
+    _make_run(variant, LengthVariant())
+
+    check_variant_run(SUBSET, variant)
+
+
+def test_a_variant_run_of_other_settings_is_stale(data_in: Path) -> None:
+    _write_first_stage_files()
+    _make_run(_variant(LengthVariant()), LengthVariant())
+    changed = _variant(LengthVariant(), {"model": "other"})
+
+    with pytest.raises(StaleFileError) as error:
+        check_variant_run(SUBSET, changed)
+
+    message = str(error.value)
+    assert "model was m, now other" in message
+    assert f"Delete {paths.run_file(SUBSET, changed.name)}" in message
+    assert rerank_hint(SUBSET, changed) in message
+
+
+def test_a_variant_run_without_a_record_is_stale(data_in: Path) -> None:
+    _write_first_stage_files()
+    variant = _variant(LengthVariant())
+    write_run(paths.run_file(SUBSET, variant.name), {}, tag=variant.name)
+
+    with pytest.raises(StaleFileError, match="no record"):
+        check_variant_run(SUBSET, variant)
+
+
+def test_a_variant_run_without_its_first_stage_asks_for_retrieve_not_a_delete(
+    data_in: Path,
+) -> None:
+    variant = _variant(LengthVariant())
+    write_run(paths.run_file(SUBSET, variant.name), {}, tag=variant.name)
+
+    with pytest.raises(StaleFileError) as error:
+        check_variant_run(SUBSET, variant)
+
+    message = str(error.value)
+    assert "needs its first stage" in message
+    assert "`secondpass retrieve --subset development`" in message
+    assert "Delete" not in message
+
+
+class StopsAtSecondQuery(LengthVariant):
+    """A fake Variant whose second Call fails with an error that no retry fixes."""
+
+    @override
+    def score(
+        self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
+    ) -> Scores:
+        if len(self.queries) == 1:
+            self.queries.append(query)
+            raise CallFailedError("402", "Payment required", False, None)
+        return super().score(query, doc_ids, document_texts)
+
+
+def test_a_stopped_variant_run_resumes_from_its_call_log(data_in: Path) -> None:
+    _write_first_stage_files()
+    variant = _variant(LengthVariant())
+
+    with pytest.raises(CallFailedError, match="Payment required"):
+        _make_run(variant, StopsAtSecondQuery())
+
+    assert not paths.run_file(SUBSET, variant.name).exists()
+    resumed = LengthVariant()
+
+    cost = _make_run(variant, resumed)
+
+    assert len(resumed.queries) == 1
+    statuses = [
+        a.status for a in read_call_log(paths.call_log_file(SUBSET, variant.name))
+    ]
+    assert statuses == ["ok", "402", "ok"]
+    assert cost == pytest.approx(0.002)
+    assert paths.run_file(SUBSET, variant.name).exists()
+
+
+def test_a_call_log_of_other_settings_is_stale(data_in: Path) -> None:
+    _write_first_stage_files()
+    variant = _variant(LengthVariant())
+    with pytest.raises(CallFailedError):
+        _make_run(variant, StopsAtSecondQuery())
+    changed = _variant(LengthVariant(), {"model": "other"})
+    untouched = LengthVariant()
+
+    with pytest.raises(StaleFileError) as error:
+        _make_run(changed, untouched)
+
+    assert "calls.jsonl" in str(error.value)
+    assert rerank_hint(SUBSET, changed) in str(error.value)
+    assert untouched.queries == []
+
+
+def test_a_stale_call_log_stops_before_the_variant_is_loaded(data_in: Path) -> None:
+    _write_first_stage_files()
+    with pytest.raises(CallFailedError):
+        _make_run(_variant(LengthVariant()), StopsAtSecondQuery())
+
+    def must_not_load() -> VariantAdapter:
+        raise AssertionError("The Variant was loaded.")
+
+    with pytest.raises(StaleFileError):
+        make_variant_run(
+            SUBSET,
+            _variant(LengthVariant(), {"model": "other"}),
+            TWO_QUERIES,
+            must_not_load,
+        )
+
+
+def test_the_cost_of_a_variant_run_is_the_sum_of_its_call_log(data_in: Path) -> None:
+    _write_first_stage_files()
+    variant = _variant(LengthVariant())
+    _make_run(variant, LengthVariant())
+
+    assert read_variant_cost(SUBSET, variant.name) == pytest.approx(0.002)
+
+
+def test_the_cost_of_a_variant_run_without_a_call_log_is_unknown(
+    data_in: Path,
+) -> None:
+    assert read_variant_cost(SUBSET, VariantName.local_bge) is None
+
+
+def test_the_cost_of_a_variant_run_is_unknown_when_a_response_has_no_cost(
+    data_in: Path,
+) -> None:
+    _write_first_stage_files()
+    variant = _variant(SameScoreVariant())
+    _make_run(variant, SameScoreVariant())
+
+    assert read_variant_cost(SUBSET, variant.name) is None

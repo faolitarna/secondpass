@@ -8,9 +8,11 @@ from secondpass.document_texts import read_document_texts
 from secondpass.first_stage import (
     FirstStageError,
     Measurements,
+    check_first_stage_run,
     read_measurements,
     write_first_stage_runs,
 )
+from secondpass.record import StaleFileError
 from secondpass.runs import Run, ScoredCandidate, read_run
 
 QUERIES = {"q1": "first query", "q2": "second query"}
@@ -157,3 +159,47 @@ def test_a_document_missing_from_the_collection_writes_no_run(data_in: Path) -> 
         )
 
     assert not paths.run_file("development", "one").exists()
+
+
+def test_a_run_made_with_the_current_record_passes_the_check(data_in: Path) -> None:
+    stage = FakeStage("one", _run("d1"))
+    write_first_stage_runs([stage], "development", QUERIES, 100, FakeCollection())
+
+    check_first_stage_run(stage, "development", QUERIES, 100)
+
+
+def test_a_run_made_with_another_record_is_stale_and_names_the_retrieve_command(
+    data_in: Path,
+) -> None:
+    stage = FakeStage("one", _run("d1"))
+    write_first_stage_runs([stage], "development", QUERIES, 100, FakeCollection())
+
+    with pytest.raises(StaleFileError) as error:
+        check_first_stage_run(stage, "development", QUERIES, 50)
+
+    message = str(error.value)
+    assert "candidates was 100, now 50" in message
+    assert f"Delete {paths.run_file('development', 'one')}" in message
+    assert "`secondpass retrieve --subset development`" in message
+
+
+def test_a_run_without_a_record_is_stale(data_in: Path) -> None:
+    stage = FakeStage("one", _run("d1"))
+    write_first_stage_runs([stage], "development", QUERIES, 100, FakeCollection())
+    record_file = paths.run_file("development", "one")
+    record_file.with_name(f"{record_file.name}.record.json").unlink()
+
+    with pytest.raises(StaleFileError, match="no record"):
+        check_first_stage_run(stage, "development", QUERIES, 100)
+
+
+def test_a_stale_run_stops_the_write_before_any_slow_work(data_in: Path) -> None:
+    stage = FakeStage("one", _run("d1"))
+    write_first_stage_runs([stage], "development", QUERIES, 100, FakeCollection())
+    collection = FakeCollection()
+
+    with pytest.raises(StaleFileError):
+        write_first_stage_runs([stage], "development", QUERIES, 50, collection)
+
+    assert stage.retrieve_count == 1
+    assert collection.requested_doc_ids == []
