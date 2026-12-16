@@ -8,17 +8,15 @@ from typing import Annotated, NoReturn
 import typer
 from rich.console import Console
 from rich.progress import Progress
-from rich.table import Table
 
 from secondpass import paths
-from secondpass.evaluate import NDCG, Evaluation
+from secondpass.evaluate import Evaluation
 from secondpass.first_stage import (
     LOCAL_RUN_NAME,
     PUBLISHED_RUN_NAME,
     FirstStage,
     FirstStageError,
     check_first_stage_run,
-    read_measurements,
     write_first_stage_runs,
 )
 from secondpass.record import StaleFileError, command_hint
@@ -32,7 +30,8 @@ from secondpass.rerank import (
     rerank_hint,
 )
 from secondpass.runs import Run, read_run
-from secondpass.subset import read_subset
+from secondpass.subset import subset_queries
+from secondpass.tables import difference_table, first_stage_table, means_table
 from secondpass.variants import VARIANTS, Variant, VariantName, is_variant
 
 app = typer.Typer(
@@ -73,16 +72,6 @@ def _stop(message: str) -> NoReturn:
     raise typer.Exit(code=1)
 
 
-def _queries(subset: Subset) -> dict[str, str]:
-    """The ID and text of each Query of the subset."""
-    from secondpass import trec_dl
-
-    texts = trec_dl.queries()
-    return {
-        query_id: texts[query_id] for query_id in read_subset(paths.subset_file(subset))
-    }
-
-
 def _no_progress(read_count: int) -> None:
     """The documents reader of a check does not show progress."""
 
@@ -118,24 +107,6 @@ def _check_run(subset: Subset, name: str, queries: dict[str, str]) -> None:
     )
 
 
-def _first_stage_table(evaluation: Evaluation) -> Table:
-    """nDCG@10 and the cost of the index, for each First stage Run."""
-    table = Table(title=f"First stage, {evaluation.subset} subset")
-    table.add_column("Run")
-    for column in (NDCG, "indexing time", "peak RAM"):
-        table.add_column(column, justify="right")
-    for run_name in evaluation.run_names:
-        measurements = read_measurements(evaluation.subset, run_name)
-        duration, memory = "-", "-"
-        if measurements is not None:
-            minutes, seconds = divmod(round(measurements.indexing_seconds), 60)
-            duration = f"{minutes} min {seconds} s"
-            memory = f"{measurements.peak_memory_bytes / 1e9:.2f} GB"
-        mean_ndcg = f"{evaluation.mean(run_name, NDCG):.3f}"
-        table.add_row(run_name, mean_ndcg, duration, memory)
-    return table
-
-
 @app.command()
 def retrieve(
     subset: SubsetOption = Subset.development,
@@ -156,7 +127,7 @@ def retrieve(
         require_java_home(JavaSettings())
     except MissingJavaError as err:
         _stop(str(err))
-    queries = _queries(subset)
+    queries = subset_queries(subset)
     with Progress(console=console) as progress:
 
         def add_progress_bar(label: str) -> Callable[[int], None]:
@@ -187,7 +158,7 @@ def retrieve(
             f"{paths.run_file(subset, name)}.[/yellow]"
         )
     evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
-    console.print(_first_stage_table(evaluation))
+    console.print(first_stage_table(evaluation))
     console.print(f"The runs are in {paths.runs_dir(subset)}.")
 
 
@@ -241,7 +212,7 @@ def rerank(
     run_path = paths.run_file(subset, variant.name)
     if not has_first_stage_files(subset, variant):
         _stop(f"Run {command_hint('retrieve', subset)} first.")
-    queries = _queries(subset)
+    queries = subset_queries(subset)
     try:
         _check_run(subset, variant.first_stage, queries)
         run_is_current = prepare_variant_run(subset, variant)
@@ -256,30 +227,6 @@ def rerank(
     console.print(f"Wrote {run_path}. Cost of the run: {_cost_text(cost)}.")
 
 
-def _difference_table(evaluation: Evaluation, texts: dict[str, str]) -> Table:
-    """nDCG@10 of each Query for our BM25 against the Published run."""
-    ours = evaluation.per_query(LOCAL_RUN_NAME, NDCG)
-    published = evaluation.per_query(PUBLISHED_RUN_NAME, NDCG)
-    differences = {query_id: ours[query_id] - published[query_id] for query_id in ours}
-    table = Table(title=f"Our BM25 against the Published run, {NDCG} per query")
-    table.add_column("Query ID")
-    table.add_column("Query")
-    for column in ("ours", "published", "difference"):
-        table.add_column(column, justify="right")
-    # Worst for us first, so both ends of the table hold the large differences.
-    for difference, query_id in sorted(
-        (difference, query_id) for query_id, difference in differences.items()
-    ):
-        table.add_row(
-            query_id,
-            texts[query_id],
-            f"{ours[query_id]:.3f}",
-            f"{published[query_id]:.3f}",
-            f"{difference:+.3f}",
-        )
-    return table
-
-
 def _run_files_in_table_order(subset: Subset) -> list[Path]:
     """The run files of a subset: the First stage Runs, then the Variants by name."""
     first_stage_files = [paths.run_file(subset, name) for name in FIRST_STAGE_RUN_NAMES]
@@ -287,19 +234,6 @@ def _run_files_in_table_order(subset: Subset) -> list[Path]:
         set(paths.runs_dir(subset).glob("*.run")) - set(first_stage_files)
     )
     return [path for path in first_stage_files if path.exists()] + other_files
-
-
-def _means_table(evaluation: Evaluation) -> Table:
-    """The mean of each Metric for each Run."""
-    title = f"Means, {evaluation.subset} subset, {len(evaluation.query_ids)} queries"
-    table = Table(title=title)
-    table.add_column("Run")
-    for metric in evaluation.metrics:
-        table.add_column(metric, justify="right")
-    for run_name in evaluation.run_names:
-        means = [evaluation.mean(run_name, metric) for metric in evaluation.metrics]
-        table.add_row(run_name, *(f"{value:.3f}" for value in means))
-    return table
 
 
 def _read_checked_runs(
@@ -343,15 +277,15 @@ def evaluate(
             "The BM25 verification needs both First stage Runs. "
             f"Run {command_hint('retrieve', subset)} first."
         )
-    queries = _queries(subset)
+    queries = subset_queries(subset)
     runs = _read_checked_runs(subset, run_paths, queries)
     evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
 
     out = paths.scores_file(subset)
     evaluation.save(out)
-    console.print(_means_table(evaluation))
+    console.print(means_table(evaluation))
     if bm25_verification:
-        console.print(_difference_table(evaluation, queries))
+        console.print(difference_table(evaluation, queries))
     report = paths.report_file(subset)
     report.write_text(render_report(evaluation, _variant_costs(subset, evaluation)))
     console.print(f"Wrote {out}.")

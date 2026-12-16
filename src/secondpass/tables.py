@@ -1,0 +1,61 @@
+"""The Rich tables that the commands print: the scores and costs of the Runs."""
+
+from rich.table import Table
+
+from secondpass.evaluate import NDCG, Evaluation
+from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, read_measurements
+
+
+def first_stage_table(evaluation: Evaluation) -> Table:
+    """nDCG@10 and the cost of the index, for each First stage Run."""
+    table = Table(title=f"First stage, {evaluation.subset} subset")
+    table.add_column("Run")
+    for column in (NDCG, "indexing time", "peak RAM"):
+        table.add_column(column, justify="right")
+    for run_name in evaluation.run_names:
+        measurements = read_measurements(evaluation.subset, run_name)
+        duration, memory = "-", "-"
+        if measurements is not None:
+            minutes, seconds = divmod(round(measurements.indexing_seconds), 60)
+            duration = f"{minutes} min {seconds} s"
+            memory = f"{measurements.peak_memory_bytes / 1e9:.2f} GB"
+        mean_ndcg = f"{evaluation.mean(run_name, NDCG):.3f}"
+        table.add_row(run_name, mean_ndcg, duration, memory)
+    return table
+
+
+def means_table(evaluation: Evaluation) -> Table:
+    """The mean of each Metric for each Run."""
+    title = f"Means, {evaluation.subset} subset, {len(evaluation.query_ids)} queries"
+    table = Table(title=title)
+    table.add_column("Run")
+    for metric in evaluation.metrics:
+        table.add_column(metric, justify="right")
+    for run_name in evaluation.run_names:
+        means = [evaluation.mean(run_name, metric) for metric in evaluation.metrics]
+        table.add_row(run_name, *(f"{value:.3f}" for value in means))
+    return table
+
+
+def difference_table(evaluation: Evaluation, texts: dict[str, str]) -> Table:
+    """nDCG@10 of each Query for our BM25 against the Published run."""
+    ours = evaluation.per_query(LOCAL_RUN_NAME, NDCG)
+    published = evaluation.per_query(PUBLISHED_RUN_NAME, NDCG)
+    differences = {query_id: ours[query_id] - published[query_id] for query_id in ours}
+    table = Table(title=f"Our BM25 against the Published run, {NDCG} per query")
+    table.add_column("Query ID")
+    table.add_column("Query")
+    for column in ("ours", "published", "difference"):
+        table.add_column(column, justify="right")
+    # Worst for us first, so both ends of the table hold the large differences.
+    for difference, query_id in sorted(
+        (difference, query_id) for query_id, difference in differences.items()
+    ):
+        table.add_row(
+            query_id,
+            texts[query_id],
+            f"{ours[query_id]:.3f}",
+            f"{published[query_id]:.3f}",
+            f"{difference:+.3f}",
+        )
+    return table
