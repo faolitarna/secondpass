@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from secondpass.config import Settings, require_api_key
-from secondpass.openrouter_errors import openrouter_errors
+from secondpass.openrouter_errors import no_sdk_retries, openrouter_errors
 from secondpass.record import file_checksum
 from secondpass.rerank import CallFailedError, Scores, Usage, VariantAdapter
 
@@ -24,6 +24,7 @@ MODEL = "typesafe/jev-1.14"
 # The provider name that OpenRouter returns for the model. The routing is fixed to
 # it, with no fallbacks.
 PROVIDER = "TypeSafe"
+ALLOW_FALLBACKS = False
 TIMEOUT_MS = 60_000
 LAYOUT = "B: one request per query, all candidates in state"
 QUESTION_TYPE = "noul"
@@ -41,7 +42,7 @@ def run_record(first_stage_path: Path, document_texts_path: Path) -> dict[str, o
     return {
         "model": MODEL,
         "provider": PROVIDER,
-        "allow_fallbacks": False,
+        "allow_fallbacks": ALLOW_FALLBACKS,
         "layout": LAYOUT,
         "question_type": QUESTION_TYPE,
         "question": QUESTION,
@@ -89,6 +90,7 @@ class _Jev:
     ) -> Scores:
         response = self._call(query, doc_ids, document_texts)
         usage = _usage(response)
+        # A response without a provider name passes: there is nothing to compare.
         if response.provider is not None and response.provider != PROVIDER:
             raise CallFailedError(
                 "wrong-provider",
@@ -103,7 +105,6 @@ class _Jev:
         self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
     ) -> "DecisionsResponse":
         from openrouter.components import DecisionsResponse
-        from openrouter.utils import BackoffStrategy, RetryConfig
 
         state = {
             "query": query,
@@ -122,13 +123,17 @@ class _Jev:
                 model=MODEL,
                 state=state,
                 questions=questions,
-                provider={"only": [PROVIDER], "allow_fallbacks": False},
-                # The seam makes the retries, so that each attempt is in the Call log.
-                retries=RetryConfig("none", BackoffStrategy(0, 0, 1, 0), False),
+                provider={"only": [PROVIDER], "allow_fallbacks": ALLOW_FALLBACKS},
+                retries=no_sdk_retries(),
                 timeout_ms=TIMEOUT_MS,
             )
+        # The SDK returns a `DecisionsResponse` or raises. ty cannot infer that, so
+        # this check tells it.
         if not isinstance(response, DecisionsResponse):
-            raise CallFailedError("not-json", "The response is not JSON.")
+            raise CallFailedError(
+                "unexpected-response",
+                f"The SDK returned {type(response).__name__}, not a DecisionsResponse.",
+            )
         return response
 
 

@@ -1,4 +1,6 @@
-"""How the OpenRouter Variants turn a failed request into a `CallFailedError`.
+"""How the OpenRouter Variants handle a failed request.
+
+The SDK makes no retries, and each failure becomes a `CallFailedError`.
 
 The retry rules are settled in AGENTS.md, under "The Variant seam and the Cohere
 Variant".
@@ -6,11 +8,26 @@ Variant".
 
 from collections.abc import Generator
 from contextlib import contextmanager
+from typing import TYPE_CHECKING
 
 from secondpass.rerank import CallFailedError
 
+if TYPE_CHECKING:
+    from openrouter.utils import RetryConfig
+
 # The statuses that can succeed on a second try. 401 and 402 cannot.
 RETRYABLE_STATUS_CODES = frozenset({429}) | frozenset(range(500, 600))
+
+
+def no_sdk_retries() -> "RetryConfig":
+    """Turn off the SDK retries: the seam makes them, so each attempt is logged.
+
+    The SDK requires backoff values, but they have no effect with the strategy
+    `none`.
+    """
+    from openrouter.utils import BackoffStrategy, RetryConfig
+
+    return RetryConfig("none", BackoffStrategy(0, 0, 1, 0), False)
 
 
 def _retry_after(headers: object) -> float | None:

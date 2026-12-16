@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from secondpass.config import Settings, require_api_key
-from secondpass.openrouter_errors import openrouter_errors
+from secondpass.openrouter_errors import no_sdk_retries, openrouter_errors
 from secondpass.record import file_checksum
 from secondpass.rerank import CallFailedError, Scores, Usage, VariantAdapter
 
@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 MODEL = "cohere/rerank-5-pro"
 # The only provider of the model. The routing is fixed to it, with no fallbacks.
 PROVIDER = "Cohere"
+ALLOW_FALLBACKS = False
 TIMEOUT_MS = 30_000
 
 
@@ -30,7 +31,7 @@ def run_record(first_stage_path: Path, document_texts_path: Path) -> dict[str, o
     return {
         "model": MODEL,
         "provider": PROVIDER,
-        "allow_fallbacks": False,
+        "allow_fallbacks": ALLOW_FALLBACKS,
         "top_n": "all candidates",
         "timeout_ms": TIMEOUT_MS,
         "sdk": f"openrouter {version('openrouter')}",
@@ -55,6 +56,7 @@ class _Cohere:
     ) -> Scores:
         response = self._call(query, document_texts)
         usage = _usage(response)
+        # A response without a provider name passes: there is nothing to compare.
         if response.provider is not None and response.provider != PROVIDER:
             raise CallFailedError(
                 "wrong-provider",
@@ -75,7 +77,6 @@ class _Cohere:
         self, query: str, document_texts: Sequence[str]
     ) -> "CreateRerankResponseBody":
         from openrouter.operations import CreateRerankResponseBody
-        from openrouter.utils import BackoffStrategy, RetryConfig
 
         with openrouter_errors(TIMEOUT_MS):
             response = self._client.rerank.rerank(
@@ -83,9 +84,8 @@ class _Cohere:
                 query=query,
                 documents=list(document_texts),
                 top_n=len(document_texts),
-                provider={"only": [PROVIDER], "allow_fallbacks": False},
-                # The seam makes the retries, so that each attempt is in the Call log.
-                retries=RetryConfig("none", BackoffStrategy(0, 0, 1, 0), False),
+                provider={"only": [PROVIDER], "allow_fallbacks": ALLOW_FALLBACKS},
+                retries=no_sdk_retries(),
                 timeout_ms=TIMEOUT_MS,
             )
         if not isinstance(response, CreateRerankResponseBody):
