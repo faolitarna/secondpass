@@ -4,6 +4,8 @@ import random
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from secondpass import paths
+
 
 def draw_subset(
     query_ids_by_year: Mapping[str, Sequence[str]], per_year: int, seed: int
@@ -29,3 +31,13 @@ def read_subset(path: Path) -> list[str]:
     """Read the query IDs of a subset file."""
     lines = (line.strip() for line in path.read_text().splitlines())
     return [line for line in lines if line and not line.startswith("#")]
+
+
+def subset_queries(subset: str) -> dict[str, str]:
+    """The ID and text of each Query of the subset."""
+    from secondpass import trec_dl
+
+    texts = trec_dl.queries()
+    return {
+        query_id: texts[query_id] for query_id in read_subset(paths.subset_file(subset))
+    }

@@ -2,23 +2,41 @@
 
 An adapter only scores. The seam times each attempt, writes the Call log, resumes
 from it, and retries the attempts that can succeed on a second try.
+
+`variant_run_is_current` checks the files of a Variant Run before any slow work.
+`make_variant_run` makes the Run together with its record, and writes the run
+file last. `check_variant_run` checks an existing Run.
 """
 
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
+from secondpass import paths
 from secondpass.call_log import (
     OK,
     Attempt,
     Usage,
     append_attempt,
     read_call_log,
+    run_cost,
     scores_by_query,
 )
-from secondpass.runs import Run, ScoredCandidate, rank
+from secondpass.document_texts import read_document_texts
+from secondpass.record import StaleFileError, check_record, command_hint, save_record
+from secondpass.runs import (
+    Run,
+    ScoredCandidate,
+    rank_keeping_order,
+    read_run,
+    write_run,
+)
+
+if TYPE_CHECKING:
+    # `variants.py` imports `VariantAdapter` from this module.
+    from secondpass.variants import Variant
 
 # Settled in AGENTS.md: the seam retries a failed Call up to 3 times.
 MAX_RETRIES = 3
@@ -61,8 +79,12 @@ class CallFailedError(Exception):
 class VariantAdapter(Protocol):
     """The adapter of one Variant: it scores the documents of one Query."""
 
-    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
+    def score(
+        self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
+    ) -> Scores:
         """Score the documents for the Query, in the order given.
+
+        `doc_ids[i]` is the Document ID of `document_texts[i]`, in First stage order.
 
         Raise `CallFailedError` when the Call fails.
         """
@@ -97,7 +119,7 @@ def _attempt_once(
     """
     start = clock()
     try:
-        result = variant.score(call.query, call.texts)
+        result = variant.score(call.query, call.doc_ids, call.texts)
     except CallFailedError as err:
         usage = err.usage or Usage(cost=None)
         failed = Attempt(call.query_id, clock() - start, err.status, usage, None)
@@ -141,6 +163,10 @@ def rerank(
 ) -> Run:
     """Score the Candidates of each Query and sort them by the new score.
 
+    Tied scores keep the First stage order. The scores in the Run change by the
+    smallest step to make that so (see `rank_keeping_order`). The Call log keeps
+    the raw scores.
+
     A Query with a successful attempt in the Call log is not called again. The
     Variant is loaded only when a Query is left to call.
     """
@@ -157,8 +183,116 @@ def rerank(
             texts = [document_texts[doc_id] for doc_id in doc_ids]
             call = _QueryCall(query_id, queries[query_id], doc_ids, texts)
             scores = _call_with_retries(variant, call, call_log, timing)
-        run[query_id] = rank(
-            ScoredCandidate(doc_id, scores[doc_id]) for doc_id in doc_ids
+        run[query_id] = rank_keeping_order(
+            [ScoredCandidate(doc_id, scores[doc_id]) for doc_id in doc_ids]
         )
         after_query()
     return run
+
+
+def rerank_hint(subset: str, variant: "Variant") -> str:
+    """The command that makes the Run of a Variant."""
+    return f"`secondpass rerank --subset {subset} --variant {variant.name}`"
+
+
+def _first_stage_files(subset: str, variant: "Variant") -> tuple[Path, Path]:
+    """The First stage Run of a Variant and the text of its Candidates."""
+    return (
+        paths.run_file(subset, variant.first_stage),
+        paths.document_texts_file(subset, variant.first_stage),
+    )
+
+
+def has_first_stage_files(subset: str, variant: "Variant") -> bool:
+    """Whether the First stage Run of a Variant and its document texts exist."""
+    return all(path.exists() for path in _first_stage_files(subset, variant))
+
+
+def _variant_record(subset: str, variant: "Variant") -> dict[str, object]:
+    return variant.record(*_first_stage_files(subset, variant))
+
+
+def check_variant_run(subset: str, variant: "Variant") -> None:
+    """Raise `StaleFileError` if the existing Run of `variant` is stale.
+
+    A Run whose First stage files are missing is not stale, so the message asks for
+    `retrieve` and does not ask to delete the Run.
+    """
+    path = paths.run_file(subset, variant.name)
+    if not has_first_stage_files(subset, variant):
+        raise StaleFileError(
+            f"{path} needs its first stage. "
+            f"Run {command_hint('retrieve', subset)} first."
+        )
+    check_record(
+        path,
+        _variant_record(subset, variant),
+        path_to_delete=path,
+        command=rerank_hint(subset, variant),
+    )
+
+
+def _check_call_log(subset: str, variant: "Variant", record: dict[str, object]) -> None:
+    """Raise `StaleFileError` if the Call log of a stopped Run has other settings."""
+    call_log = paths.call_log_file(subset, variant.name)
+    if call_log.exists():
+        command = rerank_hint(subset, variant)
+        check_record(call_log, record, path_to_delete=call_log, command=command)
+
+
+def variant_run_is_current(subset: str, variant: "Variant") -> bool:
+    """Whether a current Run of the Variant exists, so there is nothing to make.
+
+    It checks the files before any slow work and writes nothing. Raise
+    `StaleFileError` for a stale Run or for a Call log of other settings.
+    """
+    if paths.run_file(subset, variant.name).exists():
+        check_variant_run(subset, variant)
+        return True
+    _check_call_log(subset, variant, _variant_record(subset, variant))
+    return False
+
+
+def make_variant_run(
+    subset: str,
+    variant: "Variant",
+    queries: Mapping[str, str],
+    load_variant: Callable[[], VariantAdapter],
+    after_query: Callable[[], None] = lambda: None,
+) -> float | None:
+    """Make the Run of a Variant over its First stage Run, and return its cost.
+
+    The cost is `None` when it is unknown. The Call log is checked before any slow
+    work, and the run file is written last, after its record. `after_query` is
+    called after each Query.
+
+    Raise `StaleFileError` for a Call log of other settings. Raise
+    `CallFailedError` or `MissingApiKeyError` when a Call cannot be made. The Call
+    log keeps the finished Queries then.
+    """
+    record = _variant_record(subset, variant)
+    _check_call_log(subset, variant, record)
+    call_log = paths.call_log_file(subset, variant.name)
+    if not call_log.exists():
+        # A new Call log gets its record before the first Call.
+        save_record(call_log, record)
+    first_stage_path, document_texts_path = _first_stage_files(subset, variant)
+    first_stage = read_run(first_stage_path)
+    document_texts = read_document_texts(document_texts_path)
+    run = rerank(
+        first_stage,
+        queries,
+        document_texts,
+        load_variant,
+        call_log,
+        after_query=after_query,
+    )
+    run_path = paths.run_file(subset, variant.name)
+    save_record(run_path, record)
+    write_run(run_path, run, tag=variant.name)
+    return read_variant_cost(subset, variant.name)
+
+
+def read_variant_cost(subset: str, name: str) -> float | None:
+    """The cost of a Variant Run, from its Call log. `None` if it is unknown."""
+    return run_cost(read_call_log(paths.call_log_file(subset, name)))

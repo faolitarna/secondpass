@@ -5,7 +5,6 @@ whether it was recorded or built by hand.
 """
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -19,26 +18,7 @@ DOCUMENTS = [
     "The weather is sunny today.",
     "Rerankers reorder BM25 candidates.",
 ]
-
-
-def _without_cookies(response: dict[str, Any]) -> dict[str, Any]:
-    """Drop the cookie that the server sets. It has no use in a test."""
-    response["headers"].pop("set-cookie", None)
-    return response
-
-
-@pytest.fixture(scope="module")
-def vcr_config() -> dict[str, object]:
-    # The authorization header carries the opened API key. The body is matched,
-    # so that each test checks the settings of the request: top_n, the fixed
-    # provider and no fallbacks.
-    # The answer body is stored decompressed, so that a reader can see it in git.
-    return {
-        "filter_headers": ["authorization"],
-        "match_on": ["method", "uri", "json_body"],
-        "decode_compressed_response": True,
-        "before_record_response": _without_cookies,
-    }
+DOC_IDS = ["d1", "d2", "d3"]
 
 
 @pytest.fixture
@@ -53,7 +33,7 @@ def adapter(monkeypatch: pytest.MonkeyPatch) -> VariantAdapter:
 def test_cohere_scores_each_document_in_the_input_order(
     adapter: VariantAdapter,
 ) -> None:
-    result = adapter.score(QUERY, DOCUMENTS)
+    result = adapter.score(QUERY, DOC_IDS, DOCUMENTS)
 
     assert len(result.scores) == len(DOCUMENTS)
     assert result.scores[2] > result.scores[0] > result.scores[1]
@@ -65,7 +45,7 @@ def test_cohere_scores_each_document_in_the_input_order(
 @pytest.mark.vcr
 def test_cohere_asks_for_a_retry_on_a_rate_limit(adapter: VariantAdapter) -> None:
     with pytest.raises(CallFailedError) as failure:
-        adapter.score(QUERY, DOCUMENTS)
+        adapter.score(QUERY, DOC_IDS, DOCUMENTS)
 
     assert failure.value.status == "429"
     assert failure.value.retryable
@@ -75,7 +55,7 @@ def test_cohere_asks_for_a_retry_on_a_rate_limit(adapter: VariantAdapter) -> Non
 @pytest.mark.vcr
 def test_cohere_stops_on_a_bad_api_key(adapter: VariantAdapter) -> None:
     with pytest.raises(CallFailedError) as failure:
-        adapter.score(QUERY, DOCUMENTS)
+        adapter.score(QUERY, DOC_IDS, DOCUMENTS)
 
     assert failure.value.status == "401"
     assert not failure.value.retryable
@@ -84,13 +64,13 @@ def test_cohere_stops_on_a_bad_api_key(adapter: VariantAdapter) -> None:
 @pytest.mark.vcr
 def test_cohere_stops_when_another_provider_answers(adapter: VariantAdapter) -> None:
     with pytest.raises(CallFailedError, match="Other answered"):
-        adapter.score(QUERY, DOCUMENTS)
+        adapter.score(QUERY, DOC_IDS, DOCUMENTS)
 
 
 @pytest.mark.vcr
 def test_cohere_stops_when_a_document_has_no_score(adapter: VariantAdapter) -> None:
     with pytest.raises(CallFailedError, match=r"no score for the documents \[1\]"):
-        adapter.score(QUERY, DOCUMENTS)
+        adapter.score(QUERY, DOC_IDS, DOCUMENTS)
 
 
 def test_the_record_names_the_provider_the_timeout_and_the_sdk_version(

@@ -1,7 +1,14 @@
 from pathlib import Path
 
+import pytest
+
 from secondpass import paths
-from secondpass.subset import draw_subset, read_subset, write_subset
+from secondpass.subset import (
+    draw_subset,
+    read_subset,
+    subset_queries,
+    write_subset,
+)
 
 
 def test_draw_subset_takes_per_year_queries_and_repeats_with_the_same_seed() -> None:
@@ -36,3 +43,17 @@ def test_all_judged_file_holds_97_queries_and_the_development_subset() -> None:
 
     assert len(set(all_judged)) == len(all_judged) == 97
     assert set(read_subset(paths.subset_file("development"))) <= set(all_judged)
+
+
+def test_subset_queries_pairs_each_subset_id_with_its_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from secondpass import trec_dl
+
+    monkeypatch.setattr(paths, "SUBSETS_DIR", tmp_path)
+    write_subset(tmp_path / "tiny.txt", ["q2", "q1"], header="test")
+    monkeypatch.setattr(
+        trec_dl, "queries", lambda: {"q1": "one", "q2": "two", "q3": "three"}
+    )
+
+    assert subset_queries("tiny") == {"q2": "two", "q1": "one"}

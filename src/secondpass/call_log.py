@@ -18,6 +18,7 @@ class Usage:
     cost: float | None
     search_units: int | None = None
     total_tokens: int | None = None
+    cached_tokens: int | None = None
 
 
 @dataclass(frozen=True)
@@ -50,7 +51,11 @@ def append_attempt(path: Path, attempt: Attempt) -> None:
 def _attempt(line: str) -> Attempt:
     fields = json.loads(line)
     usage = Usage(
-        fields.pop("cost"), fields.pop("search_units"), fields.pop("total_tokens")
+        fields.pop("cost"),
+        fields.pop("search_units"),
+        fields.pop("total_tokens"),
+        # Call logs written before `cached_tokens` existed lack it: read it as unknown.
+        fields.pop("cached_tokens", None),
     )
     return Attempt(usage=usage, **fields)
 

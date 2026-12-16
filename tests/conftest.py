@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 from vcr import VCR
@@ -24,3 +25,26 @@ def _same_json_body(recorded: Request, sent: Request) -> None:
 
 def pytest_recording_configure(config: pytest.Config, vcr: VCR) -> None:
     vcr.register_matcher("json_body", _same_json_body)
+
+
+def _without_cookies(response: dict[str, Any]) -> dict[str, Any]:
+    """Drop the cookie that the server sets. It has no use in a test."""
+    response["headers"].pop("set-cookie", None)
+    return response
+
+
+@pytest.fixture(scope="module")
+def vcr_config() -> dict[str, object]:
+    """The cassette settings of the OpenRouter adapters.
+
+    The authorization header carries the opened API key, so it is filtered out. The
+    body is matched, so that each test checks the settings of the request, such as
+    the fixed provider and no fallbacks. The answer body is stored decompressed, so
+    that a reader can see it in git.
+    """
+    return {
+        "filter_headers": ["authorization"],
+        "match_on": ["method", "uri", "json_body"],
+        "decode_compressed_response": True,
+        "before_record_response": _without_cookies,
+    }

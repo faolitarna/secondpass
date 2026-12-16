@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from secondpass.config import Settings, require_api_key
+from secondpass.openrouter_errors import no_sdk_retries, openrouter_errors
 from secondpass.record import file_checksum
 from secondpass.rerank import CallFailedError, Scores, Usage, VariantAdapter
 
@@ -21,9 +22,8 @@ if TYPE_CHECKING:
 MODEL = "cohere/rerank-5-pro"
 # The only provider of the model. The routing is fixed to it, with no fallbacks.
 PROVIDER = "Cohere"
+ALLOW_FALLBACKS = False
 TIMEOUT_MS = 30_000
-# The statuses that can succeed on a second try. 401 and 402 cannot.
-RETRYABLE_STATUS_CODES = frozenset({429}) | frozenset(range(500, 600))
 
 
 def run_record(first_stage_path: Path, document_texts_path: Path) -> dict[str, object]:
@@ -31,25 +31,13 @@ def run_record(first_stage_path: Path, document_texts_path: Path) -> dict[str, o
     return {
         "model": MODEL,
         "provider": PROVIDER,
-        "allow_fallbacks": False,
+        "allow_fallbacks": ALLOW_FALLBACKS,
         "top_n": "all candidates",
         "timeout_ms": TIMEOUT_MS,
         "sdk": f"openrouter {version('openrouter')}",
         "first_stage_run": file_checksum(first_stage_path),
         "document_texts": file_checksum(document_texts_path),
     }
-
-
-def _retry_after(headers: object) -> float | None:
-    """The `Retry-After` wait in seconds. A date or a missing header gives `None`."""
-    import httpx
-
-    if not isinstance(headers, httpx.Headers):
-        return None
-    try:
-        return float(headers.get("retry-after", ""))
-    except ValueError:
-        return None
 
 
 def _usage(response: "CreateRerankResponseBody") -> Usage:
@@ -63,9 +51,12 @@ class _Cohere:
     def __init__(self, client: "OpenRouter") -> None:
         self._client = client
 
-    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
+    def score(
+        self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
+    ) -> Scores:
         response = self._call(query, document_texts)
         usage = _usage(response)
+        # A response without a provider name passes: there is nothing to compare.
         if response.provider is not None and response.provider != PROVIDER:
             raise CallFailedError(
                 "wrong-provider",
@@ -85,41 +76,18 @@ class _Cohere:
     def _call(
         self, query: str, document_texts: Sequence[str]
     ) -> "CreateRerankResponseBody":
-        import httpx
-        from openrouter import errors
         from openrouter.operations import CreateRerankResponseBody
-        from openrouter.utils import BackoffStrategy, RetryConfig
 
-        try:
+        with openrouter_errors(TIMEOUT_MS):
             response = self._client.rerank.rerank(
                 model=MODEL,
                 query=query,
                 documents=list(document_texts),
                 top_n=len(document_texts),
-                provider={"only": [PROVIDER], "allow_fallbacks": False},
-                # The seam makes the retries, so that each attempt is in the Call log.
-                retries=RetryConfig("none", BackoffStrategy(0, 0, 1, 0), False),
+                provider={"only": [PROVIDER], "allow_fallbacks": ALLOW_FALLBACKS},
+                retries=no_sdk_retries(),
                 timeout_ms=TIMEOUT_MS,
             )
-        except errors.OpenRouterError as err:
-            raise CallFailedError(
-                str(err.status_code),
-                f"OpenRouter answered {err.status_code}: {err.body}",
-                retryable=err.status_code in RETRYABLE_STATUS_CODES,
-                retry_after=_retry_after(err.headers),
-            ) from err
-        except httpx.TimeoutException as err:
-            raise CallFailedError(
-                "timeout",
-                f"No answer within {TIMEOUT_MS / 1000:.0f} s.",
-                retryable=True,
-            ) from err
-        except httpx.TransportError as err:
-            # Not in the retried errors of AGENTS.md, so it stops with a message.
-            raise CallFailedError(
-                "connection",
-                f"No connection to OpenRouter: {err}",
-            ) from err
         if not isinstance(response, CreateRerankResponseBody):
             raise CallFailedError(
                 "not-json",

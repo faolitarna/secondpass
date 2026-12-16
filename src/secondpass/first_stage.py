@@ -79,6 +79,27 @@ def read_measurements(subset: str, name: str) -> Measurements | None:
     return Measurements.load(paths.measurements_file(subset, name))
 
 
+def check_first_stage_run(
+    stage: FirstStage, subset: str, queries: Mapping[str, str], candidate_count: int
+) -> None:
+    """Raise `StaleFileError` if the existing Run of `stage` is stale.
+
+    The message names the `retrieve` command that makes the Run again.
+    """
+    _check_run_file(subset, stage.name, stage.run_record(queries, candidate_count))
+
+
+def _check_run_file(subset: str, name: str, record: Mapping[str, object]) -> None:
+    """Raise `StaleFileError` if the run file of a Run was not made with `record`."""
+    run_path = paths.run_file(subset, name)
+    check_record(
+        run_path,
+        record,
+        path_to_delete=run_path,
+        command=command_hint("retrieve", subset),
+    )
+
+
 def write_first_stage_runs(
     stages: Sequence[FirstStage],
     subset: str,
@@ -120,13 +141,12 @@ def _read_complete_runs(
 
     The check comes before any slow work, so that a stale file stops early.
     """
-    command = command_hint("retrieve", subset)
     complete_runs: dict[str, Run] = {}
     for name, record in records.items():
         run_path = paths.run_file(subset, name)
         if not run_path.exists():
             continue
-        check_record(run_path, record, path_to_delete=run_path, command=command)
+        _check_run_file(subset, name, record)
         if paths.document_texts_file(subset, name).exists():
             complete_runs[name] = read_run(run_path)
     return complete_runs

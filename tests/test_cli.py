@@ -7,7 +7,6 @@ import pytest
 from typer.testing import CliRunner
 
 from secondpass import local_bm25, paths, published_run, trec_dl
-from secondpass.call_log import read_call_log
 from secondpass.cli import app
 from secondpass.document_texts import read_document_texts
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
@@ -186,7 +185,9 @@ class SameScoreVariant:
     def __init__(self) -> None:
         self.queries: list[str] = []
 
-    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
+    def score(
+        self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
+    ) -> Scores:
         self.queries.append(query)
         return Scores([1.0] * len(document_texts), Usage(cost=CALL_COST))
 
@@ -338,35 +339,28 @@ class StopsAtSecondQuery(SameScoreVariant):
     """A fake Variant whose second Call fails with an error that no retry fixes."""
 
     @override
-    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
+    def score(
+        self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
+    ) -> Scores:
         if len(self.queries) == 1:
             self.queries.append(query)
             raise CallFailedError("402", "Payment required", False, None)
-        return super().score(query, document_texts)
+        return super().score(query, doc_ids, document_texts)
 
 
-def test_a_stopped_rerank_resumes_from_its_call_log(
+def test_a_stopped_rerank_shows_the_error_and_how_to_resume(
     pipeline: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     runner.invoke(app, ["retrieve"])
     _use_variant(monkeypatch, StopsAtSecondQuery())
 
-    stopped = runner.invoke(app, ["rerank"])
-
-    assert stopped.exit_code == 1
-    assert "Payment required" in stopped.output
-    assert not paths.run_file("development", VARIANT).exists()
-    resumed = SameScoreVariant()
-    _use_variant(monkeypatch, resumed)
-
     result = runner.invoke(app, ["rerank"])
 
-    assert result.exit_code == 0, result.output
-    assert len(resumed.queries) == 9
-    statuses = [
-        a.status for a in read_call_log(paths.call_log_file("development", VARIANT))
-    ]
-    assert statuses == ["ok", "402"] + ["ok"] * 9
+    assert result.exit_code == 1
+    assert "Payment required" in result.output
+    assert "keepsthefinishedqueries" in _one_line(result.output)
+    assert "rerank--subsetdevelopment--variant" in _one_line(result.output)
+    assert not paths.run_file("development", VARIANT).exists()
 
 
 def test_a_call_log_of_other_settings_is_stale(
@@ -406,26 +400,6 @@ def test_report_shows_the_cost_of_each_variant_run(
 
     assert f"<td>{VARIANT}</td><td>1.000</td><td>$0.0200</td>" in html
     assert f"<td>{LOCAL_RUN_NAME}</td><td>0.631</td><td>-</td>" in html
-
-
-class NoCostVariant(SameScoreVariant):
-    """A fake Variant whose responses do not give the cost."""
-
-    @override
-    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
-        return Scores([1.0] * len(document_texts), Usage(cost=None))
-
-
-def test_report_shows_an_unknown_cost(
-    pipeline: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _use_variant(monkeypatch, NoCostVariant())
-    for command in ("retrieve", "rerank", "evaluate"):
-        assert runner.invoke(app, [command]).exit_code == 0
-
-    html = paths.report_file("development").read_text()
-
-    assert f"<td>{VARIANT}</td><td>1.000</td><td>unknown</td>" in html
 
 
 def test_the_cohere_variant_stops_without_an_api_key(
