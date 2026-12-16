@@ -1,5 +1,6 @@
 """Runs: the ranked Candidates of each Query, and their TREC run files."""
 
+import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -29,6 +30,25 @@ def rank(candidates: Iterable[ScoredCandidate]) -> list[ScoredCandidate]:
         key=lambda candidate: (candidate.score, candidate.doc_id),
         reverse=True,
     )
+
+
+def rank_keeping_order(candidates: Sequence[ScoredCandidate]) -> list[ScoredCandidate]:
+    """Sort by score, best first. Of equal scores, the input order stays.
+
+    The input is in First stage order. ir_measures sorts a Run again by score and
+    then by document ID, and it ignores the order of the lines. So the order alone
+    cannot keep ties in First stage order: the scores must differ. A score that is
+    not below the score before it becomes the next float below that score. A score
+    that is already below it does not change, so no distinct scores swap places.
+    """
+    ordered = sorted(candidates, key=lambda candidate: candidate.score, reverse=True)
+    result: list[ScoredCandidate] = []
+    for candidate in ordered:
+        score = candidate.score
+        if result and score >= result[-1].score:
+            score = math.nextafter(result[-1].score, -math.inf)
+        result.append(ScoredCandidate(candidate.doc_id, score))
+    return result
 
 
 def top_candidates(

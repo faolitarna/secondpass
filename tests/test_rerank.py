@@ -20,9 +20,13 @@ class LengthVariant:
 
     def __init__(self) -> None:
         self.queries: list[str] = []
+        self.doc_ids: list[Sequence[str]] = []
 
-    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
+    def score(
+        self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
+    ) -> Scores:
         self.queries.append(query)
+        self.doc_ids.append(doc_ids)
         return Scores(
             [float(len(text)) for text in document_texts],
             Usage(cost=0.001, search_units=1, total_tokens=20),
@@ -102,11 +106,13 @@ class FlakyVariant(LengthVariant):
         self.failures = list(failures)
 
     @override
-    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
+    def score(
+        self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
+    ) -> Scores:
         if self.failures:
             self.queries.append(query)
             raise self.failures.pop(0)
-        return super().score(query, document_texts)
+        return super().score(query, doc_ids, document_texts)
 
 
 def _rate_limited(retry_after: float | None = None) -> CallFailedError:
@@ -217,3 +223,34 @@ def test_rerank_does_not_load_the_variant_when_every_query_is_logged(
     run = rerank(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS, must_not_load, call_log)
 
     assert run["q1"][0].doc_id == "long"
+
+
+def test_rerank_gives_the_variant_the_document_ids_in_first_stage_order(
+    tmp_path: Path,
+) -> None:
+    variant = LengthVariant()
+
+    rerank(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS, lambda: variant, tmp_path / "c")
+
+    assert variant.doc_ids == [["short", "long", "mid"]]
+
+
+class SameScoreVariant:
+    """A fake Variant that gives every document the same score."""
+
+    def score(
+        self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
+    ) -> Scores:
+        return Scores([1.0] * len(doc_ids), Usage(cost=None))
+
+
+def test_rerank_keeps_the_first_stage_order_of_tied_scores(tmp_path: Path) -> None:
+    call_log = tmp_path / "v.calls.jsonl"
+
+    run = rerank(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS, SameScoreVariant, call_log)
+
+    assert [candidate.doc_id for candidate in run["q1"]] == ["short", "long", "mid"]
+    scores = [candidate.score for candidate in run["q1"]]
+    assert scores[0] > scores[1] > scores[2]
+    attempt = read_call_log(call_log)[0]
+    assert attempt.scores == {"short": 1.0, "long": 1.0, "mid": 1.0}

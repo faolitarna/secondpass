@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from secondpass.config import Settings, require_api_key
+from secondpass.openrouter_errors import openrouter_errors
 from secondpass.record import file_checksum
 from secondpass.rerank import CallFailedError, Scores, Usage, VariantAdapter
 
@@ -22,8 +23,6 @@ MODEL = "cohere/rerank-5-pro"
 # The only provider of the model. The routing is fixed to it, with no fallbacks.
 PROVIDER = "Cohere"
 TIMEOUT_MS = 30_000
-# The statuses that can succeed on a second try. 401 and 402 cannot.
-RETRYABLE_STATUS_CODES = frozenset({429}) | frozenset(range(500, 600))
 
 
 def run_record(first_stage_path: Path, document_texts_path: Path) -> dict[str, object]:
@@ -40,18 +39,6 @@ def run_record(first_stage_path: Path, document_texts_path: Path) -> dict[str, o
     }
 
 
-def _retry_after(headers: object) -> float | None:
-    """The `Retry-After` wait in seconds. A date or a missing header gives `None`."""
-    import httpx
-
-    if not isinstance(headers, httpx.Headers):
-        return None
-    try:
-        return float(headers.get("retry-after", ""))
-    except ValueError:
-        return None
-
-
 def _usage(response: "CreateRerankResponseBody") -> Usage:
     usage = response.usage
     if usage is None:
@@ -63,7 +50,9 @@ class _Cohere:
     def __init__(self, client: "OpenRouter") -> None:
         self._client = client
 
-    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
+    def score(
+        self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
+    ) -> Scores:
         response = self._call(query, document_texts)
         usage = _usage(response)
         if response.provider is not None and response.provider != PROVIDER:
@@ -85,12 +74,10 @@ class _Cohere:
     def _call(
         self, query: str, document_texts: Sequence[str]
     ) -> "CreateRerankResponseBody":
-        import httpx
-        from openrouter import errors
         from openrouter.operations import CreateRerankResponseBody
         from openrouter.utils import BackoffStrategy, RetryConfig
 
-        try:
+        with openrouter_errors(TIMEOUT_MS):
             response = self._client.rerank.rerank(
                 model=MODEL,
                 query=query,
@@ -101,25 +88,6 @@ class _Cohere:
                 retries=RetryConfig("none", BackoffStrategy(0, 0, 1, 0), False),
                 timeout_ms=TIMEOUT_MS,
             )
-        except errors.OpenRouterError as err:
-            raise CallFailedError(
-                str(err.status_code),
-                f"OpenRouter answered {err.status_code}: {err.body}",
-                retryable=err.status_code in RETRYABLE_STATUS_CODES,
-                retry_after=_retry_after(err.headers),
-            ) from err
-        except httpx.TimeoutException as err:
-            raise CallFailedError(
-                "timeout",
-                f"No answer within {TIMEOUT_MS / 1000:.0f} s.",
-                retryable=True,
-            ) from err
-        except httpx.TransportError as err:
-            # Not in the retried errors of AGENTS.md, so it stops with a message.
-            raise CallFailedError(
-                "connection",
-                f"No connection to OpenRouter: {err}",
-            ) from err
         if not isinstance(response, CreateRerankResponseBody):
             raise CallFailedError(
                 "not-json",

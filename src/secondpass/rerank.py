@@ -18,7 +18,7 @@ from secondpass.call_log import (
     read_call_log,
     scores_by_query,
 )
-from secondpass.runs import Run, ScoredCandidate, rank
+from secondpass.runs import Run, ScoredCandidate, rank_keeping_order
 
 # Settled in AGENTS.md: the seam retries a failed Call up to 3 times.
 MAX_RETRIES = 3
@@ -61,8 +61,12 @@ class CallFailedError(Exception):
 class VariantAdapter(Protocol):
     """The adapter of one Variant: it scores the documents of one Query."""
 
-    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
+    def score(
+        self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
+    ) -> Scores:
         """Score the documents for the Query, in the order given.
+
+        `doc_ids[i]` is the Document ID of `document_texts[i]`, in First stage order.
 
         Raise `CallFailedError` when the Call fails.
         """
@@ -97,7 +101,7 @@ def _attempt_once(
     """
     start = clock()
     try:
-        result = variant.score(call.query, call.texts)
+        result = variant.score(call.query, call.doc_ids, call.texts)
     except CallFailedError as err:
         usage = err.usage or Usage(cost=None)
         failed = Attempt(call.query_id, clock() - start, err.status, usage, None)
@@ -141,6 +145,10 @@ def rerank(
 ) -> Run:
     """Score the Candidates of each Query and sort them by the new score.
 
+    Tied scores keep the First stage order. The scores in the Run change by the
+    smallest step to make that so (see `rank_keeping_order`). The Call log keeps
+    the raw scores.
+
     A Query with a successful attempt in the Call log is not called again. The
     Variant is loaded only when a Query is left to call.
     """
@@ -157,8 +165,8 @@ def rerank(
             texts = [document_texts[doc_id] for doc_id in doc_ids]
             call = _QueryCall(query_id, queries[query_id], doc_ids, texts)
             scores = _call_with_retries(variant, call, call_log, timing)
-        run[query_id] = rank(
-            ScoredCandidate(doc_id, scores[doc_id]) for doc_id in doc_ids
+        run[query_id] = rank_keeping_order(
+            [ScoredCandidate(doc_id, scores[doc_id]) for doc_id in doc_ids]
         )
         after_query()
     return run

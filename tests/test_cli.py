@@ -186,7 +186,9 @@ class SameScoreVariant:
     def __init__(self) -> None:
         self.queries: list[str] = []
 
-    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
+    def score(
+        self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
+    ) -> Scores:
         self.queries.append(query)
         return Scores([1.0] * len(document_texts), Usage(cost=CALL_COST))
 
@@ -338,11 +340,13 @@ class StopsAtSecondQuery(SameScoreVariant):
     """A fake Variant whose second Call fails with an error that no retry fixes."""
 
     @override
-    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
+    def score(
+        self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
+    ) -> Scores:
         if len(self.queries) == 1:
             self.queries.append(query)
             raise CallFailedError("402", "Payment required", False, None)
-        return super().score(query, document_texts)
+        return super().score(query, doc_ids, document_texts)
 
 
 def test_a_stopped_rerank_resumes_from_its_call_log(
@@ -412,7 +416,9 @@ class NoCostVariant(SameScoreVariant):
     """A fake Variant whose responses do not give the cost."""
 
     @override
-    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
+    def score(
+        self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
+    ) -> Scores:
         return Scores([1.0] * len(document_texts), Usage(cost=None))
 
 

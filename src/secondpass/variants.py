@@ -17,6 +17,7 @@ class VariantName(StrEnum):
 
     local_bge = "local-baai-bge-reranker-v2-m3"
     openrouter_cohere = "openrouter-cohere-rerank-5-pro"
+    openrouter_typesafe_jev = "openrouter-typesafe-jev-1.14"
 
 
 @dataclass(frozen=True)
@@ -59,6 +60,18 @@ def _load_cohere() -> VariantAdapter:
     return cohere.load()
 
 
+def _jev_record(first_stage_path: Path, document_texts_path: Path) -> dict[str, object]:
+    from secondpass import jev
+
+    return jev.run_record(first_stage_path, document_texts_path)
+
+
+def _load_jev() -> VariantAdapter:
+    from secondpass import jev
+
+    return jev.load()
+
+
 # Settled in AGENTS.md: the Variants rerank only the Candidates of our own BM25.
 VARIANTS: dict[VariantName, Variant] = {
     VariantName.local_bge: Variant(
@@ -66,6 +79,9 @@ VARIANTS: dict[VariantName, Variant] = {
     ),
     VariantName.openrouter_cohere: Variant(
         VariantName.openrouter_cohere, LOCAL_RUN_NAME, _cohere_record, _load_cohere
+    ),
+    VariantName.openrouter_typesafe_jev: Variant(
+        VariantName.openrouter_typesafe_jev, LOCAL_RUN_NAME, _jev_record, _load_jev
     ),
 }
 

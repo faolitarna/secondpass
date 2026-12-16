@@ -45,7 +45,9 @@ class _Bge:
             MODEL, revision=REVISION, max_length=MAX_LENGTH, device=device()
         )
 
-    def score(self, query: str, document_texts: Sequence[str]) -> Scores:
+    def score(
+        self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
+    ) -> Scores:
         scores = self._model.predict(
             [(query, document_text) for document_text in document_texts],
             batch_size=BATCH_SIZE,

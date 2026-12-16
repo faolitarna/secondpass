@@ -1,8 +1,16 @@
+import math
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
 
-from secondpass.runs import ScoredCandidate, read_run, top_candidates, write_run
+from secondpass.runs import (
+    ScoredCandidate,
+    rank_keeping_order,
+    read_run,
+    top_candidates,
+    write_run,
+)
 
 
 def test_top_candidates_keeps_the_best_k_of_the_subset_queries_in_score_order() -> None:
@@ -61,3 +69,48 @@ def test_an_interrupted_write_keeps_the_old_run_file(
     with pytest.raises(KeyboardInterrupt):
         write_run(path, {"q2": [ScoredCandidate("d2", 2.0)]}, tag="bge")
     assert path.read_text() == old_content
+
+
+def _ir_measures_order(candidates: list[ScoredCandidate]) -> list[str]:
+    """The order in which ir_measures reads a Run: score, then document ID."""
+    ordered = sorted(candidates, key=lambda c: (c.score, c.doc_id), reverse=True)
+    return [candidate.doc_id for candidate in ordered]
+
+
+TIED = [
+    ScoredCandidate("b", 0.5),
+    ScoredCandidate("z", 0.9),
+    ScoredCandidate("a", 0.5),
+    ScoredCandidate("m", 0.5),
+]
+
+
+def test_rank_keeping_order_keeps_the_input_order_of_tied_scores() -> None:
+    ranked = rank_keeping_order(TIED)
+
+    assert [candidate.doc_id for candidate in ranked] == ["z", "b", "a", "m"]
+
+
+def test_rank_keeping_order_makes_the_scores_strictly_decreasing() -> None:
+    scores = [candidate.score for candidate in rank_keeping_order(TIED)]
+
+    assert all(higher > lower for higher, lower in pairwise(scores))
+    assert scores[0] == 0.9
+    assert scores[1] == 0.5
+    assert scores[2] == math.nextafter(0.5, -math.inf)
+    assert scores[3] == math.nextafter(scores[2], -math.inf)
+
+
+def test_rank_keeping_order_does_not_change_untied_scores() -> None:
+    candidates = [ScoredCandidate("a", 0.2), ScoredCandidate("b", 0.7)]
+
+    assert rank_keeping_order(candidates) == [
+        ScoredCandidate("b", 0.7),
+        ScoredCandidate("a", 0.2),
+    ]
+
+
+def test_ir_measures_sorting_gives_the_order_of_rank_keeping_order() -> None:
+    ranked = rank_keeping_order(TIED)
+
+    assert _ir_measures_order(ranked) == [candidate.doc_id for candidate in ranked]

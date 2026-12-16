@@ -1,0 +1,27 @@
+# Built by hand from the real response shape, not recorded: with fallbacks off, a live call cannot show another provider.
+interactions:
+- request:
+    body: '{"model":"typesafe/jev-1.14","questions":{"d1":{"type":"noul","instructions":"Is
+      document `documents.d1` relevant to the `query`? Relevant means it answers the
+      query or contains information that directly addresses it."},"d2":{"type":"noul","instructions":"Is
+      document `documents.d2` relevant to the `query`? Relevant means it answers the
+      query or contains information that directly addresses it."},"d3":{"type":"noul","instructions":"Is
+      document `documents.d3` relevant to the `query`? Relevant means it answers the
+      query or contains information that directly addresses it."}},"state":{"query":"what
+      does a reranker do","documents":{"d1":"BM25 ranks documents by term frequency.","d2":"The
+      weather is sunny today.","d3":"Rerankers reorder BM25 candidates."}},"provider":{"allow_fallbacks":false,"only":["TypeSafe"]}}'
+    headers:
+      content-type:
+      - application/json
+    method: POST
+    uri: https://openrouter.ai/api/alpha/decisions
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      content-type:
+      - application/json
+    body:
+      string: '{"model":"typesafe/jev-1.14-20261014","answers":{"d1":{"type":"noul","noul":0.25},"d2":{"type":"noul","noul":0.02},"d3":{"type":"noul","noul":0.98}},"usage":{"input_tokens":432,"output_tokens":55,"cost":1.8144e-05,"input_tokens_details":{"cached_tokens":0}},"id":"gen-dec-1","provider":"Other"}'
+version: 1
