@@ -54,7 +54,7 @@ def _attempt(line: str) -> Attempt:
         fields.pop("cost"),
         fields.pop("search_units"),
         fields.pop("total_tokens"),
-        # Lines written before the Jev Variant have no such field.
+        # Call logs written before `cached_tokens` existed lack it: read it as unknown.
         fields.pop("cached_tokens", None),
     )
     return Attempt(usage=usage, **fields)
