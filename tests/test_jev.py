@@ -54,7 +54,7 @@ def test_jev_fails_the_call_on_a_refusal(adapter: VariantAdapter) -> None:
     with pytest.raises(CallFailedError) as failure:
         adapter.score(QUERY, DOC_IDS, DOCUMENTS)
 
-    assert failure.value.status == "refusal"
+    assert failure.value.status == "refusal-answer"
     assert failure.value.retryable
     # The refused answer can be billed, so the usage comes with the failure.
     assert failure.value.usage is not None

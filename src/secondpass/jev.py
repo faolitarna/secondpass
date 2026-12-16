@@ -65,22 +65,15 @@ def _usage(response: "DecisionsResponse") -> Usage:
 def _probability_of_yes(
     doc_id: str, response: "DecisionsResponse", usage: Usage
 ) -> float:
+    """The P(yes) of one Candidate. Fail the Call on any other answer."""
     from openrouter.components import DecisionsNoulAnswer
 
     answer = response.answers.get(doc_id)
-    if answer is None:
-        raise CallFailedError(
-            "missing-answer",
-            f"The response has no answer for the document {doc_id}.",
-            retryable=True,
-            usage=usage,
-        )
     if not isinstance(answer, DecisionsNoulAnswer):
-        # The type of a refusal is `refusal`. The model declined this question.
-        status = "refusal" if answer.type == "refusal" else "wrong-answer-type"
+        status = "missing-answer" if answer is None else f"{answer.type}-answer"
         raise CallFailedError(
             status,
-            f"The answer for the document {doc_id} has the type {answer.type}.",
+            f"The response has no `noul` answer for the document {doc_id}.",
             retryable=True,
             usage=usage,
         )
