@@ -25,9 +25,9 @@ from secondpass.rerank import (
     check_variant_run,
     has_first_stage_files,
     make_variant_run,
-    prepare_variant_run,
     read_variant_cost,
     rerank_hint,
+    variant_run_is_current,
 )
 from secondpass.runs import Run, read_run
 from secondpass.subset import subset_queries
@@ -72,31 +72,30 @@ def _stop(message: str) -> NoReturn:
     raise typer.Exit(code=1)
 
 
-def _no_progress(read_count: int) -> None:
-    """The documents reader of a check does not show progress."""
+def _first_stages(
+    read_documents: Callable[[], Iterator[tuple[str, str]]],
+) -> list[FirstStage]:
+    """The adapters of the First stage, in table order.
 
-
-def _first_stage_for_check(name: str) -> FirstStage | None:
-    """The adapter of a First stage Run, or `None` for another name.
-
-    The adapter only builds the record, so its reader of documents is not used.
+    `read_documents` gives each document ID and text. It is read only to build the
+    index of our BM25.
     """
-    from secondpass import trec_dl
     from secondpass.local_bm25 import LocalBm25
     from secondpass.published_run import PublishedBm25
 
-    if name == LOCAL_RUN_NAME:
-        return LocalBm25(paths.index_dir(), lambda: trec_dl.documents(_no_progress))
-    if name == PUBLISHED_RUN_NAME:
-        return PublishedBm25()
-    return None
+    return [LocalBm25(paths.index_dir(), read_documents), PublishedBm25()]
+
+
+def _no_documents() -> Iterator[tuple[str, str]]:
+    """A check of a Run only builds its record, so it never reads the documents."""
+    raise RuntimeError("A check of a Run does not read the documents.")
 
 
 def _check_run(subset: Subset, name: str, queries: dict[str, str]) -> None:
     """Raise `StaleFileError` if the Run `name` is stale or no command writes it."""
-    stage = _first_stage_for_check(name)
-    if stage is not None:
-        check_first_stage_run(stage, subset, queries, CANDIDATE_COUNT)
+    stages = {stage.name: stage for stage in _first_stages(_no_documents)}
+    if name in stages:
+        check_first_stage_run(stages[name], subset, queries, CANDIDATE_COUNT)
         return
     if is_variant(name):
         check_variant_run(subset, VARIANTS[VariantName(name)])
@@ -120,8 +119,7 @@ def retrieve(
     from secondpass import trec_dl
     from secondpass.config import JavaSettings, MissingJavaError, require_java_home
     from secondpass.evaluate import evaluate as evaluate_runs
-    from secondpass.local_bm25 import LocalBm25
-    from secondpass.published_run import PublishedBm25, PublishedRunError
+    from secondpass.published_run import PublishedRunError
 
     try:
         require_java_home(JavaSettings())
@@ -144,7 +142,7 @@ def retrieve(
 
         try:
             runs, kept_run_names = write_first_stage_runs(
-                [LocalBm25(paths.index_dir(), read_documents), PublishedBm25()],
+                _first_stages(read_documents),
                 subset,
                 queries,
                 CANDIDATE_COUNT,
@@ -215,7 +213,7 @@ def rerank(
     queries = subset_queries(subset)
     try:
         _check_run(subset, variant.first_stage, queries)
-        run_is_current = prepare_variant_run(subset, variant)
+        run_is_current = variant_run_is_current(subset, variant)
     except StaleFileError as err:
         _stop(str(err))
     if run_is_current:

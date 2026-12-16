@@ -3,7 +3,7 @@
 An adapter only scores. The seam times each attempt, writes the Call log, resumes
 from it, and retries the attempts that can succeed on a second try.
 
-`prepare_variant_run` checks the files of a Variant Run before any slow work.
+`variant_run_is_current` checks the files of a Variant Run before any slow work.
 `make_variant_run` makes the Run together with its record, and writes the run
 file last. `check_variant_run` checks an existing Run.
 """
@@ -233,24 +233,18 @@ def check_variant_run(subset: str, variant: "Variant") -> None:
 
 
 def _check_call_log(subset: str, variant: "Variant", record: dict[str, object]) -> None:
-    """Raise `StaleFileError` if a stopped `rerank` used other settings.
-
-    A new Call log gets its record before the first Call.
-    """
+    """Raise `StaleFileError` if the Call log of a stopped Run has other settings."""
     call_log = paths.call_log_file(subset, variant.name)
     if call_log.exists():
         command = rerank_hint(subset, variant)
         check_record(call_log, record, path_to_delete=call_log, command=command)
-    else:
-        save_record(call_log, record)
 
 
-def prepare_variant_run(subset: str, variant: "Variant") -> bool:
-    """Check the files of a Variant Run before any slow work.
+def variant_run_is_current(subset: str, variant: "Variant") -> bool:
+    """Whether a current Run of the Variant exists, so there is nothing to make.
 
-    Return `True` when a current Run exists, so there is nothing to make. Raise
-    `StaleFileError` for a stale Run or for a Call log of other settings. A new Call
-    log gets its record here.
+    It checks the files before any slow work and writes nothing. Raise
+    `StaleFileError` for a stale Run or for a Call log of other settings.
     """
     if paths.run_file(subset, variant.name).exists():
         check_variant_run(subset, variant)
@@ -278,10 +272,13 @@ def make_variant_run(
     """
     record = _variant_record(subset, variant)
     _check_call_log(subset, variant, record)
+    call_log = paths.call_log_file(subset, variant.name)
+    if not call_log.exists():
+        # A new Call log gets its record before the first Call.
+        save_record(call_log, record)
     first_stage_path, document_texts_path = _first_stage_files(subset, variant)
     first_stage = read_run(first_stage_path)
     document_texts = read_document_texts(document_texts_path)
-    call_log = paths.call_log_file(subset, variant.name)
     run = rerank(
         first_stage,
         queries,

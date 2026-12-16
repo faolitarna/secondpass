@@ -17,10 +17,10 @@ from secondpass.rerank import (
     check_variant_run,
     has_first_stage_files,
     make_variant_run,
-    prepare_variant_run,
     read_variant_cost,
     rerank,
     rerank_hint,
+    variant_run_is_current,
 )
 from secondpass.runs import ScoredCandidate, read_run, write_run
 from secondpass.variants import Variant, VariantName
@@ -351,34 +351,35 @@ def test_make_variant_run_reports_each_finished_query(data_in: Path) -> None:
     assert finished == ["query", "query"]
 
 
-def test_prepare_finds_nothing_to_make_when_a_current_run_exists(
+def test_a_current_variant_run_leaves_nothing_to_make(
     data_in: Path,
 ) -> None:
     _write_first_stage_files()
     variant = _variant(LengthVariant())
     _make_run(variant, LengthVariant())
 
-    assert prepare_variant_run(SUBSET, variant) is True
+    assert variant_run_is_current(SUBSET, variant) is True
 
 
-def test_prepare_gives_a_new_call_log_its_record(data_in: Path) -> None:
+def test_the_check_before_a_variant_run_writes_nothing(data_in: Path) -> None:
     _write_first_stage_files()
     variant = _variant(LengthVariant())
     call_log = paths.call_log_file(SUBSET, variant.name)
 
-    assert prepare_variant_run(SUBSET, variant) is False
+    assert variant_run_is_current(SUBSET, variant) is False
 
-    assert call_log.with_name(f"{call_log.name}.record.json").exists()
-    assert not call_log.exists()
+    assert not call_log.with_name(f"{call_log.name}.record.json").exists()
 
 
-def test_prepare_stops_on_a_call_log_of_other_settings(data_in: Path) -> None:
+def test_the_check_before_a_variant_run_stops_on_a_stale_call_log(
+    data_in: Path,
+) -> None:
     _write_first_stage_files()
     with pytest.raises(CallFailedError):
         _make_run(_variant(LengthVariant()), StopsAtSecondQuery())
 
     with pytest.raises(StaleFileError) as error:
-        prepare_variant_run(SUBSET, _variant(LengthVariant(), {"model": "other"}))
+        variant_run_is_current(SUBSET, _variant(LengthVariant(), {"model": "other"}))
 
     assert "calls.jsonl" in str(error.value)
 
