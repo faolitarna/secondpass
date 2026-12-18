@@ -50,17 +50,17 @@ class Comparison:
     p_value: float | None
 
 
-def _paired_p_value(first: Sequence[float], second: Sequence[float]) -> float | None:
-    if len(first) < 2:
+def _paired_p_value(differences: Sequence[float]) -> float | None:
+    if len(differences) < 2:
         return None
-    differences = {left - right for left, right in zip(first, second, strict=True)}
-    if len(differences) == 1:
+    if len(set(differences)) == 1:
         # The t statistic has a zero denominator. Use the limiting p-value.
-        return 1.0 if 0.0 in differences else 0.0
+        return 1.0 if differences[0] == 0.0 else 0.0
 
-    from scipy.stats import ttest_rel
+    from scipy.stats import ttest_1samp
 
-    return float(ttest_rel(first, second).pvalue)
+    # A paired t-test is a one-sample t-test of the paired differences.
+    return float(ttest_1samp(differences, 0).pvalue)
 
 
 def _paired_comparisons(
@@ -75,7 +75,7 @@ def _paired_comparisons(
             wins=sum(delta > 0 for delta in differences),
             ties=differences.count(0.0),
             losses=sum(delta < 0 for delta in differences),
-            p_value=_paired_p_value(left, right),
+            p_value=_paired_p_value(differences),
         )
 
 
@@ -89,10 +89,12 @@ def compare(methods: Sequence[tuple[str, Quality]]) -> list[Comparison]:
         for index, row in enumerate(rows)
         if row.p_value is not None
     ]
-    if tests:
-        from statsmodels.stats.multitest import multipletests
+    if len(tests) != 6:
+        return [replace(row, p_value=None) for row in rows]
 
-        adjusted = multipletests([p for _, p in tests], method="holm")[1]
-        for (index, _), p_value in zip(tests, adjusted, strict=True):
-            rows[index] = replace(rows[index], p_value=float(p_value))
+    from statsmodels.stats.multitest import multipletests
+
+    adjusted = multipletests([p for _, p in tests], method="holm")[1]
+    for (index, _), p_value in zip(tests, adjusted, strict=True):
+        rows[index] = replace(rows[index], p_value=float(p_value))
     return rows

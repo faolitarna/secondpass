@@ -13,7 +13,7 @@ from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measureme
 from secondpass.rerank import CallFailedError, Scores, Usage, make_variant_run
 from secondpass.runs import Run, ScoredCandidate, read_run, write_run
 from secondpass.subset import read_subset, subset_queries
-from secondpass.variant_runs import current_passes
+from secondpass.variant_runs import current_folder, current_passes
 from secondpass.variants import VARIANTS, VariantName
 
 runner = CliRunner()
@@ -221,7 +221,7 @@ def test_rerank_reads_the_candidates_of_the_local_run(
     result = runner.invoke(app, ["rerank"])
 
     assert result.exit_code == 0, result.output
-    reranked = read_run(current_passes("development", VARIANT)[0].path)
+    reranked = read_run(current_passes("development", VARIANT)[1].path)
     assert [
         candidate.doc_id for candidate in reranked[_development_query_ids()[0]]
     ] == ["only-ours"]
@@ -241,13 +241,13 @@ def test_a_reranked_run_of_an_older_first_stage_is_stale(
     paths.run_file("development", LOCAL_RUN_NAME).unlink()
     monkeypatch.setattr(FakeLocalBm25, "retrieve", _find_only_ours)
     runner.invoke(app, ["retrieve"])
-    old_run_text = current_passes("development", VARIANT)[0].path.read_text()
+    old_run_text = current_passes("development", VARIANT)[1].path.read_text()
 
     result = runner.invoke(app, [command])
 
     assert result.exit_code == 1
     assert "first_stage_runchanged" in _one_line(result.output)
-    assert current_passes("development", VARIANT)[0].path.read_text() == old_run_text
+    assert current_passes("development", VARIANT)[1].path.read_text() == old_run_text
     assert not paths.scores_file("development").exists()
 
 
@@ -361,7 +361,7 @@ def test_a_stopped_rerank_shows_the_error_and_how_to_resume(
     assert "Payment required" in result.output
     assert "keepsthefinishedqueries" in _one_line(result.output)
     assert "rerank--subsetdevelopment--variant" in _one_line(result.output)
-    assert not current_passes("development", VARIANT)[0].path.exists()
+    assert not current_passes("development", VARIANT)[1].path.exists()
 
 
 def test_a_call_log_of_other_settings_is_stale(
@@ -473,7 +473,7 @@ def test_evaluate_reads_each_variant_log_once_in_table_order(
 
     assert result.exit_code == 0, result.output
     assert reads == [
-        current_passes("development", name)[0].call_log for name in sorted(VARIANTS)
+        current_passes("development", name)[1].call_log for name in sorted(VARIANTS)
     ]
 
 
@@ -484,8 +484,8 @@ def test_bad_call_log_stops_command_with_file_and_line(
     assert runner.invoke(app, ["retrieve"]).exit_code == 0
     assert runner.invoke(app, ["rerank"]).exit_code == 0
     if command == "rerank":
-        current_passes("development", VARIANT)[0].path.unlink()
-    log = current_passes("development", VARIANT)[0].call_log
+        current_passes("development", VARIANT)[1].path.unlink()
+    log = current_passes("development", VARIANT)[1].call_log
     log.write_text("{")
 
     result = runner.invoke(app, [command])
@@ -521,6 +521,21 @@ def test_rerank_passes_resume_and_evaluate_the_current_set(
     html = paths.report_file("development").read_text()
     assert f"<td>{VARIANT}</td><td>3</td><td>1.000</td>" in html
     assert "<h2>Head-to-head comparisons</h2>" in html
+    assert "<td>0</td><td>0</td><td>10</td><td>-</td>" in html
+
+    removed = current_passes("development", VARIANT)[2]
+    removed.path.parent.rename(pipeline / "removed-pass")
+    result = runner.invoke(app, command)
+    assert result.exit_code == 0, result.output
+    assert len(reranker.queries) == 50
+    passes = current_passes("development", VARIANT)
+    assert list(passes) == [1, 2, 3]
+    assert passes[2].id != removed.id
+
+    current_folder("development", VARIANT).rename(pipeline / "archived-set")
+    result = runner.invoke(app, ["evaluate"])
+    assert result.exit_code == 0, result.output
+    assert VARIANT not in paths.report_file("development").read_text()
 
 
 def test_rerank_resumes_the_interrupted_pass_and_skips_the_completed_one(

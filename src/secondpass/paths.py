@@ -42,12 +42,22 @@ def run_file(subset: str, name: str) -> Path:
 
 def call_log_file(subset: str, variant: str) -> Path:
     """The Call log of one Variant Run, next to its run file."""
-    return runs_dir(subset) / f"{variant}.calls.jsonl"
+    return call_log_for(run_file(subset, variant))
+
+
+def call_log_for(run_path: Path) -> Path:
+    """The Call log next to a Variant Run file."""
+    return run_path.with_suffix(".calls.jsonl")
 
 
 def variant_measurements_file(subset: str, variant: str) -> Path:
     """The measurements of one Variant Run, next to its Call log."""
-    return runs_dir(subset) / f"{variant}.measurements.json"
+    return variant_measurements_for(run_file(subset, variant))
+
+
+def variant_measurements_for(run_path: Path) -> Path:
+    """The measurements next to a Variant Run file."""
+    return run_path.with_suffix(".measurements.json")
 
 
 def scores_file(subset: str) -> Path:

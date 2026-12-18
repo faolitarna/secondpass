@@ -36,7 +36,9 @@ def variant_report_data(
         attempts = read_call_log(run.call_log)
         costs[name] = run_cost(attempts)
         measurements = VariantMeasurements.load(run.measurements)
-        rows.append(LatencyRow(run.label, latency_of(attempts), measurements))
+        rows.append(
+            LatencyRow(run.label, latency_of(attempts), measurements, costs[name])
+        )
     return costs, rows
 
 
@@ -56,7 +58,11 @@ def _total_cost(names: Sequence[str], costs: Mapping[str, float | None]) -> str:
         return "-"
     if any(cost is None for cost in billed):
         return "unknown"
-    return f"${sum(cost for cost in billed if cost is not None):.4f}"
+    return _format_cost(sum(cost for cost in billed if cost is not None))
+
+
+def _format_cost(cost: float | None) -> str:
+    return "unknown" if cost is None else f"${cost:.4f}"
 
 
 def _quality_rows(
@@ -109,7 +115,9 @@ def render_report(
         metrics=evaluation.metrics,
         rows=rows,
         comparisons=compare(methods),
-        latency_columns=LATENCY_COLUMNS,
-        latency_cells=[latency_cells(row) for row in latency_rows],
+        latency_columns=(*LATENCY_COLUMNS, "Cost"),
+        latency_cells=[
+            (*latency_cells(row), _format_cost(row.cost)) for row in latency_rows
+        ],
         latency_note=LATENCY_NOTE,
     )

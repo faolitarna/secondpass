@@ -98,6 +98,7 @@ class LatencyRow:
     run_name: str
     latency: Latency
     measurements: VariantMeasurements | None
+    cost: float | None = None
 
 
 def _seconds(value: float | None) -> str:

@@ -498,6 +498,10 @@ def test_a_fresh_call_log_clears_old_measurements_before_making_calls(
     call_log = paths.call_log_file(SUBSET, variant.name)
     call_log.unlink()
 
+    def load_fresh() -> LengthVariant:
+        assert read_variant_measurements(SUBSET, variant.name) is None
+        return LengthVariant()
+
     def stop_after_last_query() -> None:
         if len(read_call_log(call_log)) == len(TWO_QUERIES):
             raise RuntimeError("interrupted before writing the Run")
@@ -507,17 +511,22 @@ def test_a_fresh_call_log_clears_old_measurements_before_making_calls(
             SUBSET,
             variant,
             TWO_QUERIES,
-            LengthVariant,
+            load_fresh,
             after_query=stop_after_last_query,
+            clock=_load_clock(4.0, 5.0),
         )
 
     assert not paths.run_file(SUBSET, variant.name).exists()
-    assert read_variant_measurements(SUBSET, variant.name) is None
+    assert read_variant_measurements(SUBSET, variant.name) == VariantMeasurements(
+        "Test chip", "15.1", "mps", 1.0
+    )
 
     make_variant_run(SUBSET, variant, TWO_QUERIES, LengthVariant)
 
     assert paths.run_file(SUBSET, variant.name).exists()
-    assert read_variant_measurements(SUBSET, variant.name) is None
+    assert read_variant_measurements(SUBSET, variant.name) == VariantMeasurements(
+        "Test chip", "15.1", "mps", 1.0
+    )
 
 
 def test_make_variant_run_reports_each_finished_query(data_in: Path) -> None:

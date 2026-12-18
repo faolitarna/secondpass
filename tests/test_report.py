@@ -64,7 +64,7 @@ def test_report_shows_the_latency_table_apart_from_the_quality_table() -> None:
         first_started_at="2026-12-18T10:00:00+00:00",
         last_started_at="2026-12-18T10:05:00+00:00",
     )
-    rows = [LatencyRow("perfect", latency, None)]
+    rows = [LatencyRow("perfect", latency, None, 0.0123)]
 
     html = render_report(_evaluation(), {}, rows)
 
@@ -76,7 +76,7 @@ def test_report_shows_the_latency_table_apart_from_the_quality_table() -> None:
     assert (
         "<tr><td>perfect</td><td>9</td><td>1.50 s</td><td>2.25 s</td><td>7.00 s</td>"
         "<td>2</td><td>-</td><td>-</td>"
-        "<td>2026-12-18 10:00:00 to 10:05:00</td></tr>"
+        "<td>2026-12-18 10:00:00 to 10:05:00</td><td>$0.0123</td></tr>"
     ) in html
     assert "Only the successful attempt of a Query counts" in html
 

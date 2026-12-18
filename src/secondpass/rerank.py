@@ -272,11 +272,9 @@ def variant_run_is_current(
 
 
 class _TimedLoad:
-    """Loads the Variant and times the load, if the load happens at all.
+    """Load a Variant and save its measurements before the first Call.
 
-    The load time is reported only for a Variant with a `model_is_cached` hook
-    whose model was in the cache before the load, because a first load includes
-    the download. `seconds` stays `None` otherwise.
+    Only time a cached model load. The first load can include a download.
     """
 
     def __init__(
@@ -284,21 +282,22 @@ class _TimedLoad:
         variant: "Variant",
         load_variant: Callable[[], VariantAdapter],
         clock: Callable[[], float],
+        measurements_path: Path,
     ) -> None:
         self._variant = variant
         self._load_variant = load_variant
         self._clock = clock
-        self.seconds: float | None = None
-        self.loaded = False
+        self._measurements_path = measurements_path
 
     def __call__(self) -> VariantAdapter:
         is_cached = self._variant.model_is_cached
         was_cached = is_cached is not None and is_cached()
         start = self._clock()
         adapter = self._load_variant()
-        self.loaded = True
-        if was_cached:
-            self.seconds = self._clock() - start
+        seconds = self._clock() - start if was_cached else None
+        variant_measurements.measure_variant(self._variant.torch_device, seconds).save(
+            self._measurements_path
+        )
         return adapter
 
 
@@ -316,7 +315,7 @@ def make_variant_run(
 
     The cost is `None` when it is unknown. The Call log is checked before any slow
     work. A fresh Call log starts without any previous measurements. If this
-    invocation loads the Variant, it saves measurements before writing the Run.
+    invocation loads the Variant, it saves measurements before making Calls.
     The run file is last, after its record. `after_query` is called after each
     Query. `clock` times the load of the Variant.
 
@@ -336,7 +335,7 @@ def make_variant_run(
     first_stage_path, document_texts_path = _first_stage_files(subset, variant)
     first_stage = read_run(first_stage_path)
     document_texts = read_document_texts(document_texts_path)
-    load = _TimedLoad(variant, load_variant, clock)
+    load = _TimedLoad(variant, load_variant, clock, measurements_path)
     ranked = rerank(
         first_stage,
         queries,
@@ -345,10 +344,6 @@ def make_variant_run(
         call_log,
         after_query=after_query,
     )
-    if load.loaded:
-        variant_measurements.measure_variant(variant.torch_device, load.seconds).save(
-            measurements_path
-        )
     save_record(files.path, record)
     write_run(files.path, ranked, tag=variant.name)
     return run_cost(read_call_log(call_log))

@@ -41,9 +41,10 @@ from secondpass.variant_runs import (
     VariantRun,
     add_passes,
     completed_runs,
-    current_folder,
     current_passes,
     legacy_run,
+    lock_variant,
+    uses_passes,
 )
 from secondpass.variants import VARIANTS, Variant, VariantName, is_variant
 
@@ -222,17 +223,14 @@ def _prepare_passes(
     legacy = legacy_run(subset, variant.name)
     keep_legacy = (
         passes is None
-        and not current_folder(subset, variant.name).is_dir()
+        and not uses_passes(subset, variant.name)
         and (legacy.path.is_file() or legacy.call_log.is_file())
     )
+    known = [legacy] if keep_legacy else list(existing.values())
+    completed = {run for run in known if variant_run_is_current(subset, variant, run)}
     if keep_legacy:
-        existing = [legacy]
-    completed = {
-        run for run in existing if variant_run_is_current(subset, variant, run)
-    }
-    if keep_legacy:
-        return existing, completed
-    count = passes if passes is not None else max(len(existing), 1)
+        return known, completed
+    count = passes if passes is not None else max(existing, default=1)
     return add_passes(subset, variant.name, existing, count), completed
 
 
@@ -255,9 +253,16 @@ def rerank(
     queries = subset_queries(subset)
     try:
         _check_run(subset, variant.first_stage, queries)
-        runs, completed = _prepare_passes(subset, variant, passes)
-    except StaleFileError as err:
+        with lock_variant(subset, variant_name):
+            _run_passes(subset, variant, queries, passes)
+    except (StaleFileError, InvalidDataError) as err:
         _stop(str(err))
+
+
+def _run_passes(
+    subset: Subset, variant: Variant, queries: dict[str, str], passes: int | None
+) -> None:
+    runs, completed = _prepare_passes(subset, variant, passes)
     for run in runs:
         if run in completed:
             console.print(
@@ -319,7 +324,10 @@ def evaluate(
     from secondpass.evaluate import evaluate as evaluate_runs
     from secondpass.report import render_report, variant_report_data
 
-    first_stage_paths, variants = _evaluation_inputs(subset)
+    try:
+        first_stage_paths, variants = _evaluation_inputs(subset)
+    except InvalidDataError as err:
+        _stop(str(err))
     if not first_stage_paths and not variants:
         _stop(
             f"No run files in {paths.runs_dir(subset)}. "

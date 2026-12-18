@@ -1809,6 +1809,7 @@ name = "secondpass"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "filelock" },
     { name = "ir-datasets" },
     { name = "ir-measures" },
     { name = "jinja2" },
@@ -1834,6 +1835,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "filelock", specifier = ">=4.4.1" },
     { name = "ir-datasets", specifier = ">=0.6.3" },
     { name = "ir-measures", specifier = ">=0.4.3" },
     { name = "jinja2", specifier = ">=3.1.6" },

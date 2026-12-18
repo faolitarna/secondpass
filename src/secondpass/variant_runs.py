@@ -2,16 +2,25 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Generator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
+from filelock import FileLock, Timeout
+
 from secondpass import paths
+from secondpass.files import InvalidDataError
 from secondpass.record import StaleFileError
 
 if TYPE_CHECKING:
     from secondpass.variants import VariantName
+
+
+_PASS_NAME = re.compile(r"pass-([0-9]+)-[0-9a-f]{32}")
 
 
 @dataclass(frozen=True)
@@ -20,6 +29,7 @@ class VariantRun:
 
     variant: VariantName
     path: Path
+    pass_number: int | None = None
 
     @property
     def id(self) -> str:
@@ -29,20 +39,19 @@ class VariantRun:
     @property
     def label(self) -> str:
         """A readable Run name for tables."""
-        if self.id == self.variant:
+        if self.pass_number is None:
             return self.id
-        number = self.id.split("-", maxsplit=2)[1].lstrip("0")
-        return f"{self.variant} / pass {number}"
+        return f"{self.variant} / pass {self.pass_number}"
 
     @property
     def call_log(self) -> Path:
         """The Call log next to the Run file."""
-        return self.path.with_suffix(".calls.jsonl")
+        return paths.call_log_for(self.path)
 
     @property
     def measurements(self) -> Path:
         """The measurements next to the Call log."""
-        return self.path.with_suffix(".measurements.json")
+        return paths.variant_measurements_for(self.path)
 
 
 def legacy_run(subset: str, variant: VariantName) -> VariantRun:
@@ -52,40 +61,67 @@ def legacy_run(subset: str, variant: VariantName) -> VariantRun:
 
 def current_folder(subset: str, variant: VariantName) -> Path:
     """The folder that holds the current set of passes of a Variant."""
-    return paths.runs_dir(subset) / variant
+    return paths.runs_dir(subset) / variant / "current"
 
 
-def current_passes(subset: str, variant: VariantName) -> list[VariantRun]:
-    """The allocated passes in order, including ones that have yet to finish."""
-    return [
-        VariantRun(variant, folder / f"{folder.name}.run")
-        for folder in sorted(current_folder(subset, variant).glob("pass-*"))
-        if folder.is_dir()
-    ]
+def uses_passes(subset: str, variant: VariantName) -> bool:
+    """Whether the Variant has switched from the original flat Run layout."""
+    return current_folder(subset, variant).parent.is_dir()
+
+
+def current_passes(subset: str, variant: VariantName) -> dict[int, VariantRun]:
+    """The allocated passes by number, including ones that have yet to finish."""
+    passes = {}
+    for folder in current_folder(subset, variant).glob("pass-*"):
+        match = _PASS_NAME.fullmatch(folder.name)
+        if match is None or not folder.is_dir():
+            raise InvalidDataError(
+                f"{folder} has an invalid pass name or is not a folder."
+            )
+        number = int(match[1])
+        if number < 1 or number in passes:
+            raise InvalidDataError(f"{folder} has a duplicate or invalid pass number.")
+        passes[number] = VariantRun(variant, folder / f"{folder.name}.run", number)
+    return dict(sorted(passes.items()))
 
 
 def add_passes(
-    subset: str, variant: VariantName, passes: list[VariantRun], count: int
+    subset: str, variant: VariantName, passes: dict[int, VariantRun], count: int
 ) -> list[VariantRun]:
-    """Allocate IDs before making Calls so an interrupted pass keeps its ID."""
+    """Fill missing pass numbers before making Calls so each Run keeps its ID."""
     folder = current_folder(subset, variant)
-    if len(passes) > count:
+    if max(passes, default=0) > count:
         raise StaleFileError(
-            f"{folder} has {len(passes)} passes. Move it out of the Run folder "
-            f"to start a new set of {count}."
+            f"{folder} already has a pass numbered above {count}. Move the "
+            f"folder out of the Run folder to start a new set of {count}."
         )
-    new_passes = []
-    for number in range(len(passes) + 1, count + 1):
-        run_id = f"pass-{number:04d}-{uuid4().hex}"
-        pass_folder = folder / run_id
-        pass_folder.mkdir(parents=True)
-        new_passes.append(VariantRun(variant, pass_folder / f"{run_id}.run"))
-    return passes + new_passes
+    for number in range(1, count + 1):
+        if number not in passes:
+            run_id = f"pass-{number:04d}-{uuid4().hex}"
+            pass_folder = folder / run_id
+            pass_folder.mkdir(parents=True)
+            passes[number] = VariantRun(variant, pass_folder / f"{run_id}.run", number)
+    return [passes[number] for number in range(1, count + 1)]
 
 
 def completed_runs(subset: str, variant: VariantName) -> list[VariantRun]:
     """Find completed Runs in the current set or the older single Run."""
-    passes = current_passes(subset, variant)
-    if not current_folder(subset, variant).is_dir():
-        passes = [legacy_run(subset, variant)]
-    return [run for run in passes if run.path.is_file()]
+    if uses_passes(subset, variant):
+        runs = current_passes(subset, variant).values()
+        return [run for run in runs if run.path.is_file()]
+    legacy = legacy_run(subset, variant)
+    return [legacy] if legacy.path.is_file() else []
+
+
+@contextmanager
+def lock_variant(subset: str, variant: VariantName) -> Generator[None]:
+    """Give one rerank command access to this Variant's Run files at a time."""
+    lock = FileLock(paths.runs_dir(subset) / f".{variant}.lock", timeout=0)
+    try:
+        lock.acquire()
+    except Timeout as err:
+        raise InvalidDataError(f"{variant} is already running on {subset}.") from err
+    try:
+        yield
+    finally:
+        lock.release()
