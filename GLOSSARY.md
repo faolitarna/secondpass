@@ -60,9 +60,13 @@ local **Reranker** also makes one **Call** for each **Query**. A failed
 
 **Call log**:
 The file that records each attempt of each **Call** of one **Variant**
-**Run**: the seconds, the status, the cost, the usage and the scores. It is
-`<variant>.calls.jsonl`, next to the **Run**. A stopped `rerank` command
-resumes from it.
+**Run**: the start time in UTC, the seconds, the status, the cost, the usage
+and the scores. It is `<variant>.calls.jsonl`, next to the **Run**. A stopped
+`rerank` command resumes from it.
+
+**Cold start**:
+The first **Query** of a **Call log**. The report shows its seconds apart, and
+p50 and p95 leave it out.
 
 **Metric**:
 A way to score a **Run** against the **Qrels**, for example nDCG@10.

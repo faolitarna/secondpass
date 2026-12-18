@@ -15,5 +15,17 @@
 {% endfor %}
 </tbody>
 </table>
+{% if latency_cells %}
+<h2>Latency</h2>
+<table>
+<thead><tr>{% for column in latency_columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for cells in latency_cells %}
+<tr>{% for cell in cells %}<td>{{ cell }}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+<p>{{ latency_note }}</p>
+{% endif %}
 </body>
 </html>

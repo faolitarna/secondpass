@@ -45,6 +45,11 @@ def call_log_file(subset: str, variant: str) -> Path:
     return runs_dir(subset) / f"{variant}.calls.jsonl"
 
 
+def variant_measurements_file(subset: str, variant: str) -> Path:
+    """The measurements of one Variant Run, next to its Call log."""
+    return runs_dir(subset) / f"{variant}.measurements.json"
+
+
 def scores_file(subset: str) -> Path:
     """The scores that `evaluate` writes, next to the report."""
     return RESULTS_DIR / subset / "scores.json"
@@ -61,7 +66,7 @@ def document_texts_file(subset: str, run_name: str) -> Path:
 
 
 def measurements_file(subset: str, run_name: str) -> Path:
-    """The measurements of one Run, such as its indexing time."""
+    """The measurements of a First stage Run, such as its indexing time."""
     return RESULTS_DIR / subset / "measurements" / f"{run_name}.json"
 
 

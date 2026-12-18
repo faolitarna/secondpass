@@ -26,12 +26,19 @@ class Variant:
 
     `record` gets the paths of the First stage Run and of its document texts.
     `load` builds the adapter; heavy libraries load only then.
+
+    Two hooks hold facts of a local model. `torch_device` names the device that
+    the model runs on. `model_is_cached` tells whether the weights are in the local
+    cache, so a load that has to download them can be told apart. A Variant that
+    calls an API has neither.
     """
 
     name: VariantName
     first_stage: str
     record: Callable[[Path, Path], dict[str, object]]
     load: Callable[[], VariantAdapter]
+    torch_device: Callable[[], str] | None = None
+    model_is_cached: Callable[[], bool] | None = None
 
 
 def _bge_record(first_stage_path: Path, document_texts_path: Path) -> dict[str, object]:
@@ -44,6 +51,18 @@ def _load_bge() -> VariantAdapter:
     from secondpass import bge
 
     return bge.load()
+
+
+def _bge_torch_device() -> str:
+    from secondpass import bge
+
+    return bge.device()
+
+
+def _bge_model_is_cached() -> bool:
+    from secondpass import bge
+
+    return bge.model_is_cached()
 
 
 def _cohere_record(
@@ -76,7 +95,12 @@ def _load_jev() -> VariantAdapter:
 # section "Pipeline": the Variants rerank only the Candidates of our BM25.
 VARIANTS: dict[VariantName, Variant] = {
     VariantName.local_bge: Variant(
-        VariantName.local_bge, LOCAL_RUN_NAME, _bge_record, _load_bge
+        VariantName.local_bge,
+        LOCAL_RUN_NAME,
+        _bge_record,
+        _load_bge,
+        torch_device=_bge_torch_device,
+        model_is_cached=_bge_model_is_cached,
     ),
     VariantName.openrouter_cohere: Variant(
         VariantName.openrouter_cohere, LOCAL_RUN_NAME, _cohere_record, _load_cohere

@@ -16,3 +16,5 @@ owner: "I want to see retries".
 
 - The seam writes the Run file only when every Query is in the Call log.
 - Latency comes from the seconds that the seam logs for each attempt.
+- The seam also times the load of a Variant, and writes the measurements file
+  of the Run before the run file.

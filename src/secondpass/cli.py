@@ -10,7 +10,7 @@ from rich.console import Console
 from rich.progress import Progress
 
 from secondpass import paths
-from secondpass.evaluate import Evaluation
+from secondpass.files import InvalidDataError
 from secondpass.first_stage import (
     LOCAL_RUN_NAME,
     PUBLISHED_RUN_NAME,
@@ -26,13 +26,17 @@ from secondpass.rerank import (
     check_variant_run,
     has_first_stage_files,
     make_variant_run,
-    read_variant_cost,
     rerank_hint,
     variant_run_is_current,
 )
 from secondpass.runs import Run, read_run
 from secondpass.subset import subset_queries
-from secondpass.tables import difference_table, first_stage_table, means_table
+from secondpass.tables import (
+    difference_table,
+    first_stage_table,
+    latency_table,
+    means_table,
+)
 from secondpass.variants import VARIANTS, Variant, VariantName, is_variant
 
 app = typer.Typer(
@@ -191,7 +195,7 @@ def _make_variant_run_with_progress(
                 lambda: _load_variant(variant),
                 after_query=lambda: progress.advance(task),
             )
-        except (StaleFileError, MissingApiKeyError) as err:
+        except (StaleFileError, MissingApiKeyError, InvalidDataError) as err:
             _stop(str(err))
         except CallFailedError as err:
             _stop(
@@ -265,7 +269,7 @@ def evaluate(
     """Score each run against the qrels and write the HTML report."""
     from secondpass import trec_dl
     from secondpass.evaluate import evaluate as evaluate_runs
-    from secondpass.report import render_report
+    from secondpass.report import render_report, variant_report_data
 
     run_paths = _run_files_in_table_order(subset)
     if not run_paths:
@@ -284,21 +288,19 @@ def evaluate(
     runs = _read_checked_runs(subset, run_paths, queries)
     evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
 
+    try:
+        costs, latency_rows = variant_report_data(evaluation)
+    except InvalidDataError as err:
+        _stop(str(err))
+
     out = paths.scores_file(subset)
     evaluation.save(out)
     console.print(means_table(evaluation))
+    if latency_rows:
+        console.print(latency_table(subset, latency_rows))
     if bm25_verification:
         console.print(difference_table(evaluation, queries))
     report = paths.report_file(subset)
-    report.write_text(render_report(evaluation, _variant_costs(subset, evaluation)))
+    report.write_text(render_report(evaluation, costs, latency_rows))
     console.print(f"Wrote {out}.")
     console.print(f"Report: {report.as_uri()}")
-
-
-def _variant_costs(subset: Subset, evaluation: Evaluation) -> dict[str, float | None]:
-    """The cost of each Variant Run, from its Call log. `None` if it is unknown."""
-    return {
-        run_name: read_variant_cost(subset, run_name)
-        for run_name in evaluation.run_names
-        if is_variant(run_name)
-    }

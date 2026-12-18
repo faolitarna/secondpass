@@ -17,6 +17,8 @@ REVISION = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
 # MS MARCO documents are short; 512 tokens keep the memory low on a laptop.
 MAX_LENGTH = 512
 BATCH_SIZE = 32
+# The weights file of the pinned revision.
+WEIGHTS_FILE = "model.safetensors"
 
 
 def run_record(first_stage_path: Path, document_texts_path: Path) -> dict[str, object]:
@@ -35,6 +37,19 @@ def device() -> str:
     import torch
 
     return "mps" if torch.backends.mps.is_available() else "cpu"
+
+
+def model_is_cached() -> bool:
+    """Whether the weights file of the pinned revision is in the local cache.
+
+    It checks the weights, not `config.json`, because a download that stopped
+    early can leave the small files without the weights. A load that finds no
+    weights there downloads them, so its time says little about the model.
+    """
+    from huggingface_hub import try_to_load_from_cache
+
+    cached = try_to_load_from_cache(MODEL, WEIGHTS_FILE, revision=REVISION)
+    return isinstance(cached, str)
 
 
 class _Bge:

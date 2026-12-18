@@ -7,6 +7,27 @@ from vcr import VCR
 from vcr.request import Request
 
 from secondpass import paths
+from secondpass.latency import Latency, LatencyRow
+from secondpass.variant_measurements import VariantMeasurements
+
+
+@pytest.fixture
+def local_latency_row() -> LatencyRow:
+    return LatencyRow(
+        run_name="local-bge",
+        latency=Latency(
+            query_count=99,
+            p50=1.234,
+            p95=2.5,
+            cold_start_seconds=7.0,
+            retries=3,
+            first_started_at="2026-12-18T11:00:00.123456+01:00",
+            last_started_at="2026-12-18T10:09:30+00:00",
+        ),
+        measurements=VariantMeasurements(
+            chip="Apple M2 Pro", macos="26.1", torch_device="mps", load_seconds=4.5
+        ),
+    )
 
 
 @pytest.fixture

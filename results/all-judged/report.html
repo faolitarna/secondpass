@@ -19,9 +19,25 @@
 
 <tr><td>openrouter-cohere-rerank-5-pro</td><td>0.729</td><td>$0.0422</td></tr>
 
-<tr><td>openrouter-typesafe-jev-1.14</td><td>0.723</td><td>$0.0591</td></tr>
+<tr><td>openrouter-typesafe-jev-1.14</td><td>0.719</td><td>$0.0591</td></tr>
 
 </tbody>
 </table>
+
+<h2>Latency</h2>
+<table>
+<thead><tr><th>Run</th><th>n</th><th>p50</th><th>p95</th><th>cold start</th><th>retries</th><th>load time</th><th>hardware</th><th>UTC window</th></tr></thead>
+<tbody>
+
+<tr><td>local-baai-bge-reranker-v2-m3</td><td>96</td><td>2.58 s</td><td>3.20 s</td><td>3.42 s</td><td>0</td><td>10.25 s</td><td>Apple M1 Pro, macOS 27.3, mps</td><td>2026-12-18 15:08:24 to 15:12:39</td></tr>
+
+<tr><td>openrouter-cohere-rerank-5-pro</td><td>96</td><td>0.52 s</td><td>0.74 s</td><td>1.21 s</td><td>1</td><td>-</td><td>Apple M1 Pro, macOS 27.3</td><td>2026-12-18 15:12:44 to 15:13:41</td></tr>
+
+<tr><td>openrouter-typesafe-jev-1.14</td><td>96</td><td>0.34 s</td><td>0.46 s</td><td>0.58 s</td><td>0</td><td>-</td><td>Apple M1 Pro, macOS 27.3</td><td>2026-12-18 15:13:43 to 15:14:17</td></tr>
+
+</tbody>
+</table>
+<p>Only the successful attempt of a Query counts. Retries are counted apart. The first Query of the Call log is the cold start; p50 and p95 leave it out, and n counts the other Queries. The load time is apart from the cold start, and is empty when the model was not cached, because a first load includes the download.</p>
+
 </body>
 </html>

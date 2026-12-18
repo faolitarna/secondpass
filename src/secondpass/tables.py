@@ -1,11 +1,17 @@
 """The Rich tables that the commands print: the scores and costs of the Runs."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from rich.table import Table
 
 from secondpass.evaluate import NDCG, Evaluation
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
+from secondpass.latency import (
+    LATENCY_LAYOUT,
+    LATENCY_NOTE,
+    LatencyRow,
+    latency_cells,
+)
 
 
 def first_stage_table(
@@ -67,4 +73,14 @@ def difference_table(evaluation: Evaluation, texts: dict[str, str]) -> Table:
             f"{published[query_id]:.3f}",
             f"{differences[query_id]:+.3f}",
         )
+    return table
+
+
+def latency_table(subset: str, rows: Sequence[LatencyRow]) -> Table:
+    """The latency, load time, hardware and UTC window of each Variant Run."""
+    table = Table(title=f"Latency, {subset} subset", caption=LATENCY_NOTE)
+    for header, alignment in LATENCY_LAYOUT:
+        table.add_column(header, justify=alignment)
+    for row in rows:
+        table.add_row(*latency_cells(row))
     return table

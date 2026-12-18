@@ -47,9 +47,10 @@ shows its options.
 Each command takes `--subset development` (the default: the 10 queries of
 `subsets/development.txt`) or `--subset all-judged` (the 97 judged queries).
 
-The results go to `results/<subset>/`: `scores.json`, the measurements and
-`report.html`. The run files go to `local/runs/<subset>/`. Git ignores
-`local/` and `results/development/`. `evaluate` prints a link to the report.
+`results/<subset>/` holds `scores.json`, First stage measurements, and
+`report.html`. Run files, Call logs, and Variant measurements go to
+`local/runs/<subset>/`. Git ignores `local/` and `results/development/`.
+`evaluate` prints a link to the report.
 
 The first `retrieve` downloads MS MARCO (about 1 GB, 3.8 GB unpacked), the
 Published run and Terrier's Java files (113 MB) into `local/`. Then it builds
