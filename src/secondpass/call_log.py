@@ -1,7 +1,8 @@
 """The Call log: one line for each attempt of each Call of one Variant Run.
 
 The `rerank` command appends a line after each attempt, so a stopped command
-resumes from the Queries that are already in the log.
+resumes from the Queries that are already in the log. Each line holds the start
+of its attempt in UTC.
 """
 
 import json
@@ -26,7 +27,9 @@ class Attempt:
     """One attempt of the Call for one Query.
 
     `status` is `ok`, an HTTP status such as `429`, or `timeout`. `scores` maps each
-    Candidate to its new score, and is `None` when the attempt failed.
+    Candidate to its new score, and is `None` when the attempt failed. `started_at` is
+    the UTC start of the attempt as an ISO 8601 string, and is `None` for a line
+    written before the field existed.
     """
 
     query_id: str
@@ -34,6 +37,7 @@ class Attempt:
     status: str
     usage: Usage
     scores: dict[str, float] | None
+    started_at: str | None
 
 
 def append_attempt(path: Path, attempt: Attempt) -> None:
@@ -57,7 +61,9 @@ def _attempt(line: str) -> Attempt:
         # Call logs written before `cached_tokens` existed lack it: read it as unknown.
         fields.pop("cached_tokens", None),
     )
-    return Attempt(usage=usage, **fields)
+    # Call logs written before `started_at` existed lack it: read it as unknown.
+    started_at = fields.pop("started_at", None)
+    return Attempt(usage=usage, started_at=started_at, **fields)
 
 
 def read_call_log(path: Path) -> list[Attempt]:

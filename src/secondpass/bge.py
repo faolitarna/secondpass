@@ -37,6 +37,18 @@ def device() -> str:
     return "mps" if torch.backends.mps.is_available() else "cpu"
 
 
+def model_is_cached() -> bool:
+    """Whether the weights of the pinned revision are in the local cache.
+
+    A load that finds no weights there downloads them, so its time says little
+    about the model.
+    """
+    from huggingface_hub import try_to_load_from_cache
+
+    cached = try_to_load_from_cache(MODEL, "config.json", revision=REVISION)
+    return isinstance(cached, str)
+
+
 class _Bge:
     def __init__(self) -> None:
         from sentence_transformers import CrossEncoder

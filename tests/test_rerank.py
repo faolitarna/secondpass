@@ -1,10 +1,11 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import override
 
 import pytest
 
-from secondpass import paths
+from secondpass import paths, variant_measurements
 from secondpass.call_log import read_call_log, run_cost
 from secondpass.document_texts import write_document_texts
 from secondpass.record import StaleFileError
@@ -23,6 +24,10 @@ from secondpass.rerank import (
     variant_run_is_current,
 )
 from secondpass.runs import ScoredCandidate, read_run, write_run
+from secondpass.variant_measurements import (
+    VariantMeasurements,
+    read_variant_measurements,
+)
 from secondpass.variants import Variant, VariantName
 
 
@@ -107,6 +112,42 @@ def test_rerank_logs_each_call_with_its_time_cost_and_scores(tmp_path: Path) -> 
     assert attempt.usage.search_units == 1
     assert attempt.usage.total_tokens == 20
     assert attempt.scores == {"short": 1.0, "long": 6.0, "mid": 3.0}
+
+
+def _fake_now(*times: str) -> Callable[[], datetime]:
+    """A clock that returns the given UTC times in order."""
+    ticks = iter(datetime.fromisoformat(time) for time in times)
+    return lambda: next(ticks)
+
+
+def test_rerank_logs_the_utc_start_of_each_attempt(tmp_path: Path) -> None:
+    call_log = tmp_path / "v.calls.jsonl"
+    variant = FlakyVariant(_rate_limited())
+
+    rerank(
+        FIRST_STAGE,
+        {"q1": "query"},
+        DOCUMENT_TEXTS,
+        lambda: variant,
+        call_log,
+        wait=lambda seconds: None,
+        now=_fake_now("2026-12-18T10:00:00+00:00", "2026-12-18T10:00:05+00:00"),
+    )
+
+    started = [attempt.started_at for attempt in read_call_log(call_log)]
+    assert started == ["2026-12-18T10:00:00+00:00", "2026-12-18T10:00:05+00:00"]
+
+
+def test_the_default_start_time_is_the_current_utc_time(tmp_path: Path) -> None:
+    call_log = tmp_path / "v.calls.jsonl"
+    before = datetime.now(UTC)
+
+    rerank(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS, LengthVariant, call_log)
+
+    [attempt] = read_call_log(call_log)
+    assert attempt.started_at is not None
+    started = datetime.fromisoformat(attempt.started_at)
+    assert before.timestamp() <= started.timestamp() <= datetime.now(UTC).timestamp()
 
 
 class FlakyVariant(LengthVariant):
@@ -283,7 +324,10 @@ def _write_first_stage_files() -> None:
 
 
 def _variant(
-    adapter: VariantAdapter, record: dict[str, object] | None = None
+    adapter: VariantAdapter,
+    record: dict[str, object] | None = None,
+    torch_device: Callable[[], str] | None = None,
+    model_is_cached: Callable[[], bool] | None = None,
 ) -> Variant:
     settings = record if record is not None else {"model": "m"}
     return Variant(
@@ -291,6 +335,8 @@ def _variant(
         FIRST_STAGE_NAME,
         lambda *inputs: settings,
         lambda: adapter,
+        torch_device,
+        model_is_cached,
     )
 
 
@@ -334,6 +380,108 @@ def test_make_variant_run_reranks_the_candidates_of_the_first_stage_run(
         "short",
     ]
     assert cost == pytest.approx(0.002)
+
+
+@pytest.fixture
+def known_hardware(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(variant_measurements, "detect_chip", lambda: "Test chip")
+    monkeypatch.setattr(variant_measurements, "detect_macos", lambda: "15.1")
+
+
+def _load_clock(*times: float) -> Callable[[], float]:
+    ticks = iter(times)
+    return lambda: next(ticks)
+
+
+def _make_run_timed(variant: Variant, *times: float) -> None:
+    make_variant_run(
+        SUBSET,
+        variant,
+        TWO_QUERIES,
+        lambda: LengthVariant(),
+        clock=_load_clock(*times),
+    )
+
+
+def test_a_variant_without_hooks_has_no_load_time_and_no_device(
+    data_in: Path, known_hardware: None
+) -> None:
+    _write_first_stage_files()
+    variant = _variant(LengthVariant())
+
+    _make_run_timed(variant, 1.0, 3.5)
+
+    assert read_variant_measurements(SUBSET, variant.name) == VariantMeasurements(
+        "Test chip", "15.1", None, None
+    )
+
+
+def test_a_cached_model_has_a_load_time_and_a_device(
+    data_in: Path, known_hardware: None
+) -> None:
+    _write_first_stage_files()
+    variant = _variant(
+        LengthVariant(), torch_device=lambda: "mps", model_is_cached=lambda: True
+    )
+
+    _make_run_timed(variant, 1.0, 3.5)
+
+    assert read_variant_measurements(SUBSET, variant.name) == VariantMeasurements(
+        "Test chip", "15.1", "mps", 2.5
+    )
+
+
+def test_a_model_that_was_not_cached_has_no_load_time(
+    data_in: Path, known_hardware: None
+) -> None:
+    _write_first_stage_files()
+    variant = _variant(
+        LengthVariant(), torch_device=lambda: "mps", model_is_cached=lambda: False
+    )
+
+    _make_run_timed(variant, 1.0, 3.5)
+
+    assert read_variant_measurements(SUBSET, variant.name) == VariantMeasurements(
+        "Test chip", "15.1", "mps", None
+    )
+
+
+def test_the_cache_is_checked_before_the_model_loads(
+    data_in: Path, known_hardware: None
+) -> None:
+    _write_first_stage_files()
+    events: list[str] = []
+
+    def is_cached() -> bool:
+        events.append("cache check")
+        return True
+
+    def load() -> LengthVariant:
+        events.append("load")
+        return LengthVariant()
+
+    variant = _variant(LengthVariant(), model_is_cached=is_cached)
+
+    make_variant_run(SUBSET, variant, TWO_QUERIES, load)
+
+    assert events == ["cache check", "load"]
+
+
+def test_a_resumed_run_that_never_loads_the_variant_has_no_load_time(
+    data_in: Path, known_hardware: None
+) -> None:
+    _write_first_stage_files()
+    variant = _variant(
+        LengthVariant(), torch_device=lambda: "mps", model_is_cached=lambda: True
+    )
+    _make_run_timed(variant, 1.0, 3.5)
+    paths.run_file(SUBSET, variant.name).unlink()
+
+    make_variant_run(SUBSET, variant, TWO_QUERIES, lambda: LengthVariant())
+
+    measured = read_variant_measurements(SUBSET, variant.name)
+    assert measured is not None
+    assert measured.load_seconds is None
 
 
 def test_make_variant_run_reports_each_finished_query(data_in: Path) -> None:
