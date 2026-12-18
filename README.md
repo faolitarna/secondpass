@@ -9,7 +9,9 @@ cross-encoder, a dedicated reranker and a general decision model on existing
 search datasets. The last two go through OpenRouter.
 
 Work is tracked in GitHub Issues. Research notes are in `research/`. See
-`AGENTS.md` for the research question and the settled decisions.
+`AGENTS.md` for the research question, and
+`docs/reranker-comparison-design-and-predictions.md` for the design of the
+comparison and the predictions.
 
 ## Setup
 
@@ -69,5 +71,5 @@ its output again each time.
   recorded value.
 - On a new clone, pytest skips the tests of our BM25 until `retrieve`
   downloads the Java files.
-- `evaluate` gives only nDCG@10. The other metrics come with #11.
-- The report is one table without charts. The charts come with #16.
+- `evaluate` gives only nDCG@10. The other metrics come with #11 (Full quality metrics).
+- The report is one table without charts. The charts come with #16 (Report: charts and export).

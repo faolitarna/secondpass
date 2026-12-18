@@ -72,7 +72,8 @@ def _load_jev() -> VariantAdapter:
     return jev.load()
 
 
-# Settled in AGENTS.md: the Variants rerank only the Candidates of our own BM25.
+# See docs/reranker-comparison-design-and-predictions.md,
+# section "Pipeline": the Variants rerank only the Candidates of our BM25.
 VARIANTS: dict[VariantName, Variant] = {
     VariantName.local_bge: Variant(
         VariantName.local_bge, LOCAL_RUN_NAME, _bge_record, _load_bge

@@ -4,8 +4,8 @@ This note answers the layout question of #13 (Jev Variant): how to send the
 100 Candidates of a Query to `typesafe/jev-1.14` on the OpenRouter decisions
 endpoint. It also covers the question sentence, the question type, the limits
 and the cost of a request, and the reliability of Gruber 2026. The
-decisions that the owner took from it are in `AGENTS.md`, under "The Jev
-Variant".
+decisions that the owner took from it are in
+`docs/reranker-comparison-design-and-predictions.md`, under "Variants".
 
 Status: reviewed.
 
@@ -252,7 +252,8 @@ did not find how often other papers cite it.
   was "never better than variant C" for Perplexity's decision model v1.2 [1]. He reports no Jev run for variants B, C or D.
 
 Inference: Gruber 2026 is a useful single source for Jev 1.14 in layout C. It
-is not a reference for layout B. The predictions in `AGENTS.md` (H2, H3) take
+is not a reference for layout B. The predictions (H2, H3) in
+`docs/reranker-comparison-design-and-predictions.md` take
 their Jev numbers from it, so our Jev Variant differs from the source of the
 prediction in layout and in sentence.
 

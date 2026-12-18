@@ -35,7 +35,8 @@ JARS = (
     f"terrier-python-helper-{HELPER_VERSION}.jar",
 )
 
-# The Anserini values (AGENTS.md, BM25). Terrier calls b "c"; it ignores a
+# The Anserini values (docs/reranker-comparison-design-and-predictions.md,
+# section "First stage"). Terrier calls b "c"; it ignores a
 # "bm25.b" property without an error.
 CONTROLS = {"bm25.k_1": "0.9", "c": "0.4"}
 
@@ -71,7 +72,8 @@ def index_record() -> dict[str, object]:
 
 def run_record(queries: Mapping[str, str], candidate_count: int) -> dict[str, object]:
     """The settings and inputs of a Run of this adapter, the index included."""
-    # Every control, under the names that AGENTS.md uses.
+    # Every control, under the names that
+    # docs/reranker-comparison-design-and-predictions.md uses.
     names = {"bm25.k_1": "k1", "c": "b"}
     controls = {names.get(key, key): value for key, value in CONTROLS.items()}
     return (

@@ -42,7 +42,8 @@ app = typer.Typer(
 console = Console()
 errors = Console(stderr=True)
 
-# Settled in AGENTS.md: each Reranker reorders the top 100 Candidates.
+# See docs/reranker-comparison-design-and-predictions.md,
+# section "Pipeline": each Reranker reorders the top 100 Candidates.
 CANDIDATE_COUNT = 100
 # The First stage Runs come first in every table, ours before the Published run.
 FIRST_STAGE_RUN_NAMES = (LOCAL_RUN_NAME, PUBLISHED_RUN_NAME)

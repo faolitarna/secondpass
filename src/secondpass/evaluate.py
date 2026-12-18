@@ -87,7 +87,8 @@ def _metrics() -> dict[str, Any]:
     """Each Metric by name, as an ir_measures object. Add new Metrics here."""
     import ir_measures
 
-    # Settled in AGENTS.md: nDCG@10 with the Grade (0 to 3) as the gain.
+    # See docs/reranker-comparison-design-and-predictions.md,
+    # section "Metrics": nDCG@10 with the Grade (0 to 3) as the gain.
     # Built directly: parse_measure uses ast.Num, which Python 3.14 removes.
     return {NDCG: ir_measures.nDCG @ 10}
 

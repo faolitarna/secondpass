@@ -1,6 +1,7 @@
 """Adapter for the Cohere Variant: rerank-5-pro through the OpenRouter rerank endpoint.
 
-The settings come from the grilling of #12 (Cohere Variant), in AGENTS.md. The SDK
+The settings come from the grilling of #12 (Cohere Variant). The provider rule is in
+`docs/reranker-comparison-design-and-predictions.md`, section "Variants". The SDK
 facts are in `research/stack.md`, section "OpenRouter rerank endpoint".
 """
 

@@ -2,8 +2,8 @@
 
 The SDK makes no retries, and each failure becomes a `CallFailedError`.
 
-The retry rules are settled in AGENTS.md, under "The Variant seam and the Cohere
-Variant".
+Why the seam, not the SDK, retries:
+`docs/adr/0003-variant-seam-owns-timing-and-retries.md`.
 """
 
 from collections.abc import Generator
@@ -64,7 +64,7 @@ def openrouter_errors(timeout_ms: int) -> Generator[None]:
             retryable=True,
         ) from err
     except httpx.TransportError as err:
-        # Not in the retried errors of AGENTS.md, so it stops with a message.
+        # A transport error is not retried, so it stops with a message.
         raise CallFailedError(
             "connection",
             f"No connection to OpenRouter: {err}",

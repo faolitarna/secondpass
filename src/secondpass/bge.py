@@ -53,7 +53,8 @@ class _Bge:
             batch_size=BATCH_SIZE,
             show_progress_bar=False,
         )
-        # Settled in AGENTS.md: the local Variant counts as $0.
+        # See docs/reranker-comparison-design-and-predictions.md,
+        # section "Metrics": the local Variant counts as $0.
         return Scores([float(score) for score in scores], Usage(cost=0.0))
 
 

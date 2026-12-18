@@ -1,8 +1,8 @@
 """Adapter for the Jev Variant: typesafe/jev-1.14 through the OpenRouter decisions API.
 
-The settings come from the grilling of #13 (Jev Variant), in AGENTS.md, section "The
-Jev Variant". The evidence for the request layout is in
-`research/jev-request-layout.md`.
+The settings come from the grilling of #13 (Jev Variant), in
+`docs/reranker-comparison-design-and-predictions.md`, section "Variants". The
+evidence for the request layout is in `research/jev-request-layout.md`.
 """
 
 from collections.abc import Sequence

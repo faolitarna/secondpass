@@ -38,7 +38,8 @@ if TYPE_CHECKING:
     # `variants.py` imports `VariantAdapter` from this module.
     from secondpass.variants import Variant
 
-# Settled in AGENTS.md: the seam retries a failed Call up to 3 times.
+# The seam retries a failed Call up to 3 times. Why the seam retries:
+# docs/adr/0003-variant-seam-owns-timing-and-retries.md.
 MAX_RETRIES = 3
 # The wait before each retry when the response gives no Retry-After.
 BACKOFF_SECONDS = (1.0, 2.0, 4.0)

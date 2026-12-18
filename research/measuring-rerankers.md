@@ -32,7 +32,7 @@ marks a conclusion that no source states.
   highest grade first. It is the best ranking that a reranker can produce.
 - **Per-query score**: the value of a metric for one query. A reported metric
   is the mean of the per-query scores.
-- **Variant**: one reranker setting that an experiment compares (see AGENTS.md).
+- **Variant**: one reranker setting that an experiment compares (see GLOSSARY.md).
 
 ## Quality metrics
 

@@ -9,7 +9,8 @@ from typing import Any
 
 from secondpass import paths
 
-# The ir_datasets IDs of the judged queries of each year (AGENTS.md, dataset).
+# The ir_datasets IDs of the judged queries of each year
+# (docs/reranker-comparison-design-and-predictions.md, "Dataset and subsets").
 DATASETS = {
     "2019": "msmarco-passage/trec-dl-2019/judged",
     "2020": "msmarco-passage/trec-dl-2020/judged",
