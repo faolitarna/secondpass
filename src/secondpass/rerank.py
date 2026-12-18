@@ -306,9 +306,10 @@ def make_variant_run(
     """Make the Run of a Variant over its First stage Run, and return its cost.
 
     The cost is `None` when it is unknown. The Call log is checked before any slow
-    work. The measurements file is written just before the run file, and the run
-    file is last, after its record. `after_query` is called after each Query.
-    `clock` times the load of the Variant.
+    work. A fresh Call log starts without any previous measurements. If this
+    invocation loads the Variant, it saves measurements before writing the Run.
+    The run file is last, after its record. `after_query` is called after each
+    Query. `clock` times the load of the Variant.
 
     Raise `StaleFileError` for a Call log of other settings. Raise
     `CallFailedError` or `MissingApiKeyError` when a Call cannot be made. The Call
@@ -317,7 +318,9 @@ def make_variant_run(
     record = _variant_record(subset, variant)
     _check_call_log(subset, variant, record)
     call_log = paths.call_log_file(subset, variant.name)
+    measurements_path = paths.variant_measurements_file(subset, variant.name)
     if not call_log.exists():
+        measurements_path.unlink(missing_ok=True)
         # A new Call log gets its record before the first Call.
         save_record(call_log, record)
     first_stage_path, document_texts_path = _first_stage_files(subset, variant)
@@ -332,16 +335,10 @@ def make_variant_run(
         call_log,
         after_query=after_query,
     )
-    measurements_path = paths.measurements_file(subset, variant.name)
-    # A Run that never loaded the Variant keeps what an earlier Run measured.
-    earlier = (
-        None
-        if load.loaded
-        else variant_measurements.VariantMeasurements.load(measurements_path)
-    )
-    variant_measurements.measure_variant(
-        variant.torch_device, load.seconds, earlier
-    ).save(measurements_path)
+    if load.loaded:
+        variant_measurements.measure_variant(variant.torch_device, load.seconds).save(
+            measurements_path
+        )
     run_path = paths.run_file(subset, variant.name)
     save_record(run_path, record)
     write_run(run_path, run, tag=variant.name)

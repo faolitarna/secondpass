@@ -66,28 +66,16 @@ def detect_macos() -> str | None:
 def measure_variant(
     torch_device: Callable[[], str] | None,
     load_seconds: float | None,
-    earlier: VariantMeasurements | None = None,
 ) -> VariantMeasurements:
-    """The measurements of a Run: this machine, the device and the load time.
-
-    `torch_device` is the hook of a local Variant, or `None` for any other. Pass
-    `earlier` when the Run did not load the Variant. Its device and load time
-    are kept, because this Run measured neither; the chip and the macOS version
-    are those of this machine. The detectors are looked up when this runs, so a
-    test can replace them.
-    """
-    if earlier is not None:
-        torch_device_name, load_seconds = earlier.torch_device, earlier.load_seconds
-    else:
-        torch_device_name = torch_device() if torch_device else None
+    """Record this machine, the Variant device and the measured load time."""
     return VariantMeasurements(
         chip=detect_chip(),
         macos=detect_macos(),
-        torch_device=torch_device_name,
+        torch_device=torch_device() if torch_device else None,
         load_seconds=load_seconds,
     )
 
 
 def read_variant_measurements(subset: str, name: str) -> VariantMeasurements | None:
-    """The measurements that were written with a Variant Run, if there are any."""
-    return VariantMeasurements.load(paths.measurements_file(subset, name))
+    """Read the measurements beside the Call log, if there are any."""
+    return VariantMeasurements.load(paths.variant_measurements_file(subset, name))

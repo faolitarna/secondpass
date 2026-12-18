@@ -28,12 +28,15 @@ def test_loading_a_missing_file_gives_none(tmp_path: Path) -> None:
     assert VariantMeasurements.load(tmp_path / "none.json") is None
 
 
-def test_the_measurements_of_a_variant_are_read_from_its_measurements_file(
+def test_variant_measurements_are_read_only_from_beside_the_call_log(
     data_in: Path,
 ) -> None:
+    MEASURED.save(paths.measurements_file("development", "v"))
+
     assert read_variant_measurements("development", "v") is None
 
-    MEASURED.save(paths.measurements_file("development", "v"))
+    call_log = paths.call_log_file("development", "v")
+    MEASURED.save(call_log.with_name("v.measurements.json"))
 
     assert read_variant_measurements("development", "v") == MEASURED
 

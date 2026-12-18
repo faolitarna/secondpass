@@ -467,7 +467,7 @@ def test_the_cache_is_checked_before_the_model_loads(
     assert events == ["cache check", "load"]
 
 
-def test_a_resumed_run_that_never_loads_the_variant_keeps_the_earlier_load_time(
+def test_replaying_a_complete_call_log_keeps_all_measurements(
     data_in: Path, monkeypatch: pytest.MonkeyPatch, known_hardware: None
 ) -> None:
     _write_first_stage_files()
@@ -482,11 +482,11 @@ def test_a_resumed_run_that_never_loads_the_variant_keeps_the_earlier_load_time(
     make_variant_run(SUBSET, variant, TWO_QUERIES, lambda: LengthVariant())
 
     assert read_variant_measurements(SUBSET, variant.name) == VariantMeasurements(
-        "Other chip", "16.0", "mps", 2.5
+        "Test chip", "15.1", "mps", 2.5
     )
 
 
-def test_a_run_that_never_loads_the_variant_has_no_load_time_without_an_earlier_file(
+def test_a_fresh_call_log_clears_old_measurements_before_making_calls(
     data_in: Path, known_hardware: None
 ) -> None:
     _write_first_stage_files()
@@ -495,13 +495,29 @@ def test_a_run_that_never_loads_the_variant_has_no_load_time_without_an_earlier_
     )
     _make_run_timed(variant, 1.0, 3.5)
     paths.run_file(SUBSET, variant.name).unlink()
-    paths.measurements_file(SUBSET, variant.name).unlink()
+    call_log = paths.call_log_file(SUBSET, variant.name)
+    call_log.unlink()
 
-    make_variant_run(SUBSET, variant, TWO_QUERIES, lambda: LengthVariant())
+    def stop_after_last_query() -> None:
+        if len(read_call_log(call_log)) == len(TWO_QUERIES):
+            raise RuntimeError("interrupted before writing the Run")
 
-    assert read_variant_measurements(SUBSET, variant.name) == VariantMeasurements(
-        "Test chip", "15.1", "mps", None
-    )
+    with pytest.raises(RuntimeError, match="interrupted before writing the Run"):
+        make_variant_run(
+            SUBSET,
+            variant,
+            TWO_QUERIES,
+            LengthVariant,
+            after_query=stop_after_last_query,
+        )
+
+    assert not paths.run_file(SUBSET, variant.name).exists()
+    assert read_variant_measurements(SUBSET, variant.name) is None
+
+    make_variant_run(SUBSET, variant, TWO_QUERIES, LengthVariant)
+
+    assert paths.run_file(SUBSET, variant.name).exists()
+    assert read_variant_measurements(SUBSET, variant.name) is None
 
 
 def test_make_variant_run_reports_each_finished_query(data_in: Path) -> None:
