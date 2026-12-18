@@ -10,6 +10,7 @@ from rich.console import Console
 from rich.progress import Progress
 
 from secondpass import paths
+from secondpass.call_log import read_call_log
 from secondpass.evaluate import Evaluation
 from secondpass.first_stage import (
     LOCAL_RUN_NAME,
@@ -20,6 +21,7 @@ from secondpass.first_stage import (
     read_measurements,
     write_first_stage_runs,
 )
+from secondpass.latency import LatencyRow, latency_of
 from secondpass.record import StaleFileError, command_hint
 from secondpass.rerank import (
     VariantAdapter,
@@ -32,7 +34,13 @@ from secondpass.rerank import (
 )
 from secondpass.runs import Run, read_run
 from secondpass.subset import subset_queries
-from secondpass.tables import difference_table, first_stage_table, means_table
+from secondpass.tables import (
+    difference_table,
+    first_stage_table,
+    latency_table,
+    means_table,
+)
+from secondpass.variant_measurements import read_variant_measurements
 from secondpass.variants import VARIANTS, Variant, VariantName, is_variant
 
 app = typer.Typer(
@@ -287,10 +295,14 @@ def evaluate(
     out = paths.scores_file(subset)
     evaluation.save(out)
     console.print(means_table(evaluation))
+    latency_rows = _latency_rows(subset, evaluation)
+    if latency_rows:
+        console.print(latency_table(subset, latency_rows))
     if bm25_verification:
         console.print(difference_table(evaluation, queries))
     report = paths.report_file(subset)
-    report.write_text(render_report(evaluation, _variant_costs(subset, evaluation)))
+    costs = _variant_costs(subset, evaluation)
+    report.write_text(render_report(evaluation, costs, latency_rows))
     console.print(f"Wrote {out}.")
     console.print(f"Report: {report.as_uri()}")
 
@@ -302,3 +314,16 @@ def _variant_costs(subset: Subset, evaluation: Evaluation) -> dict[str, float | 
         for run_name in evaluation.run_names
         if is_variant(run_name)
     }
+
+
+def _latency_rows(subset: Subset, evaluation: Evaluation) -> list[LatencyRow]:
+    """The latency of each Variant Run, from its Call log and its measurements."""
+    return [
+        LatencyRow(
+            run_name,
+            latency_of(read_call_log(paths.call_log_file(subset, run_name))),
+            read_variant_measurements(subset, run_name),
+        )
+        for run_name in evaluation.run_names
+        if is_variant(run_name)
+    ]

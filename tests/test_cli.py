@@ -402,6 +402,33 @@ def test_report_shows_the_cost_of_each_variant_run(
     assert f"<td>{LOCAL_RUN_NAME}</td><td>0.631</td><td>-</td>" in html
 
 
+def test_evaluate_prints_and_reports_the_latency_of_each_variant_run(
+    pipeline: Path, reranker: SameScoreVariant
+) -> None:
+    for command in ("retrieve", "rerank"):
+        assert runner.invoke(app, [command]).exit_code == 0
+
+    result = runner.invoke(app, ["evaluate"])
+
+    assert result.exit_code == 0, result.output
+    output = _one_line(result.output)
+    assert "Latency,developmentsubset" in output
+    assert "Onlythesuccessfulattemptofa" in output
+    html = paths.report_file("development").read_text()
+    assert f"<tr><td>{VARIANT}</td><td>9</td>" in html
+    assert "Only the successful attempt of a Query counts" in html
+
+
+def test_evaluate_shows_no_latency_table_without_variant_runs(pipeline: Path) -> None:
+    runner.invoke(app, ["retrieve"])
+
+    result = runner.invoke(app, ["evaluate"])
+
+    assert result.exit_code == 0, result.output
+    assert "Latency" not in result.output
+    assert "Latency" not in paths.report_file("development").read_text()
+
+
 def test_the_cohere_variant_stops_without_an_api_key(
     pipeline: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

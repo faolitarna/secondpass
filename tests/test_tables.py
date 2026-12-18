@@ -3,8 +3,15 @@ from rich.table import Table
 
 from secondpass.evaluate import Evaluation, evaluate
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
+from secondpass.latency import Latency, LatencyRow
 from secondpass.runs import ScoredCandidate
-from secondpass.tables import difference_table, first_stage_table, means_table
+from secondpass.tables import (
+    difference_table,
+    first_stage_table,
+    latency_table,
+    means_table,
+)
+from secondpass.variant_measurements import VariantMeasurements
 
 QRELS = [("q1", "d1", 3), ("q1", "d2", 1)]
 QUERY_IDS = ["q1"]
@@ -18,8 +25,8 @@ def _evaluation() -> Evaluation:
     return evaluate(runs, QRELS, "development", QUERY_IDS)
 
 
-def _render(table: Table) -> str:
-    console = Console(record=True, width=120)
+def _render(table: Table, width: int = 120) -> str:
+    console = Console(record=True, width=width)
     console.print(table)
     return console.export_text()
 
@@ -71,3 +78,46 @@ def test_difference_table_shows_each_query_with_the_signed_difference() -> None:
     text = _render(table)
     assert "what is a swap" in text
     assert "+0.203" in text
+
+
+def test_latency_table_shows_the_latency_and_the_machine_of_each_variant_run() -> None:
+    rows = [
+        LatencyRow(
+            "local-bge",
+            Latency(
+                99,
+                1.234,
+                2.5,
+                7.0,
+                3,
+                "2026-12-18T10:00:00.123456+00:00",
+                "2026-12-18T10:09:30+00:00",
+            ),
+            VariantMeasurements("Apple M2 Pro", "26.1", "mps", 4.5),
+        ),
+        LatencyRow("old-run", Latency(0, None, None, None, 0, None, None), None),
+    ]
+
+    table = latency_table("development", rows)
+
+    assert table.title == "Latency, development subset"
+    assert [column.header for column in table.columns] == [
+        "Run",
+        "n",
+        "p50",
+        "p95",
+        "cold start",
+        "retries",
+        "load time",
+        "hardware",
+        "UTC window",
+    ]
+    assert table.row_count == 2
+    text = _render(table, width=200)
+    assert "1.23 s" in text
+    assert "2.50 s" in text
+    assert "7.00 s" in text
+    assert "4.50 s" in text
+    assert "Apple M2 Pro, macOS 26.1, mps" in text
+    assert "2026-12-18 10:00:00 to 10:09:30" in text
+    assert "Only the successful attempt of a Query counts" in " ".join(text.split())
