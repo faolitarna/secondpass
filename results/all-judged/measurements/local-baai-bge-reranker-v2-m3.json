@@ -1,0 +1,6 @@
+{
+  "chip": "Apple M1 Pro",
+  "macos": "27.3",
+  "torch_device": "mps",
+  "load_seconds": 10.247719499995583
+}

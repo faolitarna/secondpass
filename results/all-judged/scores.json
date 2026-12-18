@@ -2444,7 +2444,7 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1063750",
       "metric": "nDCG@10",
-      "value": 0.5451072820820173
+      "value": 0.5438205269737518
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2456,7 +2456,7 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "489204",
       "metric": "nDCG@10",
-      "value": 0.24429801670964557
+      "value": 0.18174143642439838
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2474,37 +2474,37 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1133167",
       "metric": "nDCG@10",
-      "value": 0.7497875679826497
+      "value": 0.7443242028523578
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "527433",
       "metric": "nDCG@10",
-      "value": 0.5723534678522919
+      "value": 0.46202162342699077
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1037798",
       "metric": "nDCG@10",
-      "value": 0.5025125205831753
+      "value": 0.5858905437736267
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "915593",
       "metric": "nDCG@10",
-      "value": 0.84083186559731
+      "value": 0.8622974906164642
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "264014",
       "metric": "nDCG@10",
-      "value": 0.7682573822617325
+      "value": 0.7470504528620818
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1121402",
       "metric": "nDCG@10",
-      "value": 0.9052116356304493
+      "value": 0.8899541168509599
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2522,31 +2522,31 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "148538",
       "metric": "nDCG@10",
-      "value": 0.5345775712305919
+      "value": 0.47643171025889564
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "451602",
       "metric": "nDCG@10",
-      "value": 0.6193006535317939
+      "value": 0.5376621370056245
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "359349",
       "metric": "nDCG@10",
-      "value": 0.8568014964286796
+      "value": 0.8652538772396041
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1115776",
       "metric": "nDCG@10",
-      "value": 0.7533055496758967
+      "value": 0.7691761277147728
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1112341",
       "metric": "nDCG@10",
-      "value": 0.7497794896148555
+      "value": 0.7589989306277612
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2564,19 +2564,19 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "833860",
       "metric": "nDCG@10",
-      "value": 0.9325055893091645
+      "value": 0.9054291485009892
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "207786",
       "metric": "nDCG@10",
-      "value": 0.7930332444065447
+      "value": 0.8248436385060205
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1114819",
       "metric": "nDCG@10",
-      "value": 0.9157196576049408
+      "value": 0.92405320849824
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2588,7 +2588,7 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1106007",
       "metric": "nDCG@10",
-      "value": 0.5840596369270038
+      "value": 0.637213796763059
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2600,7 +2600,7 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "490595",
       "metric": "nDCG@10",
-      "value": 0.6872668633149256
+      "value": 0.6367530210314908
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2618,7 +2618,7 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "443396",
       "metric": "nDCG@10",
-      "value": 0.45374257454118544
+      "value": 0.4152807670887412
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2630,7 +2630,7 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "87452",
       "metric": "nDCG@10",
-      "value": 0.49740127949925883
+      "value": 0.48894889868833435
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2642,25 +2642,25 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1114646",
       "metric": "nDCG@10",
-      "value": 0.8439741366919915
+      "value": 0.7839446905995953
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "19335",
       "metric": "nDCG@10",
-      "value": 0.8272793565365555
+      "value": 0.8003724982186989
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "47923",
       "metric": "nDCG@10",
-      "value": 0.5578425655931567
+      "value": 0.5354971498036871
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "405717",
       "metric": "nDCG@10",
-      "value": 0.5510383888156025
+      "value": 0.5881339727107573
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2672,19 +2672,19 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1113437",
       "metric": "nDCG@10",
-      "value": 0.38889547202471614
+      "value": 0.388499357966592
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1129237",
       "metric": "nDCG@10",
-      "value": 0.8915792752899107
+      "value": 0.8935160865358525
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "146187",
       "metric": "nDCG@10",
-      "value": 0.8909408959062763
+      "value": 0.875634560266296
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2696,13 +2696,13 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1037496",
       "metric": "nDCG@10",
-      "value": 0.9311946892549702
+      "value": 0.9524016186546208
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1043135",
       "metric": "nDCG@10",
-      "value": 0.8964898514833249
+      "value": 0.915433737749066
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2714,37 +2714,37 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1064670",
       "metric": "nDCG@10",
-      "value": 0.8952766222466809
+      "value": 0.8909634757787067
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1071750",
       "metric": "nDCG@10",
-      "value": 0.5843559925890908
+      "value": 0.6381871597115512
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1105792",
       "metric": "nDCG@10",
-      "value": 0.9734966818081543
+      "value": 0.9560311934688155
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1106979",
       "metric": "nDCG@10",
-      "value": 0.851634609260062
+      "value": 0.8814637753195328
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1108651",
       "metric": "nDCG@10",
-      "value": 0.716229335982212
+      "value": 0.6995189723578584
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1109707",
       "metric": "nDCG@10",
-      "value": 0.7300727263795104
+      "value": 0.6966931924494859
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2780,13 +2780,13 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1122767",
       "metric": "nDCG@10",
-      "value": 0.977915258848537
+      "value": 1.0
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1127540",
       "metric": "nDCG@10",
-      "value": 0.8854760515174748
+      "value": 0.8804760901201999
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2804,25 +2804,25 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1133579",
       "metric": "nDCG@10",
-      "value": 0.7831843573232617
+      "value": 0.7877968900950914
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1136043",
       "metric": "nDCG@10",
-      "value": 0.7497204573954601
+      "value": 0.7602608825535503
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1136047",
       "metric": "nDCG@10",
-      "value": 0.4204731013870592
+      "value": 0.40310548090235154
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "1136962",
       "metric": "nDCG@10",
-      "value": 0.9266360779006398
+      "value": 0.9368077570869661
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2834,25 +2834,25 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "121171",
       "metric": "nDCG@10",
-      "value": 0.6634803254823659
+      "value": 0.6572128768711382
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "135802",
       "metric": "nDCG@10",
-      "value": 0.8150268701862486
+      "value": 0.7465958283215044
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "141630",
       "metric": "nDCG@10",
-      "value": 0.5371764616252074
+      "value": 0.6173060701122695
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "156498",
       "metric": "nDCG@10",
-      "value": 0.9221952665265616
+      "value": 0.9206231063784577
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2864,7 +2864,7 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "174463",
       "metric": "nDCG@10",
-      "value": 0.7982107115333151
+      "value": 0.763890069160832
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2888,31 +2888,31 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "330975",
       "metric": "nDCG@10",
-      "value": 0.6751190474775912
+      "value": 0.6729629647290772
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "332593",
       "metric": "nDCG@10",
-      "value": 0.8162050999244909
+      "value": 0.8170273633415639
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "336901",
       "metric": "nDCG@10",
-      "value": 0.4367467095119259
+      "value": 0.4981892574664129
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "390360",
       "metric": "nDCG@10",
-      "value": 0.8284250115075066
+      "value": 0.8362455162328178
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "405163",
       "metric": "nDCG@10",
-      "value": 0.1356854453911663
+      "value": 0.06943122193677725
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2924,25 +2924,25 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "47210",
       "metric": "nDCG@10",
-      "value": 0.9012377364603383
+      "value": 0.8928261095387985
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "555530",
       "metric": "nDCG@10",
-      "value": 0.41846067526710384
+      "value": 0.4108319158773591
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "583468",
       "metric": "nDCG@10",
-      "value": 0.9768562593544076
+      "value": 0.9755453593002132
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "640502",
       "metric": "nDCG@10",
-      "value": 0.4954588824701808
+      "value": 0.5033242827953464
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2960,7 +2960,7 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "701453",
       "metric": "nDCG@10",
-      "value": 0.8594085609889709
+      "value": 0.861969667541395
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -2972,25 +2972,25 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "768208",
       "metric": "nDCG@10",
-      "value": 0.9464673472817344
+      "value": 0.94289621914755
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "877809",
       "metric": "nDCG@10",
-      "value": 0.8865921186496626
+      "value": 0.8902729182521805
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "911232",
       "metric": "nDCG@10",
-      "value": 0.7659512198171008
+      "value": 0.7697322184358679
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "914916",
       "metric": "nDCG@10",
-      "value": 1.0
+      "value": 0.9738672436737749
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
@@ -3002,7 +3002,7 @@
       "run": "openrouter-typesafe-jev-1.14",
       "query_id": "940547",
       "metric": "nDCG@10",
-      "value": 0.44497705842547997
+      "value": 0.3983805331236496
     },
     {
       "run": "openrouter-typesafe-jev-1.14",
