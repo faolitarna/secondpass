@@ -116,26 +116,25 @@ def _attempt_once(
     variant: VariantAdapter,
     call: _QueryCall,
     call_log: Path,
-    clock: Callable[[], float],
-    now: Callable[[], datetime],
+    timing: _Timing,
 ) -> dict[str, float]:
     """Make one attempt, log it, and return the scores.
 
     Raise `CallFailedError` when the attempt fails.
     """
-    started_at = now().isoformat()
-    start = clock()
+    started_at = timing.now().isoformat()
+    start = timing.clock()
     try:
         result = variant.score(call.query, call.doc_ids, call.texts)
     except CallFailedError as err:
         usage = err.usage or Usage(cost=None)
         failed = Attempt(
-            call.query_id, clock() - start, err.status, usage, None, started_at
+            call.query_id, timing.clock() - start, err.status, usage, None, started_at
         )
         append_attempt(call_log, failed)
         raise
     scores = dict(zip(call.doc_ids, map(float, result.scores), strict=True))
-    seconds = clock() - start
+    seconds = timing.clock() - start
     append_attempt(
         call_log,
         Attempt(call.query_id, seconds, OK, result.usage, scores, started_at),
@@ -154,12 +153,12 @@ def _call_with_retries(
     """Make the Call for one Query, retry it if it can succeed, return the scores."""
     for retry in range(MAX_RETRIES):
         try:
-            return _attempt_once(variant, call, call_log, timing.clock, timing.now)
+            return _attempt_once(variant, call, call_log, timing)
         except CallFailedError as err:
             if not err.retryable:
                 raise
             timing.wait(_seconds_to_wait(err, retry))
-    return _attempt_once(variant, call, call_log, timing.clock, timing.now)
+    return _attempt_once(variant, call, call_log, timing)
 
 
 def rerank(
@@ -283,28 +282,17 @@ class _TimedLoad:
         self._load_variant = load_variant
         self._clock = clock
         self.seconds: float | None = None
+        self.loaded = False
 
     def __call__(self) -> VariantAdapter:
         is_cached = self._variant.model_is_cached
         was_cached = is_cached is not None and is_cached()
         start = self._clock()
         adapter = self._load_variant()
+        self.loaded = True
         if was_cached:
             self.seconds = self._clock() - start
         return adapter
-
-
-def _measurements(
-    variant: "Variant", load_seconds: float | None
-) -> variant_measurements.VariantMeasurements:
-    """The hardware of this machine, the device of the Variant, and its load time."""
-    torch_device = variant.torch_device() if variant.torch_device else None
-    return variant_measurements.VariantMeasurements(
-        chip=variant_measurements.detect_chip(),
-        macos=variant_measurements.detect_macos(),
-        torch_device=torch_device,
-        load_seconds=load_seconds,
-    )
 
 
 def make_variant_run(
@@ -344,9 +332,16 @@ def make_variant_run(
         call_log,
         after_query=after_query,
     )
-    _measurements(variant, load.seconds).save(
-        paths.measurements_file(subset, variant.name)
+    measurements_path = paths.measurements_file(subset, variant.name)
+    # A Run that never loaded the Variant keeps what an earlier Run measured.
+    earlier = (
+        None
+        if load.loaded
+        else variant_measurements.VariantMeasurements.load(measurements_path)
     )
+    variant_measurements.measure_variant(
+        variant.torch_device, load.seconds, earlier
+    ).save(measurements_path)
     run_path = paths.run_file(subset, variant.name)
     save_record(run_path, record)
     write_run(run_path, run, tag=variant.name)

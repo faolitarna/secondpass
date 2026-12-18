@@ -467,7 +467,26 @@ def test_the_cache_is_checked_before_the_model_loads(
     assert events == ["cache check", "load"]
 
 
-def test_a_resumed_run_that_never_loads_the_variant_has_no_load_time(
+def test_a_resumed_run_that_never_loads_the_variant_keeps_the_earlier_load_time(
+    data_in: Path, monkeypatch: pytest.MonkeyPatch, known_hardware: None
+) -> None:
+    _write_first_stage_files()
+    variant = _variant(
+        LengthVariant(), torch_device=lambda: "mps", model_is_cached=lambda: True
+    )
+    _make_run_timed(variant, 1.0, 3.5)
+    paths.run_file(SUBSET, variant.name).unlink()
+    monkeypatch.setattr(variant_measurements, "detect_chip", lambda: "Other chip")
+    monkeypatch.setattr(variant_measurements, "detect_macos", lambda: "16.0")
+
+    make_variant_run(SUBSET, variant, TWO_QUERIES, lambda: LengthVariant())
+
+    assert read_variant_measurements(SUBSET, variant.name) == VariantMeasurements(
+        "Other chip", "16.0", "mps", 2.5
+    )
+
+
+def test_a_run_that_never_loads_the_variant_has_no_load_time_without_an_earlier_file(
     data_in: Path, known_hardware: None
 ) -> None:
     _write_first_stage_files()
@@ -476,12 +495,13 @@ def test_a_resumed_run_that_never_loads_the_variant_has_no_load_time(
     )
     _make_run_timed(variant, 1.0, 3.5)
     paths.run_file(SUBSET, variant.name).unlink()
+    paths.measurements_file(SUBSET, variant.name).unlink()
 
     make_variant_run(SUBSET, variant, TWO_QUERIES, lambda: LengthVariant())
 
-    measured = read_variant_measurements(SUBSET, variant.name)
-    assert measured is not None
-    assert measured.load_seconds is None
+    assert read_variant_measurements(SUBSET, variant.name) == VariantMeasurements(
+        "Test chip", "15.1", "mps", None
+    )
 
 
 def test_make_variant_run_reports_each_finished_query(data_in: Path) -> None:

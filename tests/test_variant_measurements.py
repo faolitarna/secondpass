@@ -57,6 +57,20 @@ def test_the_chip_is_none_when_sysctl_fails(monkeypatch: pytest.MonkeyPatch) -> 
     assert detect_chip() is None
 
 
+def test_the_chip_is_none_when_sysctl_times_out(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def hang(
+        command: list[str], timeout: float, **_: object
+    ) -> subprocess.CompletedProcess[str]:
+        assert timeout > 0
+        raise subprocess.TimeoutExpired(command, timeout)
+
+    monkeypatch.setattr(variant_measurements.subprocess, "run", hang)
+
+    assert detect_chip() is None
+
+
 def test_the_chip_is_none_when_sysctl_prints_nothing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

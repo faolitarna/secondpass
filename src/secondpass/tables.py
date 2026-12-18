@@ -9,6 +9,7 @@ from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measureme
 from secondpass.latency import (
     LATENCY_COLUMNS,
     LATENCY_NOTE,
+    TEXT_COLUMNS,
     LatencyRow,
     latency_cells,
 )
@@ -80,8 +81,7 @@ def latency_table(subset: str, rows: Sequence[LatencyRow]) -> Table:
     """The latency, load time, hardware and UTC window of each Variant Run."""
     table = Table(title=f"Latency, {subset} subset", caption=LATENCY_NOTE)
     for column in LATENCY_COLUMNS:
-        text_column = column in ("Run", "hardware", "UTC window")
-        table.add_column(column, justify="left" if text_column else "right")
+        table.add_column(column, justify="left" if column in TEXT_COLUMNS else "right")
     for row in rows:
         table.add_row(*latency_cells(row))
     return table

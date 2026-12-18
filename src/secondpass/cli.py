@@ -307,12 +307,16 @@ def evaluate(
     console.print(f"Report: {report.as_uri()}")
 
 
+def _variant_run_names(evaluation: Evaluation) -> list[str]:
+    """The names of the Runs that come from a Variant, in the order of the table."""
+    return [name for name in evaluation.run_names if is_variant(name)]
+
+
 def _variant_costs(subset: Subset, evaluation: Evaluation) -> dict[str, float | None]:
     """The cost of each Variant Run, from its Call log. `None` if it is unknown."""
     return {
         run_name: read_variant_cost(subset, run_name)
-        for run_name in evaluation.run_names
-        if is_variant(run_name)
+        for run_name in _variant_run_names(evaluation)
     }
 
 
@@ -324,6 +328,5 @@ def _latency_rows(subset: Subset, evaluation: Evaluation) -> list[LatencyRow]:
             latency_of(read_call_log(paths.call_log_file(subset, run_name))),
             read_variant_measurements(subset, run_name),
         )
-        for run_name in evaluation.run_names
-        if is_variant(run_name)
+        for run_name in _variant_run_names(evaluation)
     ]

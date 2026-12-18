@@ -25,6 +25,9 @@ LATENCY_COLUMNS = (
     "UTC window",
 )
 
+# The columns that hold text; the others hold numbers.
+TEXT_COLUMNS = ("Run", "hardware", "UTC window")
+
 LATENCY_NOTE = (
     "Only the successful attempt of a Query counts. Retries are counted apart. "
     "The first Query of the Call log is the cold start; p50 and p95 leave it out, "
@@ -76,7 +79,9 @@ def latency_of(attempts: list[Attempt]) -> Latency:
     cold_start_query = attempts[0].query_id if attempts else None
     cold_start = seconds_by_query.pop(cold_start_query, None)
     p50, p95 = _percentiles(list(seconds_by_query.values()))
-    start_times = [a.started_at for a in attempts if a.started_at is not None]
+    start_times = [
+        attempt.started_at for attempt in attempts if attempt.started_at is not None
+    ]
     return Latency(
         query_count=len(seconds_by_query),
         p50=p50,
