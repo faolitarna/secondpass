@@ -1,6 +1,22 @@
-"""Writing the files that a later command trusts."""
+"""Reading and writing the files that a later command trusts."""
 
+import math
 from pathlib import Path
+
+
+class InvalidDataError(ValueError):
+    """A data file contains malformed or invalid values."""
+
+
+def check_duration(field: str, value: object) -> None:
+    """Reject values that cannot represent a measured duration in seconds."""
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or value < 0
+        or not math.isfinite(value)
+    ):
+        raise ValueError(f"{field} must be a finite, non-negative number.")
 
 
 def replace_file(path: Path, content: str) -> None:

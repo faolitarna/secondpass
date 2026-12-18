@@ -13,20 +13,18 @@ from datetime import UTC, datetime
 from secondpass.call_log import OK, Attempt
 from secondpass.variant_measurements import VariantMeasurements
 
-LATENCY_COLUMNS = (
-    "Run",
-    "n",
-    "p50",
-    "p95",
-    "cold start",
-    "retries",
-    "load time",
-    "hardware",
-    "UTC window",
+LATENCY_LAYOUT = (
+    ("Run", "left"),
+    ("n", "right"),
+    ("p50", "right"),
+    ("p95", "right"),
+    ("cold start", "right"),
+    ("retries", "right"),
+    ("load time", "right"),
+    ("hardware", "left"),
+    ("UTC window", "left"),
 )
-
-# The columns that hold text; the others hold numbers.
-TEXT_COLUMNS = ("Run", "hardware", "UTC window")
+LATENCY_COLUMNS = tuple(header for header, _ in LATENCY_LAYOUT)
 
 LATENCY_NOTE = (
     "Only the successful attempt of a Query counts. Retries are counted apart. "

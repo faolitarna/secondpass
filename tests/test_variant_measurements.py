@@ -1,6 +1,8 @@
 """Variant measurements: the file round-trips, and the detection fails softly."""
 
+import json
 import subprocess
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
@@ -97,3 +99,30 @@ def test_the_macos_version_is_none_when_the_platform_gives_none(
         variant_measurements.platform, "mac_ver", lambda: ("15.1", ("", "", ""), "")
     )
     assert detect_macos() == "15.1"
+
+
+@pytest.mark.parametrize("load_seconds", [-1, True, "1", float("inf"), float("nan")])
+def test_invalid_load_seconds_raise(tmp_path: Path, load_seconds: object) -> None:
+    path = tmp_path / "measurements.json"
+    values = {**asdict(MEASURED), "load_seconds": load_seconds}
+    path.write_text(json.dumps(values))
+    with pytest.raises(ValueError, match=r"measurements.json.*load_seconds"):
+        VariantMeasurements.load(path)
+
+
+@pytest.mark.parametrize("field", ["chip", "macos", "torch_device"])
+def test_invalid_string_fields_raise(tmp_path: Path, field: str) -> None:
+    path = tmp_path / "measurements.json"
+    values = asdict(MEASURED)
+    values[field] = 3
+    path.write_text(json.dumps(values))
+    with pytest.raises(ValueError, match=rf"measurements.json.*{field}"):
+        VariantMeasurements.load(path)
+
+
+@pytest.mark.parametrize("data", ["{", "[]"])
+def test_bad_measurements_identify_the_file(tmp_path: Path, data: str) -> None:
+    path = tmp_path / "measurements.json"
+    path.write_text(data)
+    with pytest.raises(ValueError, match="measurements.json"):
+        VariantMeasurements.load(path)

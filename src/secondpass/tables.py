@@ -7,9 +7,8 @@ from rich.table import Table
 from secondpass.evaluate import NDCG, Evaluation
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
 from secondpass.latency import (
-    LATENCY_COLUMNS,
+    LATENCY_LAYOUT,
     LATENCY_NOTE,
-    TEXT_COLUMNS,
     LatencyRow,
     latency_cells,
 )
@@ -80,8 +79,8 @@ def difference_table(evaluation: Evaluation, texts: dict[str, str]) -> Table:
 def latency_table(subset: str, rows: Sequence[LatencyRow]) -> Table:
     """The latency, load time, hardware and UTC window of each Variant Run."""
     table = Table(title=f"Latency, {subset} subset", caption=LATENCY_NOTE)
-    for column in LATENCY_COLUMNS:
-        table.add_column(column, justify="left" if column in TEXT_COLUMNS else "right")
+    for header, alignment in LATENCY_LAYOUT:
+        table.add_column(header, justify=alignment)
     for row in rows:
         table.add_row(*latency_cells(row))
     return table

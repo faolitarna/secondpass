@@ -443,3 +443,51 @@ def test_the_cohere_variant_stops_without_an_api_key(
 
     assert result.exit_code == 1
     assert "OPENROUTER_API_KEY" in result.output
+
+
+def test_evaluate_reads_each_variant_log_once_in_table_order(
+    pipeline: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert runner.invoke(app, ["retrieve"]).exit_code == 0
+    for name, variant in VARIANTS.items():
+        monkeypatch.setitem(VARIANTS, name, replace(variant, load=SameScoreVariant))
+        result = runner.invoke(app, ["rerank", "--variant", name])
+        assert result.exit_code == 0, result.output
+
+    reads: list[Path] = []
+    read_text = Path.read_text
+
+    def track_read(
+        path: Path,
+        encoding: str | None = None,
+        errors: str | None = None,
+        newline: str | None = None,
+    ) -> str:
+        if path.name.endswith(".calls.jsonl"):
+            reads.append(path)
+        return read_text(path, encoding=encoding, errors=errors, newline=newline)
+
+    monkeypatch.setattr(Path, "read_text", track_read)
+    result = runner.invoke(app, ["evaluate"])
+
+    assert result.exit_code == 0, result.output
+    assert reads == [paths.call_log_file("development", n) for n in sorted(VARIANTS)]
+
+
+@pytest.mark.parametrize("command", ["rerank", "evaluate"])
+def test_bad_call_log_stops_command_with_file_and_line(
+    pipeline: Path, reranker: SameScoreVariant, command: str
+) -> None:
+    assert runner.invoke(app, ["retrieve"]).exit_code == 0
+    assert runner.invoke(app, ["rerank"]).exit_code == 0
+    if command == "rerank":
+        paths.run_file("development", VARIANT).unlink()
+    log = paths.call_log_file("development", VARIANT)
+    log.write_text("{")
+
+    result = runner.invoke(app, [command])
+
+    assert result.exit_code == 1
+    assert log.name in _one_line(result.output)
+    assert "line1" in _one_line(result.output)
+    assert not paths.scores_file("development").exists()

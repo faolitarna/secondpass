@@ -1,9 +1,35 @@
-"""The HTML report of an Evaluation."""
+"""Assemble Variant reporting data and render the HTML report."""
 
 from collections.abc import Mapping, Sequence
 
+from secondpass import paths
+from secondpass.call_log import read_call_log, run_cost
 from secondpass.evaluate import Evaluation
-from secondpass.latency import LATENCY_COLUMNS, LATENCY_NOTE, LatencyRow, latency_cells
+from secondpass.latency import (
+    LATENCY_COLUMNS,
+    LATENCY_NOTE,
+    LatencyRow,
+    latency_cells,
+    latency_of,
+)
+from secondpass.variant_measurements import read_variant_measurements
+from secondpass.variants import is_variant
+
+
+def variant_report_data(
+    evaluation: Evaluation,
+) -> tuple[dict[str, float | None], list[LatencyRow]]:
+    """Calculate cost and latency from the same attempts in Evaluation order."""
+    costs: dict[str, float | None] = {}
+    rows = []
+    for name in evaluation.run_names:
+        if not is_variant(name):
+            continue
+        attempts = read_call_log(paths.call_log_file(evaluation.subset, name))
+        costs[name] = run_cost(attempts)
+        measurements = read_variant_measurements(evaluation.subset, name)
+        rows.append(LatencyRow(name, latency_of(attempts), measurements))
+    return costs, rows
 
 
 def render_report(

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Self
 
 from secondpass import paths
-from secondpass.files import replace_file
+from secondpass.files import InvalidDataError, check_duration, replace_file
 
 # `sysctl` answers at once; a longer wait means that it is stuck.
 SYSCTL_TIMEOUT_SECONDS = 5
@@ -40,7 +40,23 @@ class VariantMeasurements:
     @classmethod
     def load(cls, path: Path) -> Self | None:
         """Read what `save` wrote, or None if there is no file."""
-        return cls(**json.loads(path.read_text())) if path.exists() else None
+        if not path.exists():
+            return None
+        try:
+            values = json.loads(path.read_text())
+            if not isinstance(values, dict):
+                raise ValueError("expected a JSON object")
+            for field in ("chip", "macos", "torch_device"):
+                if values.get(field) is not None and not isinstance(values[field], str):
+                    raise ValueError(
+                        f"invalid field '{field}': expected a string or null"
+                    )
+            seconds = values.get("load_seconds")
+            if seconds is not None:
+                check_duration("load_seconds", seconds)
+            return cls(**values)
+        except (TypeError, ValueError, OverflowError) as err:
+            raise InvalidDataError(f"{path}: {err}") from err
 
 
 def detect_chip() -> str | None:

@@ -3,7 +3,7 @@ from rich.table import Table
 
 from secondpass.evaluate import Evaluation, evaluate
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
-from secondpass.latency import Latency, LatencyRow
+from secondpass.latency import LatencyRow, latency_cells, latency_of
 from secondpass.runs import ScoredCandidate
 from secondpass.tables import (
     difference_table,
@@ -11,7 +11,6 @@ from secondpass.tables import (
     latency_table,
     means_table,
 )
-from secondpass.variant_measurements import VariantMeasurements
 
 QRELS = [("q1", "d1", 3), ("q1", "d2", 1)]
 QUERY_IDS = ["q1"]
@@ -80,25 +79,25 @@ def test_difference_table_shows_each_query_with_the_signed_difference() -> None:
     assert "+0.203" in text
 
 
-def test_latency_table_shows_the_latency_and_the_machine_of_each_variant_run() -> None:
-    rows = [
-        LatencyRow(
-            "local-bge",
-            Latency(
-                99,
-                1.234,
-                2.5,
-                7.0,
-                3,
-                "2026-12-18T10:00:00.123456+00:00",
-                "2026-12-18T10:09:30+00:00",
-            ),
-            VariantMeasurements("Apple M2 Pro", "26.1", "mps", 4.5),
-        ),
-        LatencyRow("old-run", Latency(0, None, None, None, 0, None, None), None),
-    ]
+def test_latency_table_shows_the_latency_and_the_machine_of_each_variant_run(
+    local_latency_row: LatencyRow,
+) -> None:
+    rows = [local_latency_row, LatencyRow("old-run", latency_of([]), None)]
 
     table = latency_table("development", rows)
+
+    assert all(len(latency_cells(row)) == len(table.columns) for row in rows)
+    assert [column.justify for column in table.columns] == [
+        "left",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "left",
+        "left",
+    ]
 
     assert table.title == "Latency, development subset"
     assert [column.header for column in table.columns] == [

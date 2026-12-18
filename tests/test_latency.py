@@ -108,24 +108,15 @@ def test_an_old_log_without_start_times_has_no_window() -> None:
 
 
 def test_cells_give_seconds_with_two_decimals_and_a_dash_for_unknown_values() -> None:
-    row = LatencyRow("old-run", Latency(0, None, None, None, 0, None, None), None)
+    row = LatencyRow("old-run", latency_of([]), None)
 
     assert latency_cells(row) == ["old-run", "0", "-", "-", "-", "0", "-", "-", "-"]
 
 
-def test_cells_give_the_hardware_and_the_window_in_utc() -> None:
-    latency = Latency(
-        99,
-        1.234,
-        2.5,
-        7.0,
-        3,
-        "2026-12-18T11:00:00.123456+01:00",
-        "2026-12-18T10:09:30+00:00",
-    )
-    measurements = VariantMeasurements("Apple M2 Pro", "26.1", "mps", 4.5)
-
-    cells = latency_cells(LatencyRow("local-bge", latency, measurements))
+def test_cells_give_the_hardware_and_the_window_in_utc(
+    local_latency_row: LatencyRow,
+) -> None:
+    cells = latency_cells(local_latency_row)
 
     assert cells == [
         "local-bge",
@@ -143,8 +134,6 @@ def test_cells_give_the_hardware_and_the_window_in_utc() -> None:
 def test_the_hardware_leaves_out_what_the_measurements_do_not_have() -> None:
     measurements = VariantMeasurements("Apple M2 Pro", None, None, None)
 
-    cells = latency_cells(
-        LatencyRow("run", Latency(0, None, None, None, 0, None, None), measurements)
-    )
+    cells = latency_cells(LatencyRow("run", latency_of([]), measurements))
 
     assert cells[7] == "Apple M2 Pro"
