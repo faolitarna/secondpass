@@ -61,9 +61,11 @@ downloads bge-reranker-v2-m3 (about 2 GB) into the Hugging Face cache.
 `retrieve` and `rerank` keep an index or a Run that exists. Each one has a
 record of what made it. If that changed, `retrieve`, `rerank` or `evaluate`
 stops and names the file or folder to delete. It does not rebuild by itself.
-To redo a Run on purpose, delete its run file. A Run without its document
-text file is not complete, so `retrieve` makes it again. `evaluate` writes
-its output again each time.
+To rebuild a Variant Run from its Call log, delete the Run file.
+To repeat the Calls, delete both the Run file and its Call log.
+Repeating paid Calls costs money. A Run without its document text file is
+not complete, so `retrieve` makes it again. `evaluate` writes its output
+again each time.
 
 ## Known limits
 
@@ -72,5 +74,6 @@ its output again each time.
   recorded value.
 - On a new clone, pytest skips the tests of our BM25 until `retrieve`
   downloads the Java files.
-- `evaluate` gives only nDCG@10. The other metrics come with #11 (Full quality metrics).
-- The report is one table without charts. The charts come with #16 (Report: charts and export).
+- `evaluate` gives only nDCG@10.
+- The report shows a quality table and a separate latency table when
+  Variant Runs exist.
