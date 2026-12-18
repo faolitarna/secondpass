@@ -3,9 +3,11 @@ from pathlib import Path
 from secondpass import paths
 from secondpass.call_log import Attempt, Usage, append_attempt
 from secondpass.evaluate import Evaluation, evaluate
+from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
 from secondpass.latency import Latency, LatencyRow, latency_of
 from secondpass.report import render_report, variant_report_data
 from secondpass.runs import ScoredCandidate
+from secondpass.variant_runs import VariantRun
 from secondpass.variants import VariantName
 
 QRELS = [("q1", "d1", 3), ("q1", "d2", 0)]
@@ -24,9 +26,9 @@ def test_report_has_one_row_per_run_with_the_mean_of_each_metric() -> None:
 
     html = render_report(evaluation, {"perfect": 0.0123, "empty": None}, [])
 
-    assert "<th>nDCG@10</th><th>cost</th>" in html
-    assert "<tr><td>perfect</td><td>1.000</td><td>$0.0123</td></tr>" in html
-    assert "<tr><td>empty</td><td>0.000</td><td>unknown</td></tr>" in html
+    assert "<th>nDCG@10</th><th>Cost</th>" in html
+    assert "<tr><td>perfect</td><td>1</td><td>1.000</td><td>$0.0123</td>" in html
+    assert "<tr><td>empty</td><td>1</td><td>0.000</td><td>unknown</td>" in html
     assert "1 queries" in html
 
 
@@ -121,3 +123,65 @@ def test_variant_report_counts_billed_failures_only_in_cost_and_retries(
     assert rows[0].latency.retries == 1
     assert rows[0].measurements is None
     assert rows[1].latency.query_count == 0
+
+
+def test_report_distinguishes_run_ranges_from_per_query_changes() -> None:
+    relevant = [ScoredCandidate("d1", 1.0)]
+    first = {"q1": relevant, "q2": []}
+    second = {"q1": [], "q2": relevant}
+    variant = VariantName.openrouter_cohere
+    methods = {
+        LOCAL_RUN_NAME: first,
+        PUBLISHED_RUN_NAME: first,
+        "run-a": first,
+        "run-b": second,
+        VariantName.local_bge: first,
+        VariantName.openrouter_typesafe_jev: second,
+    }
+    evaluation = evaluate(
+        methods, [("q1", "d1", 3), ("q2", "d1", 3)], "development", ["q1", "q2"]
+    )
+    runs = {
+        name: VariantRun(variant, Path(f"{name}.run")) for name in ("run-a", "run-b")
+    }
+
+    html = render_report(evaluation, {}, [], runs)
+
+    assert (
+        f"<td>{variant}</td><td>2</td><td>0.500</td><td>-</td>"
+        "<td>0.500</td><td>0.500</td><td>1.000</td>"
+    ) in html
+    assert (
+        f"<td>{LOCAL_RUN_NAME}</td><td>{variant}</td><td>+0.000</td>"
+        "<td>1</td><td>0</td><td>1</td><td>1</td>"
+    ) in html
+    comparisons = html.split("<h2>Head-to-head comparisons</h2>")[1]
+    assert comparisons.count("<tr><td>") == 6
+    assert PUBLISHED_RUN_NAME not in comparisons
+
+
+def test_report_corrects_the_p_values_across_six_pairs() -> None:
+    query_ids = ["q1", "q2", "q3", "q4"]
+    perfect = {query: [ScoredCandidate("d1", 1.0)] for query in query_ids}
+    nearly = perfect | {"q4": []}
+    empty = {query: [] for query in query_ids}
+    evaluation = evaluate(
+        {
+            LOCAL_RUN_NAME: perfect,
+            VariantName.local_bge: nearly,
+            VariantName.openrouter_cohere: empty,
+            VariantName.openrouter_typesafe_jev: empty,
+        },
+        [(query, "d1", 3) for query in query_ids],
+        "development",
+        query_ids,
+    )
+
+    html = render_report(evaluation, {}, [])
+
+    # For differences [1, 1, 1, 0], t = 3 with 3 degrees of freedom.
+    # Holm multiplies this p-value by 4, after the two zero p-values.
+    assert (
+        f"<td>{VariantName.local_bge}</td><td>{VariantName.openrouter_cohere}</td>"
+        "<td>+0.750</td><td>3</td><td>1</td><td>0</td><td>0.231</td>"
+    ) in html

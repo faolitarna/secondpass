@@ -1816,7 +1816,9 @@ dependencies = [
     { name = "pydantic-settings" },
     { name = "pyterrier", extra = ["java"] },
     { name = "rich" },
+    { name = "scipy" },
     { name = "sentence-transformers" },
+    { name = "statsmodels" },
     { name = "torch" },
     { name = "typer" },
 ]
@@ -1839,7 +1841,9 @@ requires-dist = [
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "pyterrier", extras = ["java"], specifier = ">=1.1.2" },
     { name = "rich", specifier = ">=15.0.0" },
+    { name = "scipy", specifier = ">=1.18.1" },
     { name = "sentence-transformers", specifier = ">=6.3.0" },
+    { name = "statsmodels", specifier = ">=0.15.0" },
     { name = "torch", specifier = ">=2.15.0" },
     { name = "typer", specifier = ">=0.29.3" },
 ]

@@ -1,10 +1,13 @@
 """Assemble Variant reporting data and render the HTML report."""
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from statistics import fmean
 
-from secondpass import paths
 from secondpass.call_log import read_call_log, run_cost
-from secondpass.evaluate import Evaluation
+from secondpass.comparison import Quality, compare
+from secondpass.evaluate import NDCG, Evaluation
+from secondpass.first_stage import LOCAL_RUN_NAME
 from secondpass.latency import (
     LATENCY_COLUMNS,
     LATENCY_NOTE,
@@ -12,54 +15,100 @@ from secondpass.latency import (
     latency_cells,
     latency_of,
 )
-from secondpass.variant_measurements import read_variant_measurements
-from secondpass.variants import is_variant
+from secondpass.variant_measurements import VariantMeasurements
+from secondpass.variant_runs import VariantRun, legacy_run
+from secondpass.variants import VariantName, is_variant
 
 
 def variant_report_data(
-    evaluation: Evaluation,
+    evaluation: Evaluation, runs: Mapping[str, VariantRun] | None = None
 ) -> tuple[dict[str, float | None], list[LatencyRow]]:
     """Calculate cost and latency from the same attempts in Evaluation order."""
+    if runs is None:
+        runs = {
+            name: legacy_run(evaluation.subset, VariantName(name))
+            for name in evaluation.run_names
+            if is_variant(name)
+        }
     costs: dict[str, float | None] = {}
     rows = []
-    for name in evaluation.run_names:
-        if not is_variant(name):
-            continue
-        attempts = read_call_log(paths.call_log_file(evaluation.subset, name))
+    for name, run in runs.items():
+        attempts = read_call_log(run.call_log)
         costs[name] = run_cost(attempts)
-        measurements = read_variant_measurements(evaluation.subset, name)
-        rows.append(LatencyRow(name, latency_of(attempts), measurements))
+        measurements = VariantMeasurements.load(run.measurements)
+        rows.append(LatencyRow(run.label, latency_of(attempts), measurements))
     return costs, rows
+
+
+@dataclass(frozen=True)
+class _QualityRow:
+    """Report values for a First stage Run or for a Variant's completed Runs."""
+
+    name: str
+    quality: Quality
+    means: tuple[float, ...]
+    cost: str
+
+
+def _total_cost(names: Sequence[str], costs: Mapping[str, float | None]) -> str:
+    billed = [costs[name] for name in names if name in costs]
+    if not billed:
+        return "-"
+    if any(cost is None for cost in billed):
+        return "unknown"
+    return f"${sum(cost for cost in billed if cost is not None):.4f}"
+
+
+def _quality_rows(
+    evaluation: Evaluation,
+    costs: Mapping[str, float | None],
+    runs: Mapping[str, VariantRun],
+) -> list[_QualityRow]:
+    groups: dict[str, list[str]] = {}
+    for name in evaluation.run_names:
+        group = runs[name].variant if name in runs else name
+        groups.setdefault(group, []).append(name)
+    return [
+        _QualityRow(
+            name,
+            Quality(
+                tuple(tuple(evaluation.per_query(run, NDCG).values()) for run in names)
+            ),
+            tuple(
+                fmean(evaluation.mean(run, metric) for run in names)
+                for metric in evaluation.metrics
+            ),
+            _total_cost(names, costs),
+        )
+        for name, names in groups.items()
+    ]
 
 
 def render_report(
     evaluation: Evaluation,
     costs: Mapping[str, float | None],
     latency_rows: Sequence[LatencyRow],
+    runs: Mapping[str, VariantRun] | None = None,
 ) -> str:
-    """Render a table with the mean of each Metric and the cost, for each Run.
-
-    `costs` holds the cost in USD of each Variant Run, `None` if it is unknown. A Run
-    that is not in `costs`, such as a First stage Run, shows no cost. A second table
-    shows the latency of each Variant Run in `latency_rows`, and is left out when
-    there are none.
-    """
+    """Render quality per method, paired comparisons, and latency per Run."""
     from jinja2 import Environment, PackageLoader, select_autoescape
 
     env = Environment(
         loader=PackageLoader("secondpass"),
         autoescape=select_autoescape(["html", "j2"]),
     )
-    rows = [
-        (run_name, [evaluation.mean(run_name, metric) for metric in evaluation.metrics])
-        for run_name in evaluation.run_names
+    rows = _quality_rows(evaluation, costs, runs or {})
+    methods = [
+        (row.name, row.quality)
+        for row in rows
+        if row.name == LOCAL_RUN_NAME or is_variant(row.name)
     ]
     return env.get_template("report.html.j2").render(
         subset=evaluation.subset,
         query_count=len(evaluation.query_ids),
         metrics=evaluation.metrics,
         rows=rows,
-        costs=costs,
+        comparisons=compare(methods),
         latency_columns=LATENCY_COLUMNS,
         latency_cells=[latency_cells(row) for row in latency_rows],
         latency_note=LATENCY_NOTE,

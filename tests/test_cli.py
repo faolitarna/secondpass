@@ -10,9 +10,10 @@ from secondpass import local_bm25, paths, published_run, trec_dl
 from secondpass.cli import app
 from secondpass.document_texts import read_document_texts
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
-from secondpass.rerank import CallFailedError, Scores, Usage
+from secondpass.rerank import CallFailedError, Scores, Usage, make_variant_run
 from secondpass.runs import Run, ScoredCandidate, read_run, write_run
-from secondpass.subset import read_subset
+from secondpass.subset import read_subset, subset_queries
+from secondpass.variant_runs import current_passes
 from secondpass.variants import VARIANTS, VariantName
 
 runner = CliRunner()
@@ -220,7 +221,7 @@ def test_rerank_reads_the_candidates_of_the_local_run(
     result = runner.invoke(app, ["rerank"])
 
     assert result.exit_code == 0, result.output
-    reranked = read_run(paths.run_file("development", VARIANT))
+    reranked = read_run(current_passes("development", VARIANT)[0].path)
     assert [
         candidate.doc_id for candidate in reranked[_development_query_ids()[0]]
     ] == ["only-ours"]
@@ -240,13 +241,13 @@ def test_a_reranked_run_of_an_older_first_stage_is_stale(
     paths.run_file("development", LOCAL_RUN_NAME).unlink()
     monkeypatch.setattr(FakeLocalBm25, "retrieve", _find_only_ours)
     runner.invoke(app, ["retrieve"])
-    old_run_text = paths.run_file("development", VARIANT).read_text()
+    old_run_text = current_passes("development", VARIANT)[0].path.read_text()
 
     result = runner.invoke(app, [command])
 
     assert result.exit_code == 1
     assert "first_stage_runchanged" in _one_line(result.output)
-    assert paths.run_file("development", VARIANT).read_text() == old_run_text
+    assert current_passes("development", VARIANT)[0].path.read_text() == old_run_text
     assert not paths.scores_file("development").exists()
 
 
@@ -360,7 +361,7 @@ def test_a_stopped_rerank_shows_the_error_and_how_to_resume(
     assert "Payment required" in result.output
     assert "keepsthefinishedqueries" in _one_line(result.output)
     assert "rerank--subsetdevelopment--variant" in _one_line(result.output)
-    assert not paths.run_file("development", VARIANT).exists()
+    assert not current_passes("development", VARIANT)[0].path.exists()
 
 
 def test_a_call_log_of_other_settings_is_stale(
@@ -398,8 +399,8 @@ def test_report_shows_the_cost_of_each_variant_run(
 
     html = paths.report_file("development").read_text()
 
-    assert f"<td>{VARIANT}</td><td>1.000</td><td>$0.0200</td>" in html
-    assert f"<td>{LOCAL_RUN_NAME}</td><td>0.631</td><td>-</td>" in html
+    assert f"<td>{VARIANT}</td><td>1</td><td>1.000</td><td>$0.0200</td>" in html
+    assert f"<td>{LOCAL_RUN_NAME}</td><td>1</td><td>0.631</td><td>-</td>" in html
 
 
 def test_evaluate_prints_and_reports_the_latency_of_each_variant_run(
@@ -415,7 +416,7 @@ def test_evaluate_prints_and_reports_the_latency_of_each_variant_run(
     assert "Latency,developmentsubset" in output
     assert "Onlythesuccessfulattemptofa" in output
     html = paths.report_file("development").read_text()
-    assert f"<tr><td>{VARIANT}</td><td>9</td>" in html
+    assert f"<tr><td>{VARIANT} / pass 1</td><td>9</td>" in html
     assert "Only the successful attempt of a Query counts" in html
 
 
@@ -471,7 +472,9 @@ def test_evaluate_reads_each_variant_log_once_in_table_order(
     result = runner.invoke(app, ["evaluate"])
 
     assert result.exit_code == 0, result.output
-    assert reads == [paths.call_log_file("development", n) for n in sorted(VARIANTS)]
+    assert reads == [
+        current_passes("development", name)[0].call_log for name in sorted(VARIANTS)
+    ]
 
 
 @pytest.mark.parametrize("command", ["rerank", "evaluate"])
@@ -481,8 +484,8 @@ def test_bad_call_log_stops_command_with_file_and_line(
     assert runner.invoke(app, ["retrieve"]).exit_code == 0
     assert runner.invoke(app, ["rerank"]).exit_code == 0
     if command == "rerank":
-        paths.run_file("development", VARIANT).unlink()
-    log = paths.call_log_file("development", VARIANT)
+        current_passes("development", VARIANT)[0].path.unlink()
+    log = current_passes("development", VARIANT)[0].call_log
     log.write_text("{")
 
     result = runner.invoke(app, [command])
@@ -491,3 +494,55 @@ def test_bad_call_log_stops_command_with_file_and_line(
     assert log.name in _one_line(result.output)
     assert "line1" in _one_line(result.output)
     assert not paths.scores_file("development").exists()
+
+
+def test_rerank_passes_resume_and_evaluate_the_current_set(
+    pipeline: Path, reranker: SameScoreVariant
+) -> None:
+    assert runner.invoke(app, ["retrieve"]).exit_code == 0
+    make_variant_run(
+        "development",
+        VARIANTS[VARIANT],
+        subset_queries("development"),
+        lambda: reranker,
+    )
+    assert runner.invoke(app, ["rerank"]).exit_code == 0
+    assert len(reranker.queries) == 10
+    command = ["rerank", "--passes", "3"]
+    result = runner.invoke(app, command)
+    assert result.exit_code == 0, result.output
+    assert len(reranker.queries) == 40
+    result = runner.invoke(app, command)
+    assert result.exit_code == 0, result.output
+    assert len(reranker.queries) == 40
+
+    result = runner.invoke(app, ["evaluate"])
+    assert result.exit_code == 0, result.output
+    html = paths.report_file("development").read_text()
+    assert f"<td>{VARIANT}</td><td>3</td><td>1.000</td>" in html
+    assert "<h2>Head-to-head comparisons</h2>" in html
+
+
+def test_rerank_resumes_the_interrupted_pass_and_skips_the_completed_one(
+    pipeline: Path, reranker: SameScoreVariant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert runner.invoke(app, ["retrieve"]).exit_code == 0
+    assert runner.invoke(app, ["rerank", "--passes", "1"]).exit_code == 0
+    stopped = StopsAtSecondQuery()
+    _use_variant(monkeypatch, stopped)
+    command = ["rerank", "--passes", "3"]
+    result = runner.invoke(app, command)
+    assert result.exit_code == 1, result.output
+    assert "--passes3" in _one_line(result.output)
+    assert len(stopped.queries) == 2
+
+    result = runner.invoke(app, ["evaluate"])
+    assert result.exit_code == 0, result.output
+    html = paths.report_file("development").read_text()
+    assert f"<td>{VARIANT}</td><td>1</td><td>1.000</td>" in html
+
+    _use_variant(monkeypatch, reranker)
+    result = runner.invoke(app, command)
+    assert result.exit_code == 0, result.output
+    assert len(reranker.queries) == 29
+    assert reranker.queries.count(stopped.queries[0]) == 2

@@ -12,7 +12,9 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "pyterrier[java]>=1.1.2",
     "rich>=15.0.0",
+    "scipy>=1.18.1",
     "sentence-transformers>=6.3.0",
+    "statsmodels>=0.15.0",
     "torch>=2.15.0",
     "typer>=0.29.3",
 ]

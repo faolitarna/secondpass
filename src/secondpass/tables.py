@@ -38,8 +38,10 @@ def first_stage_table(
     return table
 
 
-def means_table(evaluation: Evaluation) -> Table:
-    """The mean of each Metric for each Run."""
+def means_table(
+    evaluation: Evaluation, labels: Mapping[str, str] | None = None
+) -> Table:
+    """The mean of each Metric for each Run, with readable labels for passes."""
     title = f"Means, {evaluation.subset} subset, {len(evaluation.query_ids)} queries"
     table = Table(title=title)
     table.add_column("Run")
@@ -47,7 +49,8 @@ def means_table(evaluation: Evaluation) -> Table:
         table.add_column(metric, justify="right")
     for run_name in evaluation.run_names:
         means = [evaluation.mean(run_name, metric) for metric in evaluation.metrics]
-        table.add_row(run_name, *(f"{value:.3f}" for value in means))
+        label = labels.get(run_name, run_name) if labels is not None else run_name
+        table.add_row(label, *(f"{value:.3f}" for value in means))
     return table
 
 

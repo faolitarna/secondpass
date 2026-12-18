@@ -37,6 +37,14 @@ from secondpass.tables import (
     latency_table,
     means_table,
 )
+from secondpass.variant_runs import (
+    VariantRun,
+    add_passes,
+    completed_runs,
+    current_folder,
+    current_passes,
+    legacy_run,
+)
 from secondpass.variants import VARIANTS, Variant, VariantName, is_variant
 
 app = typer.Typer(
@@ -102,9 +110,6 @@ def _check_run(subset: Subset, name: str, queries: dict[str, str]) -> None:
     stages = {stage.name: stage for stage in _first_stages(_no_documents)}
     if name in stages:
         check_first_stage_run(stages[name], subset, queries, CANDIDATE_COUNT)
-        return
-    if is_variant(name):
-        check_variant_run(subset, VARIANTS[VariantName(name)])
         return
     raise StaleFileError(
         f"{paths.run_file(subset, name)} is not a Run that this program knows. "
@@ -179,7 +184,11 @@ def _load_variant(variant: Variant) -> VariantAdapter:
 
 
 def _make_variant_run_with_progress(
-    subset: Subset, variant: Variant, queries: dict[str, str]
+    subset: Subset,
+    variant: Variant,
+    queries: dict[str, str],
+    run: VariantRun,
+    passes: int | None,
 ) -> float | None:
     """Make the Run of the Variant with a progress bar, and return its cost."""
     from secondpass.config import MissingApiKeyError
@@ -194,65 +203,104 @@ def _make_variant_run_with_progress(
                 queries,
                 lambda: _load_variant(variant),
                 after_query=lambda: progress.advance(task),
+                run=run,
             )
         except (StaleFileError, MissingApiKeyError, InvalidDataError) as err:
             _stop(str(err))
         except CallFailedError as err:
             _stop(
-                f"{err} The Call log {paths.call_log_file(subset, variant.name)} "
+                f"{err} The Call log {run.call_log} "
                 f"keeps the finished queries. "
-                f"Run {rerank_hint(subset, variant)} again to resume."
+                f"Run {rerank_hint(subset, variant, passes)} again to resume."
             )
+
+
+def _prepare_passes(
+    subset: Subset, variant: Variant, passes: int | None
+) -> tuple[list[VariantRun], set[VariantRun]]:
+    existing = current_passes(subset, variant.name)
+    legacy = legacy_run(subset, variant.name)
+    keep_legacy = (
+        passes is None
+        and not current_folder(subset, variant.name).is_dir()
+        and (legacy.path.is_file() or legacy.call_log.is_file())
+    )
+    if keep_legacy:
+        existing = [legacy]
+    completed = {
+        run for run in existing if variant_run_is_current(subset, variant, run)
+    }
+    if keep_legacy:
+        return existing, completed
+    count = passes if passes is not None else max(len(existing), 1)
+    return add_passes(subset, variant.name, existing, count), completed
 
 
 @app.command()
 def rerank(
     subset: SubsetOption = Subset.development,
     variant_name: VariantOption = VariantName.local_bge,
+    passes: Annotated[
+        int | None, typer.Option(min=1, help="Number of passes in the current set.")
+    ] = None,
 ) -> None:
-    """Reorder the candidates of the first stage with one reranker Variant.
+    """Reorder the candidates of the first stage with one Variant.
 
-    Each Call is written to the Call log, so a stopped command resumes where it
-    stopped. The run file is written when every query is done.
+    Run the passes in order. Skip completed Runs and resume stopped ones from
+    their Call logs. Write each Run file when every Query is done.
     """
     variant = VARIANTS[variant_name]
-    run_path = paths.run_file(subset, variant.name)
     if not has_first_stage_files(subset, variant):
         _stop(f"Run {command_hint('retrieve', subset)} first.")
     queries = subset_queries(subset)
     try:
         _check_run(subset, variant.first_stage, queries)
-        run_is_current = variant_run_is_current(subset, variant)
+        runs, completed = _prepare_passes(subset, variant, passes)
     except StaleFileError as err:
         _stop(str(err))
-    if run_is_current:
-        console.print(
-            f"[yellow]Skipped: {run_path} exists. Delete it to redo.[/yellow]"
-        )
-        return
-    cost = _make_variant_run_with_progress(subset, variant, queries)
-    console.print(f"Wrote {run_path}. Cost of the run: {_cost_text(cost)}.")
+    for run in runs:
+        if run in completed:
+            console.print(
+                f"[yellow]Skipped: {run.path} exists. Delete it to redo.[/yellow]"
+            )
+            continue
+        cost = _make_variant_run_with_progress(subset, variant, queries, run, passes)
+        console.print(f"Wrote {run.path}. Cost of the run: {_cost_text(cost)}.")
 
 
-def _run_files_in_table_order(subset: Subset) -> list[Path]:
-    """The run files of a subset: the First stage Runs, then the Variants by name."""
-    first_stage_files = [paths.run_file(subset, name) for name in FIRST_STAGE_RUN_NAMES]
-    other_files = sorted(
-        set(paths.runs_dir(subset).glob("*.run")) - set(first_stage_files)
+def _evaluation_inputs(subset: Subset) -> tuple[list[Path], dict[str, VariantRun]]:
+    """Find the First stage Runs and each Variant's completed Runs in table order."""
+    first_stage = [paths.run_file(subset, name) for name in FIRST_STAGE_RUN_NAMES]
+    paths_in_order = [path for path in first_stage if path.is_file()]
+    # Keep reporting stray Run files with the existing stale-file message.
+    paths_in_order.extend(
+        path
+        for path in sorted(paths.runs_dir(subset).glob("*.run"))
+        if path not in first_stage and not is_variant(path.stem)
     )
-    return [path for path in first_stage_files if path.exists()] + other_files
+    variants = {
+        run.id: run for name in sorted(VARIANTS) for run in completed_runs(subset, name)
+    }
+    return paths_in_order, variants
 
 
 def _read_checked_runs(
-    subset: Subset, run_paths: list[Path], queries: dict[str, str]
+    subset: Subset,
+    first_stage_paths: list[Path],
+    variants: dict[str, VariantRun],
+    queries: dict[str, str],
 ) -> dict[str, Run]:
-    """Read each Run, after a check that each one is current."""
+    """Read each Run after checking its record against the current settings."""
     try:
-        for path in run_paths:
+        for path in first_stage_paths:
             _check_run(subset, path.stem, queries)
+        for run in variants.values():
+            check_variant_run(subset, VARIANTS[run.variant], run)
     except StaleFileError as err:
         _stop(str(err))
-    return {path.stem: read_run(path) for path in run_paths}
+    return {path.stem: read_run(path) for path in first_stage_paths} | {
+        name: read_run(run.path) for name, run in variants.items()
+    }
 
 
 @app.command()
@@ -271,8 +319,8 @@ def evaluate(
     from secondpass.evaluate import evaluate as evaluate_runs
     from secondpass.report import render_report, variant_report_data
 
-    run_paths = _run_files_in_table_order(subset)
-    if not run_paths:
+    first_stage_paths, variants = _evaluation_inputs(subset)
+    if not first_stage_paths and not variants:
         _stop(
             f"No run files in {paths.runs_dir(subset)}. "
             f"Run {command_hint('retrieve', subset)} first."
@@ -285,22 +333,24 @@ def evaluate(
             f"Run {command_hint('retrieve', subset)} first."
         )
     queries = subset_queries(subset)
-    runs = _read_checked_runs(subset, run_paths, queries)
+    runs = _read_checked_runs(subset, first_stage_paths, variants, queries)
     evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
 
     try:
-        costs, latency_rows = variant_report_data(evaluation)
+        costs, latency_rows = variant_report_data(evaluation, variants)
     except InvalidDataError as err:
         _stop(str(err))
 
     out = paths.scores_file(subset)
     evaluation.save(out)
-    console.print(means_table(evaluation))
+    console.print(
+        means_table(evaluation, {name: run.label for name, run in variants.items()})
+    )
     if latency_rows:
         console.print(latency_table(subset, latency_rows))
     if bm25_verification:
         console.print(difference_table(evaluation, queries))
     report = paths.report_file(subset)
-    report.write_text(render_report(evaluation, costs, latency_rows))
+    report.write_text(render_report(evaluation, costs, latency_rows, variants))
     console.print(f"Wrote {out}.")
     console.print(f"Report: {report.as_uri()}")
