@@ -21,6 +21,7 @@ from secondpass.first_stage import (
     write_first_stage_runs,
 )
 from secondpass.record import StaleFileError, command_hint
+from secondpass.report import format_cost
 from secondpass.rerank import VariantAdapter, make_variant_run
 from secondpass.runs import Run, read_run
 from secondpass.subset import subset_queries
@@ -167,10 +168,6 @@ def retrieve(
     console.print(f"The runs are in {paths.runs_dir(subset)}.")
 
 
-def _cost_text(cost: float | None) -> str:
-    return "unknown" if cost is None else f"${cost:.4f}"
-
-
 def _load_variant(variant: Variant) -> VariantAdapter:
     console.print(f"Loading {variant.name}.")
     return variant.load()
@@ -247,7 +244,9 @@ def _make_runs(
         cost = _make_variant_run_with_progress(
             subset, variant, queries, planned.run, run_count
         )
-        console.print(f"Wrote {planned.run.path}. Cost of the run: {_cost_text(cost)}.")
+        console.print(
+            f"Wrote {planned.run.path}. Cost of the run: {format_cost(cost)}."
+        )
 
 
 def _evaluation_inputs(subset: Subset) -> tuple[list[Path], dict[str, VariantRun]]:
@@ -300,7 +299,7 @@ def evaluate(
     from secondpass import trec_dl
     from secondpass.evaluate import RunDetails
     from secondpass.evaluate import evaluate as evaluate_runs
-    from secondpass.report import render_report, variant_report_data
+    from secondpass.report import read_report_data, render_report
 
     try:
         first_stage_paths, variants = _evaluation_inputs(subset)
@@ -332,18 +331,18 @@ def evaluate(
     )
 
     try:
-        costs, latency_rows = variant_report_data(variants)
+        data = read_report_data(evaluation, variants)
     except InvalidDataError as err:
         _stop(str(err))
 
     out = paths.scores_file(subset)
     evaluation.save(out)
     console.print(means_table(evaluation))
-    if latency_rows:
-        console.print(latency_table(evaluation, latency_rows))
+    if data.latency_rows:
+        console.print(latency_table(data))
     if bm25_verification:
         console.print(difference_table(evaluation, queries))
     report = paths.report_file(subset)
-    report.write_text(render_report(evaluation, costs, latency_rows))
+    report.write_text(render_report(data))
     console.print(f"Wrote {out}.")
     console.print(f"Report: {report.as_uri()}")

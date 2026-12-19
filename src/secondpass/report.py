@@ -68,18 +68,40 @@ def _methods(evaluation: Evaluation) -> dict[str, list[str]]:
     return methods
 
 
-def variant_report_data(
-    runs: Mapping[str, VariantRun],
-) -> tuple[dict[str, float | None], list[LatencyRow]]:
-    """Calculate cost and latency of each Variant Run from the same attempts."""
-    costs: dict[str, float | None] = {}
+@dataclass(frozen=True)
+class ReportData:
+    """What `evaluate` prints and writes, with each Variant Run's files read once.
+
+    `latency_rows` holds the latency, the measurements and the cost of each Variant
+    Run, by its Evaluation name.
+    """
+
+    evaluation: Evaluation
+    latency_rows: tuple[LatencyRow, ...]
+
+    @property
+    def costs(self) -> dict[str, float | None]:
+        """The cost of each Variant Run in USD, `None` when it is unknown."""
+        return {row.run_name: row.cost for row in self.latency_rows}
+
+
+def read_report_data(
+    evaluation: Evaluation, runs: Mapping[str, VariantRun]
+) -> ReportData:
+    """Read the Call log and the measurements of each Variant Run in `runs` once."""
     rows = []
     for name, run in runs.items():
         attempts = read_call_log(run.call_log)
-        costs[name] = run_cost(attempts)
         measurements = VariantMeasurements.load(run.measurements)
-        rows.append(LatencyRow(name, latency_of(attempts), measurements, costs[name]))
-    return costs, rows
+        rows.append(
+            LatencyRow(name, latency_of(attempts), measurements, run_cost(attempts))
+        )
+    return ReportData(evaluation, tuple(rows))
+
+
+def format_cost(cost: float | None) -> str:
+    """A cost in USD as the tables show it."""
+    return "unknown" if cost is None else f"${cost:.4f}"
 
 
 @dataclass(frozen=True)
@@ -98,11 +120,7 @@ def _total_cost(names: Sequence[str], costs: Mapping[str, float | None]) -> str:
         return "-"
     if any(cost is None for cost in billed):
         return "unknown"
-    return _format_cost(sum(cost for cost in billed if cost is not None))
-
-
-def _format_cost(cost: float | None) -> str:
-    return "unknown" if cost is None else f"${cost:.4f}"
+    return format_cost(sum(cost for cost in billed if cost is not None))
 
 
 def _quality_rows(
@@ -125,11 +143,7 @@ def _quality_rows(
     ]
 
 
-def render_report(
-    evaluation: Evaluation,
-    costs: Mapping[str, float | None],
-    latency_rows: Sequence[LatencyRow],
-) -> str:
+def render_report(data: ReportData) -> str:
     """Render quality per method, paired comparisons, and latency per Run."""
     from jinja2 import Environment, PackageLoader, select_autoescape
 
@@ -139,7 +153,8 @@ def render_report(
         trim_blocks=True,
         lstrip_blocks=True,
     )
-    rows = _quality_rows(evaluation, costs)
+    evaluation = data.evaluation
+    rows = _quality_rows(evaluation, data.costs)
     methods = [
         (row.label.method, row.quality)
         for row in rows
@@ -173,9 +188,9 @@ def render_report(
         latency_rows=[
             (
                 run_label(evaluation, row.run_name),
-                (*latency_cells(row)[1:], _format_cost(row.cost)),
+                (*latency_cells(row)[1:], format_cost(row.cost)),
             )
-            for row in latency_rows
+            for row in data.latency_rows
         ],
         latency_note=LATENCY_NOTE,
     )

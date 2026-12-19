@@ -4,6 +4,7 @@ from rich.table import Table
 from secondpass.evaluate import Evaluation, RunDetails, evaluate
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
 from secondpass.latency import LatencyRow, latency_cells, latency_of
+from secondpass.report import ReportData
 from secondpass.runs import ScoredCandidate
 from secondpass.tables import (
     difference_table,
@@ -98,7 +99,7 @@ def test_latency_table_shows_the_latency_and_the_machine_of_each_variant_run(
 ) -> None:
     rows = [local_latency_row, LatencyRow("old-run", latency_of([]), None)]
 
-    table = latency_table(_evaluation(), rows)
+    table = latency_table(ReportData(_evaluation(), tuple(rows)))
 
     assert all(len(latency_cells(row)) == len(table.columns) for row in rows)
     assert [column.justify for column in table.columns] == [

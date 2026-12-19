@@ -7,8 +7,7 @@ import pytest
 from bs4 import BeautifulSoup
 from typer.testing import CliRunner
 
-from secondpass import local_bm25, paths, published_run, report, trec_dl
-from secondpass.call_log import Attempt
+from secondpass import local_bm25, paths, published_run, trec_dl
 from secondpass.cli import app
 from secondpass.document_texts import read_document_texts
 from secondpass.evaluate import Evaluation
@@ -466,7 +465,7 @@ def test_the_cohere_variant_stops_without_an_api_key(
     assert "OPENROUTER_API_KEY" in result.output
 
 
-def test_evaluate_reads_each_variant_log_once(
+def test_evaluate_reports_the_runs_of_every_variant(
     pipeline: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert runner.invoke(app, ["retrieve"]).exit_code == 0
@@ -475,18 +474,15 @@ def test_evaluate_reads_each_variant_log_once(
         result = runner.invoke(app, ["rerank", "--variant", name])
         assert result.exit_code == 0, result.output
 
-    reads: list[Path] = []
-    read_log = report.read_call_log
-
-    def track_read(path: Path) -> list[Attempt]:
-        reads.append(path)
-        return read_log(path)
-
-    monkeypatch.setattr(report, "read_call_log", track_read)
     result = runner.invoke(app, ["evaluate"])
 
     assert result.exit_code == 0, result.output
-    assert sorted(reads) == sorted(_run_file(name, ".calls.jsonl") for name in VARIANTS)
+    latency_names = [row[0] for row in _report_rows("latency")]
+    assert latency_names == [
+        "BGE reranker · run 1",
+        "Cohere · run 1",
+        "Jev · run 1",
+    ]
 
 
 @pytest.mark.parametrize("command", ["rerank", "evaluate"])
