@@ -25,7 +25,7 @@ def _report(baseline: str, *orders: str) -> ReportData:
         ["q"],
         run_details=details,
     )
-    return ReportData(evaluation, (), runs, grades)
+    return ReportData(evaluation, (), runs)
 
 
 def test_examples_choose_actual_runs_and_break_ties_by_run_number() -> None:

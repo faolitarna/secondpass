@@ -12,8 +12,8 @@ from rich.progress import Progress
 from secondpass import paths
 from secondpass.files import InvalidDataError
 from secondpass.first_stage import (
+    FIRST_STAGE_RUN_NAMES,
     LOCAL_RUN_NAME,
-    PUBLISHED_RUN_NAME,
     FirstStage,
     FirstStageError,
     check_first_stage_run,
@@ -51,8 +51,6 @@ errors = Console(stderr=True)
 # See docs/reranker-comparison-design-and-predictions.md,
 # section "Pipeline": each Reranker reorders the top 100 Candidates.
 CANDIDATE_COUNT = 100
-# The First stage Runs come first in every table, ours before the Published run.
-FIRST_STAGE_RUN_NAMES = (LOCAL_RUN_NAME, PUBLISHED_RUN_NAME)
 
 
 class Subset(StrEnum):
@@ -279,9 +277,15 @@ def _read_checked_runs(
             _check_run(subset, path.stem, queries)
     except StaleFileError as err:
         _stop(str(err))
-    return {path.stem: read_run(path) for path in first_stage_paths} | {
-        name: read_run(run.path) for name, run in variants.items()
-    }
+    runs = {path.stem: read_run(path) for path in first_stage_paths}
+    for name, variant in variants.items():
+        runs[name] = read_run(variant.path)
+        for query in queries:
+            local = sorted(doc.doc_id for doc in runs[LOCAL_RUN_NAME].get(query, []))
+            actual = sorted(doc.doc_id for doc in runs[name].get(query, []))
+            if actual != local:
+                _stop(f"Run {name}, Query {query}: Candidates differ from local BM25.")
+    return runs
 
 
 @app.command()
@@ -320,10 +324,9 @@ def evaluate(
         )
     queries = subset_queries(subset)
     runs = _read_checked_runs(subset, first_stage_paths, variants, queries)
-    qrels = [(q, d, g) for q, d, g in trec_dl.qrels() if q in queries]
     evaluation = evaluate_runs(
         runs,
-        qrels,
+        trec_dl.qrels(),
         subset,
         list(queries),
         run_details={
@@ -333,9 +336,7 @@ def evaluate(
     )
 
     try:
-        data = read_report_data(
-            evaluation, variants, rankings=runs, grades={(q, d): g for q, d, g in qrels}
-        )
+        data = read_report_data(evaluation, variants, rankings=runs)
     except InvalidDataError as err:
         _stop(str(err))
 

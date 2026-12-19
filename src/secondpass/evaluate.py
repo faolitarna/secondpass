@@ -8,14 +8,15 @@ from statistics import fmean
 from typing import Any, Self
 
 from secondpass.files import InvalidDataError, replace_file
-from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
+from secondpass.first_stage import FIRST_STAGE_RUN_NAMES
 from secondpass.runs import Run, rank
 
 # Metric names shared by the scores and tables.
-NDCG = "nDCG@10"
-JUDGED = "Judged@10"
+CUTOFF = 10
+NDCG = f"nDCG@{CUTOFF}"
+JUDGED = f"Judged@{CUTOFF}"
 RECALL = "Recall@100"
-ORACLE = "Oracle nDCG@10"
+ORACLE = f"Oracle {NDCG}"
 
 
 class MissingQueryError(ValueError):
@@ -50,6 +51,10 @@ class Evaluation:
     query_ids: tuple[str, ...]
     _scores: tuple[_Score, ...]
     run_details: Mapping[str, RunDetails] = field(default_factory=dict)
+    # Only live evaluations need the source Grades to explain rank movements.
+    grades: Mapping[tuple[str, str], int] = field(
+        default_factory=dict, compare=False, repr=False
+    )
 
     @property
     def run_names(self) -> list[str]:
@@ -140,7 +145,7 @@ def _metrics() -> dict[str, Any]:
     # See docs/reranker-comparison-design-and-predictions.md,
     # section "Metrics": nDCG@10 with the Grade (0 to 3) as the gain.
     # Built directly: parse_measure uses ast.Num, which Python 3.14 removes.
-    return {NDCG: ir_measures.nDCG @ 10, JUDGED: ir_measures.Judged @ 10}
+    return {NDCG: ir_measures.nDCG @ CUTOFF, JUDGED: ir_measures.Judged @ CUTOFF}
 
 
 def evaluate(
@@ -176,7 +181,7 @@ def evaluate(
             for position, candidate in enumerate(rank(candidates), 1)
         ]
         metrics = _metrics()
-        first_stage = run_name in (LOCAL_RUN_NAME, PUBLISHED_RUN_NAME)
+        first_stage = run_name in FIRST_STAGE_RUN_NAMES
         if first_stage:
             metrics[RECALL] = ir_measures.R(rel=2) @ 100
         metric_names = list(metrics)
@@ -211,4 +216,6 @@ def evaluate(
                 _Score(run_name, query_id, metric, values[query_id, metric])
                 for query_id in query_ids
             ]
-    return Evaluation(subset, tuple(query_ids), tuple(scores), dict(run_details or {}))
+    return Evaluation(
+        subset, tuple(query_ids), tuple(scores), dict(run_details or {}), grades
+    )

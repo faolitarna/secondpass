@@ -10,7 +10,11 @@ from secondpass.call_log import read_call_log, run_cost
 from secondpass.comparison import COMPARISON_COUNT, Comparison, Quality, compare
 from secondpass.evaluate import NDCG, ORACLE, RECALL, Evaluation
 from secondpass.examples import TITLES, Example, select_examples
-from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
+from secondpass.first_stage import (
+    FIRST_STAGE_RUN_NAMES,
+    LOCAL_RUN_NAME,
+    PUBLISHED_RUN_NAME,
+)
 from secondpass.latency import (
     LATENCY_COLUMNS,
     LATENCY_NOTE,
@@ -136,11 +140,10 @@ class ReportData:
     evaluation: Evaluation
     latency_rows: tuple[LatencyRow, ...]
     runs: Mapping[str, Run] = field(default_factory=dict)
-    grades: Mapping[tuple[str, str], int] = field(default_factory=dict)
 
     @property
     def examples(self) -> tuple[Example | None, ...]:
-        return select_examples(self.evaluation, self.runs, self.grades)
+        return select_examples(self.evaluation, self.runs, self.evaluation.grades)
 
     @property
     def costs(self) -> dict[str, float | None]:
@@ -197,7 +200,6 @@ def read_report_data(
     runs: Mapping[str, VariantRun],
     *,
     rankings: Mapping[str, Run] | None = None,
-    grades: Mapping[tuple[str, str], int] | None = None,
 ) -> ReportData:
     """Read the Call log and the measurements of each Variant Run in `runs` once."""
     rows = []
@@ -207,7 +209,7 @@ def read_report_data(
         rows.append(
             LatencyRow(name, latency_of(attempts), measurements, run_cost(attempts))
         )
-    return ReportData(evaluation, tuple(rows), rankings or {}, grades or {})
+    return ReportData(evaluation, tuple(rows), rankings or {})
 
 
 @dataclass(frozen=True)
@@ -246,13 +248,13 @@ def quality_tables(data: ReportData) -> list[ScoreTable]:
                 f"{evaluation.mean(name, RECALL):.3f}",
                 f"{evaluation.mean(name, ORACLE):.3f}",
             )
-            for name in (LOCAL_RUN_NAME, PUBLISHED_RUN_NAME)
+            for name in FIRST_STAGE_RUN_NAMES
             if name in evaluation.run_names
         ],
     )
     improvements = ScoreTable(
         "Improvement over local BM25",
-        ("Variant", "Change in nDCG@10", "Headroom closed"),
+        ("Variant", f"Change in {NDCG}", "Headroom closed"),
         [
             (
                 str(row.label),
@@ -310,6 +312,7 @@ def render_report(data: ReportData) -> str:
         ),
     )
     return env.get_template("report.html.j2").render(
+        ndcg=NDCG,
         subset=evaluation.subset,
         query_count=len(evaluation.query_ids),
         quality_tables=quality_tables(data),

@@ -4,11 +4,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from math import log2
 
-from secondpass.evaluate import NDCG, ORACLE, Evaluation
+from secondpass.evaluate import CUTOFF, NDCG, ORACLE, Evaluation
 from secondpass.first_stage import LOCAL_RUN_NAME
 from secondpass.runs import Run, rank
 
-TITLES = ("Largest improvement", "Largest regression", "Most remaining headroom")
+IMPROVEMENT = "Largest improvement"
+REGRESSION = "Largest regression"
+HEADROOM = "Most remaining headroom"
+TITLES = (IMPROVEMENT, REGRESSION, HEADROOM)
 
 
 @dataclass(frozen=True)
@@ -43,8 +46,8 @@ def select_examples(
         return (None,) * len(TITLES)
     baseline = evaluation.per_query(LOCAL_RUN_NAME, NDCG)
     oracle = evaluation.per_query(LOCAL_RUN_NAME, ORACLE)
-    best: list[Example | None] = [None] * len(TITLES)
-    maxima = [0.0] * len(TITLES)
+    best: dict[str, Example] = {}
+    maxima = dict.fromkeys(TITLES, 0.0)
     details = evaluation.run_details
     names = sorted(details, key=lambda n: (details[n].variant, details[n].run_number))
     scores = {name: evaluation.per_query(name, NDCG) for name in names}
@@ -52,22 +55,26 @@ def select_examples(
         for name in names:
             score = scores[name][query]
             delta = score - baseline[query]
-            for i, value in enumerate((delta, -delta, oracle[query] - score)):
-                if value > maxima[i]:
-                    maxima[i] = value
-                    best[i] = Example(
+            for category, value in (
+                (IMPROVEMENT, delta),
+                (REGRESSION, -delta),
+                (HEADROOM, oracle[query] - score),
+            ):
+                if value > maxima[category]:
+                    maxima[category] = value
+                    best[category] = Example(
                         query, name, baseline[query], score, oracle[query]
                     )
     return tuple(
         replace(example, documents=_documents(example, title, runs, grades))
-        if example
+        if (example := best.get(title))
         else None
-        for title, example in zip(TITLES, best, strict=True)
+        for title in TITLES
     )
 
 
 def _discount(rank: int) -> float:
-    return 1 / log2(rank + 1) if rank <= 10 else 0.0
+    return 1 / log2(rank + 1) if rank <= CUTOFF else 0.0
 
 
 def _documents(
@@ -93,9 +100,9 @@ def _documents(
     contributions = []
     for oracle_rank, doc in enumerate(ideal, 1):
         before, after = doc.baseline_rank, doc.run_rank
-        if title == TITLES[1]:
+        if title == REGRESSION:
             before, after = after, before
-        elif title == TITLES[2]:
+        elif title == HEADROOM:
             before, after = doc.run_rank, oracle_rank
         change = (doc.grade or 0) * (_discount(after) - _discount(before))
         if change > 0:

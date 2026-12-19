@@ -634,3 +634,19 @@ def test_quality_and_examples_match_without_exporting_text(
     assert "text of relevant" in result.output
     assert f"text of {min(_development_query_ids())}" in result.output
     assert "text of " not in html + scores
+
+
+def test_evaluate_rejects_a_variant_that_changed_the_candidates(
+    pipeline: Path, reranker: SameScoreVariant
+) -> None:
+    for command in ("retrieve", "rerank"):
+        assert runner.invoke(app, [command]).exit_code == 0
+    run = _run_file(VARIANT, ".run")
+    query_id = run.read_text().split()[0]
+    run.write_text(run.read_text().replace(" other ", " different ", 1))
+
+    result = runner.invoke(app, ["evaluate"])
+
+    assert result.exit_code == 1
+    assert query_id in result.output and run.stem in _one_line(result.output)
+    assert not paths.scores_file("development").exists()
