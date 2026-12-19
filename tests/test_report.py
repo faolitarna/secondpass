@@ -89,7 +89,7 @@ def test_report_shows_the_latency_table_apart_from_the_quality_table() -> None:
 
     html = render_report(ReportData(_evaluation(), tuple(rows)))
 
-    assert html.count("<table>") == 2
+    assert _rows(html, "quality")
     assert BeautifulSoup(html, "html.parser").select_one("#latency details") is not None
     headers, values = _rows(html, "latency")
     assert headers == [
@@ -122,7 +122,7 @@ def test_report_shows_the_latency_table_apart_from_the_quality_table() -> None:
 def test_report_has_no_latency_table_without_variant_runs() -> None:
     html = render_report(ReportData(_evaluation(), ()))
 
-    assert html.count("<table>") == 1
+    assert not _rows(html, "latency")
     assert "p95" not in html
 
 
@@ -281,3 +281,24 @@ def test_report_data_is_read_once_from_the_files_of_each_variant_run(
     assert ["BGE reranker", "1", "1.000", "$0.5000"] in [
         row[:4] for row in _rows(html, "quality")
     ]
+
+
+def test_headroom_counts_losses_even_when_local_bm25_matches_the_oracle() -> None:
+    best = [ScoredCandidate("d1", 2), ScoredCandidate("d2", 1)]
+    worst = [ScoredCandidate("d2", 2), ScoredCandidate("d1", 1)]
+    evaluation = evaluate(
+        {
+            LOCAL_RUN_NAME: {"a": best, "b": worst},
+            PUBLISHED_RUN_NAME: {"a": best, "b": best},
+            "one": {"a": worst, "b": best},
+            "two": {"a": worst, "b": worst},
+        },
+        [("a", "d1", 3), ("b", "d1", 3)],
+        "development",
+        ["a", "b"],
+        run_details={"one": RunDetails("model", 1), "two": RunDetails("model", 2)},
+    )
+    (result,) = ReportData(evaluation, ()).improvements
+    assert round(result.change, 6) == -0.092268
+    assert result.share is not None
+    assert round(result.share, 6) == -0.5

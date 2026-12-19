@@ -141,7 +141,7 @@ summary:focus-visible, a:focus-visible, .table-scroll:focus-visible {
       97 queries</p>
     <nav aria-label="Report sections">
       <a href="#quality">Quality</a>
-<a href="#comparisons">Significance</a><a href="#latency">Latency</a>    </nav>
+<a href="#examples">Examples</a><a href="#comparisons">Significance</a><a href="#latency">Latency</a>    </nav>
   </header>
 
   <section id="quality" aria-labelledby="quality-heading">
@@ -156,7 +156,8 @@ summary:focus-visible, a:focus-visible, .table-scroll:focus-visible {
           <tr>
             <th scope="col">Method</th>
             <th scope="col">Runs</th>
-<th scope="col">Mean nDCG@10</th>            <th scope="col">Total cost (USD)</th>
+            <th scope="col">Mean nDCG@10</th>
+            <th scope="col">Total cost (USD)</th>
             <th scope="col">Run range</th>
             <th scope="col">Per-Query change</th>
           </tr>
@@ -165,38 +166,132 @@ summary:focus-visible, a:focus-visible, .table-scroll:focus-visible {
           <tr>
             <th scope="row"><span title="local-bm25-pyterrier">Local BM25</span></th>
             <td>1</td>
-<td class="score">0.493</td>            <td>-</td>
+            <td class="score">0.493</td>
+            <td>-</td>
             <td>—</td>
             <td>—</td>
           </tr>
           <tr>
             <th scope="row"><span title="published-bm25-pyserini">Published BM25</span></th>
             <td>1</td>
-<td class="score">0.491</td>            <td>-</td>
+            <td class="score">0.491</td>
+            <td>-</td>
             <td>—</td>
             <td>—</td>
           </tr>
           <tr>
             <th scope="row"><span title="local-baai-bge-reranker-v2-m3">BGE reranker</span></th>
             <td>3</td>
-<td class="score">0.710</td>            <td>$0.0000</td>
+            <td class="score">0.710</td>
+            <td>$0.0000</td>
             <td>0.710–0.710</td>
             <td>0.000</td>
           </tr>
           <tr>
             <th scope="row"><span title="openrouter-cohere-rerank-5-pro">Cohere</span></th>
             <td>3</td>
-<td class="score">0.729</td>            <td>$0.1267</td>
+            <td class="score">0.729</td>
+            <td>$0.1267</td>
             <td>0.729–0.729</td>
             <td>0.000</td>
           </tr>
           <tr>
             <th scope="row"><span title="openrouter-typesafe-jev-1.14">Jev</span></th>
             <td>3</td>
-<td class="score">0.721</td>            <td>$0.1773</td>
-            <td>0.721–0.722</td>
+            <td class="score">0.726</td>
+            <td>$0.1773</td>
+            <td>0.724–0.727</td>
             <td>0.018</td>
           </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Means, all-judged subset, 97 queries</h2>
+    <div class="table-scroll" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Run</th><th scope="col">nDCG@10</th><th scope="col">Judged@10</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Local BM25</th><td>0.493</td><td>0.994</td></tr>
+          <tr><th scope="row">Published BM25</th><td>0.491</td><td>0.997</td></tr>
+          <tr><th scope="row">BGE reranker · run 1</th><td>0.710</td><td>0.972</td></tr>
+          <tr><th scope="row">BGE reranker · run 2</th><td>0.710</td><td>0.972</td></tr>
+          <tr><th scope="row">BGE reranker · run 3</th><td>0.710</td><td>0.972</td></tr>
+          <tr><th scope="row">Cohere · run 1</th><td>0.729</td><td>0.951</td></tr>
+          <tr><th scope="row">Cohere · run 2</th><td>0.729</td><td>0.951</td></tr>
+          <tr><th scope="row">Cohere · run 3</th><td>0.729</td><td>0.951</td></tr>
+          <tr><th scope="row">Jev · run 1</th><td>0.727</td><td>0.952</td></tr>
+          <tr><th scope="row">Jev · run 2</th><td>0.726</td><td>0.948</td></tr>
+          <tr><th scope="row">Jev · run 3</th><td>0.724</td><td>0.949</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section>
+    <h2>Candidate coverage and ranking ceiling</h2>
+    <div class="table-scroll" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">First stage</th><th scope="col">Recall@100</th><th scope="col">Oracle nDCG@10</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Local BM25</th><td>0.538</td><td>0.887</td></tr>
+          <tr><th scope="row">Published BM25</th><td>0.529</td><td>0.880</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section>
+    <h2>Improvement over local BM25</h2>
+    <div class="table-scroll" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Variant</th><th scope="col">Change in nDCG@10</th><th scope="col">Headroom closed</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">BGE reranker</th><td>+0.217</td><td>55.0%</td></tr>
+          <tr><th scope="row">Cohere</th><td>+0.236</td><td>59.8%</td></tr>
+          <tr><th scope="row">Jev</th><td>+0.232</td><td>59.0%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="examples">
+    <h2>Exploratory examples</h2>
+    <p class="note">Each example uses one completed Run. The scores are nDCG@10.
+      The Documents contribute most to the change or the remaining gap to the oracle.</p>
+    <h3>Largest improvement</h3>
+    <p>Query 938400 · Cohere · run 1 · BM25 0.022 · Run 0.911 · Oracle 0.957 · Change +0.889</p>
+    <div class="table-scroll" tabindex="0">
+      <table>
+        <thead><tr><th>Document ID</th><th>Grade</th><th>BM25 rank</th><th>Run rank</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">3914686</th><td>3</td><td>28</td><td>1</td></tr>
+          <tr><th scope="row">3088747</th><td>3</td><td>16</td><td>2</td></tr>
+          <tr><th scope="row">4956057</th><td>3</td><td>90</td><td>3</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Largest regression</h3>
+    <p>Query 405163 · Jev · run 1 · BM25 0.561 · Run 0.069 · Oracle 1.000 · Change -0.491</p>
+    <div class="table-scroll" tabindex="0">
+      <table>
+        <thead><tr><th>Document ID</th><th>Grade</th><th>BM25 rank</th><th>Run rank</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">978353</th><td>3</td><td>1</td><td>19</td></tr>
+          <tr><th scope="row">6945009</th><td>3</td><td>3</td><td>16</td></tr>
+          <tr><th scope="row">2748170</th><td>3</td><td>8</td><td>11</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Most remaining headroom</h3>
+    <p>Query 405163 · Jev · run 1 · BM25 0.561 · Run 0.069 · Oracle 1.000 · Change -0.491</p>
+    <div class="table-scroll" tabindex="0">
+      <table>
+        <thead><tr><th>Document ID</th><th>Grade</th><th>BM25 rank</th><th>Run rank</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">7622492</th><td>3</td><td>4</td><td>8</td></tr>
+          <tr><th scope="row">2748170</th><td>3</td><td>8</td><td>11</td></tr>
+          <tr><th scope="row">1352545</th><td>3</td><td>24</td><td>13</td></tr>
         </tbody>
       </table>
     </div>
@@ -252,11 +347,11 @@ summary:focus-visible, a:focus-visible, .table-scroll:focus-visible {
           <tr>
             <th scope="row"><span title="local-bm25-pyterrier">Local BM25</span></th>
             <td><span title="openrouter-typesafe-jev-1.14">Jev</span></td>
-            <td class="score">-0.228</td>
-            <td>9</td>
+            <td class="score">-0.232</td>
+            <td>10</td>
             <td>1</td>
-            <td>87</td>
-            <td>5.36e-16</td>
+            <td>86</td>
+            <td>2.21e-16</td>
           </tr>
         </tbody>
         <tbody>
@@ -273,20 +368,20 @@ summary:focus-visible, a:focus-visible, .table-scroll:focus-visible {
           <tr>
             <th scope="row"><span title="local-baai-bge-reranker-v2-m3">BGE reranker</span></th>
             <td><span title="openrouter-typesafe-jev-1.14">Jev</span></td>
-            <td class="score">-0.011</td>
+            <td class="score">-0.016</td>
             <td>35</td>
             <td>8</td>
             <td>54</td>
-            <td>0.701</td>
+            <td>0.326</td>
           </tr>
           <tr>
             <th scope="row"><span title="openrouter-cohere-rerank-5-pro">Cohere</span></th>
             <td><span title="openrouter-typesafe-jev-1.14">Jev</span></td>
-            <td class="score">+0.008</td>
-            <td>46</td>
+            <td class="score">+0.003</td>
+            <td>44</td>
             <td>13</td>
-            <td>38</td>
-            <td>0.701</td>
+            <td>40</td>
+            <td>0.702</td>
           </tr>
         </tbody>
       </table>

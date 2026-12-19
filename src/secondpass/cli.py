@@ -29,7 +29,7 @@ from secondpass.tables import (
     difference_table,
     first_stage_table,
     latency_table,
-    means_table,
+    print_quality,
 )
 from secondpass.variant_runs import (
     VariantRun,
@@ -297,6 +297,7 @@ def evaluate(
 ) -> None:
     """Score each run against the qrels and write the HTML report."""
     from secondpass import trec_dl
+    from secondpass.document_texts import read_document_texts
     from secondpass.evaluate import RunDetails
     from secondpass.evaluate import evaluate as evaluate_runs
     from secondpass.report import read_report_data, render_report
@@ -319,9 +320,10 @@ def evaluate(
         )
     queries = subset_queries(subset)
     runs = _read_checked_runs(subset, first_stage_paths, variants, queries)
+    qrels = [(q, d, g) for q, d, g in trec_dl.qrels() if q in queries]
     evaluation = evaluate_runs(
         runs,
-        trec_dl.qrels(),
+        qrels,
         subset,
         list(queries),
         run_details={
@@ -331,13 +333,20 @@ def evaluate(
     )
 
     try:
-        data = read_report_data(evaluation, variants)
+        data = read_report_data(
+            evaluation, variants, rankings=runs, grades={(q, d): g for q, d, g in qrels}
+        )
     except InvalidDataError as err:
         _stop(str(err))
 
     out = paths.scores_file(subset)
     evaluation.save(out)
-    console.print(means_table(evaluation))
+    texts = (
+        read_document_texts(paths.document_texts_file(subset, LOCAL_RUN_NAME))
+        if variants
+        else {}
+    )
+    print_quality(console, data, queries, texts)
     if data.latency_rows:
         console.print(latency_table(data))
     if bm25_verification:

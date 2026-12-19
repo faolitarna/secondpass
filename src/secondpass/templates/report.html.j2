@@ -23,6 +23,7 @@
     {% if comparison_groups or latency_rows %}
     <nav aria-label="Report sections">
       <a href="#quality">Quality</a>
+      {% if examples %}<a href="#examples">Examples</a>{% endif %}
       {% if comparison_groups %}<a href="#comparisons">Significance</a>{% endif %}
       {% if latency_rows %}<a href="#latency">Latency</a>{% endif %}
     </nav>
@@ -41,7 +42,7 @@
           <tr>
             <th scope="col">Method</th>
             <th scope="col">Runs</th>
-            {% for metric in metrics %}<th scope="col">Mean {{ metric }}</th>{% endfor %}
+            <th scope="col">Mean nDCG@10</th>
             <th scope="col">Total cost (USD)</th>
             <th scope="col">Run range</th>
             <th scope="col">Per-Query change</th>
@@ -54,7 +55,7 @@
           <tr>
             <th scope="row">{{ label(row.label) }}</th>
             <td>{{ row.quality.runs | length }}</td>
-            {% for mean in row.means %}<td class="score">{{ "%.3f" | format(mean) }}</td>{% endfor %}
+            <td class="score">{{ "%.3f" | format(row.mean) }}</td>
             <td>{{ row.cost }}</td>
             <td>{{ "%.3f–%.3f" | format(bounds[0], bounds[1]) if bounds else "—" }}</td>
             <td>{{ "%.3f" | format(change) if change is not none else "—" }}</td>
@@ -64,6 +65,46 @@
       </table>
     </div>
   </section>
+
+  {% for table in quality_tables %}
+  <section>
+    <h2>{{ table.title }}</h2>
+    <div class="table-scroll" tabindex="0">
+      <table>
+        <thead><tr>{% for column in table.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for cells in table.rows %}
+          <tr><th scope="row">{{ cells[0] }}</th>{% for cell in cells[1:] %}<td>{{ cell }}</td>{% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endfor %}
+
+  {% if examples %}
+  <section id="examples">
+    <h2>Exploratory examples</h2>
+    <p class="note">Each example uses one completed Run. The scores are nDCG@10.
+      The Documents contribute most to the change or the remaining gap to the oracle.</p>
+    {% for title, example, summary in examples %}
+    <h3>{{ title }}</h3>
+    <p>{{ summary }}</p>
+    {% if example %}
+    <div class="table-scroll" tabindex="0">
+      <table>
+        <thead><tr><th>Document ID</th><th>Grade</th><th>BM25 rank</th><th>Run rank</th></tr></thead>
+        <tbody>
+        {% for doc in example.documents %}
+          <tr><th scope="row">{{ doc.doc_id }}</th><td>{{ doc.grade if doc.grade is not none else "missing" }}</td><td>{{ doc.baseline_rank }}</td><td>{{ doc.run_rank }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+    {% endfor %}
+  </section>
+  {% endif %}
 
   {% if comparison_groups %}
   <section id="comparisons" aria-labelledby="comparisons-heading">

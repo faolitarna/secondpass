@@ -5,6 +5,7 @@ import pytest
 
 from secondpass.evaluate import Evaluation, MissingQueryError, RunDetails, evaluate
 from secondpass.files import InvalidDataError
+from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
 from secondpass.runs import ScoredCandidate
 
 QRELS = [
@@ -48,7 +49,7 @@ def test_runs_and_metrics_keep_their_order() -> None:
     )
 
     assert evaluation.run_names == ["bm25", "bge"]
-    assert evaluation.metrics == ["nDCG@10"]
+    assert evaluation.metrics == ["nDCG@10", "Judged@10"]
 
 
 def test_a_subset_query_missing_from_a_run_is_an_error() -> None:
@@ -80,7 +81,10 @@ def test_a_saved_evaluation_groups_scores_in_query_order(tmp_path: Path) -> None
     saved = json.loads(path.read_text())
     assert saved["query_ids"] == ["q2", "q1"]
     assert saved["runs"]["bm25"] == {
-        "scores": {"nDCG@10": [1.0, pytest.approx(0.796708, abs=1e-6)]}
+        "scores": {
+            "nDCG@10": [1.0, pytest.approx(0.796708, abs=1e-6)],
+            "Judged@10": [1.0, 1.0],
+        }
     }
     assert saved["runs"]["run-1"]["variant"] == "bge"
     assert saved["runs"]["run-1"]["run_number"] == 1
@@ -124,3 +128,58 @@ def test_rejects_a_score_array_with_missing_queries(tmp_path: Path) -> None:
 
     with pytest.raises(InvalidDataError, match="Run bm25 needs one"):
         Evaluation.load(path)
+
+
+def test_judged_counts_grade_zero_but_excludes_holes_and_rank_eleven() -> None:
+    run = {"q": [ScoredCandidate(str(i), -float(i)) for i in range(1, 12)]}
+    qrels = [("q", "1", 0), ("q", "2", 3), ("q", "11", 2)]
+    evaluation = evaluate({"run": run}, qrels, "development", ["q"])
+
+    assert evaluation.mean("run", "Judged@10") == 0.2
+
+
+def test_only_first_stages_have_candidate_metrics_against_all_grades(
+    tmp_path: Path,
+) -> None:
+    qrels = [("q", "a", 3), ("q", "b", 2), ("q", "c", 1)]
+    runs = {
+        LOCAL_RUN_NAME: [
+            ScoredCandidate("hole", 4),
+            ScoredCandidate("c", 3),
+            ScoredCandidate("a", 2),
+        ],
+        PUBLISHED_RUN_NAME: [
+            ScoredCandidate("b", 3),
+            ScoredCandidate("a", 2),
+            ScoredCandidate("c", 1),
+        ],
+    }
+    runs["variant"] = runs[LOCAL_RUN_NAME]
+    evaluation = evaluate(
+        {name: {"q": docs} for name, docs in runs.items()},
+        qrels,
+        "development",
+        ["q"],
+        run_details={"variant": RunDetails("bge", 1)},
+    )
+    path = tmp_path / "scores.json"
+    evaluation.save(path)
+    saved = Evaluation.load(path)
+    assert saved == evaluation
+    assert saved.metrics == ["nDCG@10", "Judged@10"]
+    assert saved.per_query(LOCAL_RUN_NAME, "Recall@100") == {"q": 0.5}
+    assert saved.mean(PUBLISHED_RUN_NAME, "Recall@100") == 1
+    # The best local order has Grades 3 and 1. The ideal has 3, 2 and 1.
+    assert saved.mean(LOCAL_RUN_NAME, "Oracle nDCG@10") == pytest.approx(
+        3.63092975 / 4.7618595
+    )
+    assert saved.mean(PUBLISHED_RUN_NAME, "Oracle nDCG@10") == 1
+    for metric in ("Recall@100", "Oracle nDCG@10"):
+        with pytest.raises(KeyError):
+            saved.per_query("variant", metric)
+
+
+def test_scoring_preserves_the_smallest_score_difference() -> None:
+    run = {"q": [ScoredCandidate("a", 1.0), ScoredCandidate("z", 0.9999999999999999)]}
+    result = evaluate({"model": run}, [("q", "z", 3)], "development", ["q"])
+    assert result.mean("model", "nDCG@10") == pytest.approx(0.630930, abs=1e-6)

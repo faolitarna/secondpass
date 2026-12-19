@@ -418,7 +418,7 @@ def test_report_shows_the_cost_of_each_variant_run(
         assert runner.invoke(app, [command]).exit_code == 0
 
     quality = [row[:4] for row in _report_rows("quality")]
-    assert ["BGE reranker", "1", "1.000", "$0.0200"] in quality
+    assert ["BGE reranker", "1", "0.631", "$0.0200"] in quality
     assert ["Local BM25", "1", "0.631", "-"] in quality
 
 
@@ -520,10 +520,10 @@ def test_rerank_runs_resume_and_evaluate_the_current_set(
 
     result = runner.invoke(app, ["evaluate"])
     assert result.exit_code == 0, result.output
-    assert ["BGE reranker", "3", "1.000"] in [
+    assert ["BGE reranker", "3", "0.631"] in [
         row[:3] for row in _report_rows("quality")
     ]
-    assert _report_rows("comparisons")[0][-4:] == ["0", "0", "10", "—"]
+    assert _report_rows("comparisons")[0][-4:] == ["0", "10", "0", "—"]
 
     removed = next(_variant_folder(VARIANT).glob("run-0002-*"))
     removed.rename(pipeline / "removed-run")
@@ -556,7 +556,7 @@ def test_rerank_resumes_the_interrupted_run_and_skips_the_completed_one(
 
     result = runner.invoke(app, ["evaluate"])
     assert result.exit_code == 0, result.output
-    assert ["BGE reranker", "1", "1.000"] in [
+    assert ["BGE reranker", "1", "0.631"] in [
         row[:3] for row in _report_rows("quality")
     ]
 
@@ -596,3 +596,41 @@ def test_a_file_of_the_old_single_run_layout_stops_the_command(
     assert result.exit_code == 1
     assert "oldsingle-Runlayout" in _one_line(result.output)
     assert old_file.name in _one_line(result.output)
+
+
+@pytest.mark.parametrize("subset", ["development", "all-judged"])
+def test_quality_and_examples_match_without_exporting_text(
+    pipeline: Path,
+    subset: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class RelevantFirst:
+        def score(
+            self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
+        ) -> Scores:
+            return Scores(
+                [float(doc == "relevant") for doc in doc_ids], Usage(cost=CALL_COST)
+            )
+
+    _use_variant(monkeypatch, RelevantFirst())
+    development = paths.subset_file("development")
+    monkeypatch.setattr(paths, "subset_file", lambda name: development)
+    for command in ("retrieve", "rerank", "evaluate"):
+        result = runner.invoke(app, [command, "--subset", subset])
+        assert result.exit_code == 0, result.output
+    html = paths.report_file(subset).read_text()
+    scores = paths.scores_file(subset).read_text()
+    for value in (
+        "Judged@10",
+        "Recall@100",
+        "Oracle nDCG@10",
+        "+0.369",
+        "100.0%",
+        "Largest improvement",
+        "No qualifying example",
+        "relevant",
+    ):
+        assert value in html and value in result.output
+    assert "text of relevant" in result.output
+    assert f"text of {min(_development_query_ids())}" in result.output
+    assert "text of " not in html + scores

@@ -2,7 +2,9 @@
 
 from collections.abc import Mapping
 
+from rich.console import Console
 from rich.table import Table
+from rich.text import Text
 
 from secondpass.evaluate import NDCG, Evaluation
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
@@ -11,7 +13,13 @@ from secondpass.latency import (
     LATENCY_NOTE,
     latency_cells,
 )
-from secondpass.report import ReportData, run_label
+from secondpass.report import (
+    ReportData,
+    ScoreTable,
+    example_tables,
+    quality_tables,
+    run_label,
+)
 
 
 def first_stage_table(
@@ -38,18 +46,39 @@ def first_stage_table(
     return table
 
 
-def means_table(evaluation: Evaluation) -> Table:
-    """The mean of each Metric for each Run, with readable labels for Variant Runs."""
-    title = f"Means, {evaluation.subset} subset, {len(evaluation.query_ids)} queries"
-    table = Table(title=title)
-    table.add_column("Run")
-    for metric in evaluation.metrics:
-        table.add_column(metric, justify="right")
-    for run_name in evaluation.run_names:
-        means = [evaluation.mean(run_name, metric) for metric in evaluation.metrics]
-        label = str(run_label(evaluation, run_name))
-        table.add_row(label, *(f"{value:.3f}" for value in means))
+def score_table(scores: ScoreTable) -> Table:
+    table = Table(title=scores.title)
+    table.add_column(scores.columns[0])
+    for column in scores.columns[1:]:
+        table.add_column(column, justify="right")
+    for row in scores.rows:
+        table.add_row(*row)
     return table
+
+
+def print_quality(
+    console: Console,
+    data: ReportData,
+    queries: Mapping[str, str],
+    texts: Mapping[str, str],
+) -> None:
+    for scores in quality_tables(data):
+        console.print(score_table(scores))
+    for title, example, summary in example_tables(data):
+        console.print(title, style="bold")
+        console.print(Text(summary))
+        if example:
+            console.print(Text(queries[example.query_id]))
+            for doc in example.documents:
+                grade = doc.grade if doc.grade is not None else "missing"
+                console.print(
+                    Text(
+                        f"Document {doc.doc_id} · Grade {grade}"
+                        f" · BM25 rank {doc.baseline_rank} → Run rank {doc.run_rank}",
+                        style="bold",
+                    )
+                )
+                console.print(Text(texts[doc.doc_id]))
 
 
 def difference_table(evaluation: Evaluation, texts: dict[str, str]) -> Table:
