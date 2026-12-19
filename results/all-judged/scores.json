@@ -1265,1747 +1265,5239 @@
       "value": 0.2980272981222516
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "156493",
       "metric": "nDCG@10",
       "value": 0.932137695095134
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1110199",
       "metric": "nDCG@10",
       "value": 0.6486133793837235
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1063750",
       "metric": "nDCG@10",
       "value": 0.45669375162473974
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "130510",
       "metric": "nDCG@10",
       "value": 0.9419178604674607
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "489204",
       "metric": "nDCG@10",
       "value": 0.2056816893641871
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "573724",
       "metric": "nDCG@10",
       "value": 0.5938220973440451
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "168216",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1133167",
       "metric": "nDCG@10",
       "value": 0.6927994229928917
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "527433",
       "metric": "nDCG@10",
       "value": 0.47917044632728684
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1037798",
       "metric": "nDCG@10",
       "value": 0.2849306964174141
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "915593",
       "metric": "nDCG@10",
       "value": 0.8381817982826085
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "264014",
       "metric": "nDCG@10",
       "value": 0.84083186559731
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1121402",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "962179",
       "metric": "nDCG@10",
       "value": 0.8881549192639216
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1117099",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "148538",
       "metric": "nDCG@10",
       "value": 0.523685148168979
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "451602",
       "metric": "nDCG@10",
       "value": 0.6272687655721472
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "359349",
       "metric": "nDCG@10",
       "value": 0.8321310991317671
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1115776",
       "metric": "nDCG@10",
       "value": 0.9125456103515399
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1112341",
       "metric": "nDCG@10",
       "value": 0.6953742140274974
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "131843",
       "metric": "nDCG@10",
       "value": 0.9305687780632227
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "104861",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "833860",
       "metric": "nDCG@10",
       "value": 0.9787930706003494
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "207786",
       "metric": "nDCG@10",
       "value": 0.662920049651256
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1114819",
       "metric": "nDCG@10",
       "value": 0.8829771917772821
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "183378",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1106007",
       "metric": "nDCG@10",
       "value": 0.6602147843650266
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1124210",
       "metric": "nDCG@10",
       "value": 0.7333179755181415
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "490595",
       "metric": "nDCG@10",
       "value": 0.569646423954528
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1103812",
       "metric": "nDCG@10",
       "value": 0.7431660021508519
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "87181",
       "metric": "nDCG@10",
       "value": 0.9668728882728055
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "443396",
       "metric": "nDCG@10",
       "value": 0.35895421017163465
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1121709",
       "metric": "nDCG@10",
       "value": 0.3625737560816875
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "87452",
       "metric": "nDCG@10",
       "value": 0.5913790300292991
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "855410",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1114646",
       "metric": "nDCG@10",
       "value": 0.8192050430297572
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "19335",
       "metric": "nDCG@10",
       "value": 0.626288527311644
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "47923",
       "metric": "nDCG@10",
       "value": 0.7557774542348438
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "405717",
       "metric": "nDCG@10",
       "value": 0.8062703181980023
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "182539",
       "metric": "nDCG@10",
       "value": 0.7258824705872563
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1113437",
       "metric": "nDCG@10",
       "value": 0.3324925077102675
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1129237",
       "metric": "nDCG@10",
       "value": 0.872861075356209
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "146187",
       "metric": "nDCG@10",
       "value": 0.8265846483852626
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1030303",
       "metric": "nDCG@10",
       "value": 0.8996008571067512
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1037496",
       "metric": "nDCG@10",
       "value": 0.9025060055504944
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1043135",
       "metric": "nDCG@10",
       "value": 0.9200266272808308
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1051399",
       "metric": "nDCG@10",
       "value": 0.7128871319539548
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1064670",
       "metric": "nDCG@10",
       "value": 0.7980284682305917
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1071750",
       "metric": "nDCG@10",
       "value": 0.7051125622780201
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1105792",
       "metric": "nDCG@10",
       "value": 0.8756996595170631
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1106979",
       "metric": "nDCG@10",
       "value": 0.8499674721254684
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1108651",
       "metric": "nDCG@10",
       "value": 0.6950224065825613
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1109707",
       "metric": "nDCG@10",
       "value": 0.8600492077288157
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1110678",
       "metric": "nDCG@10",
       "value": 0.8225831207709837
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1113256",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1115210",
       "metric": "nDCG@10",
       "value": 0.35826347287813093
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1116380",
       "metric": "nDCG@10",
       "value": 0.06655970148227108
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1121353",
       "metric": "nDCG@10",
       "value": 0.5684306732247403
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1122767",
       "metric": "nDCG@10",
       "value": 0.9159783532244442
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1127540",
       "metric": "nDCG@10",
       "value": 0.9062762833050055
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1131069",
       "metric": "nDCG@10",
       "value": 0.9060254355346824
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1132532",
       "metric": "nDCG@10",
       "value": 0.6530898690913811
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1133579",
       "metric": "nDCG@10",
       "value": 0.7011427508386563
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1136043",
       "metric": "nDCG@10",
       "value": 0.6731645715399224
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1136047",
       "metric": "nDCG@10",
       "value": 0.6796015974910178
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "1136962",
       "metric": "nDCG@10",
       "value": 0.8532721558012798
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "118440",
       "metric": "nDCG@10",
       "value": 0.25677372734776016
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "121171",
       "metric": "nDCG@10",
       "value": 0.4699245874045636
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "135802",
       "metric": "nDCG@10",
       "value": 0.7778106799105916
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "141630",
       "metric": "nDCG@10",
       "value": 0.7491847458448255
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "156498",
       "metric": "nDCG@10",
       "value": 0.7616648728678672
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "169208",
       "metric": "nDCG@10",
       "value": 0.6505176098370355
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "174463",
       "metric": "nDCG@10",
       "value": 0.40306210516701224
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "23849",
       "metric": "nDCG@10",
       "value": 0.4781972152409721
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "258062",
       "metric": "nDCG@10",
       "value": 0.5548989126424902
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "324585",
       "metric": "nDCG@10",
       "value": 0.35895421017163465
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "330975",
       "metric": "nDCG@10",
       "value": 0.572847170171183
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "332593",
       "metric": "nDCG@10",
       "value": 0.8414380276865565
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "336901",
       "metric": "nDCG@10",
       "value": 0.7039180890341348
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "390360",
       "metric": "nDCG@10",
       "value": 0.8124119048338363
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "405163",
       "metric": "nDCG@10",
       "value": 0.08514311764162098
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "42255",
       "metric": "nDCG@10",
       "value": 0.7045486125752479
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "47210",
       "metric": "nDCG@10",
       "value": 0.9262982855495526
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "555530",
       "metric": "nDCG@10",
       "value": 0.32460699757059963
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "583468",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "640502",
       "metric": "nDCG@10",
       "value": 0.8701249883466592
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "67316",
       "metric": "nDCG@10",
       "value": 0.4639361041284294
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "673670",
       "metric": "nDCG@10",
       "value": 0.0
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "701453",
       "metric": "nDCG@10",
       "value": 0.9741576871306773
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "730539",
       "metric": "nDCG@10",
       "value": 0.700341055379406
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "768208",
       "metric": "nDCG@10",
       "value": 0.7533413563346203
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "877809",
       "metric": "nDCG@10",
       "value": 0.8459222482069374
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "911232",
       "metric": "nDCG@10",
       "value": 0.6863387798853949
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "914916",
       "metric": "nDCG@10",
       "value": 0.6915847726833534
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "938400",
       "metric": "nDCG@10",
       "value": 0.7629632993548591
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "940547",
       "metric": "nDCG@10",
       "value": 0.7626049290599076
     },
     {
-      "run": "local-baai-bge-reranker-v2-m3",
+      "run": "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2",
       "query_id": "997622",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "156493",
       "metric": "nDCG@10",
-      "value": 1.0
+      "value": 0.932137695095134
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1110199",
       "metric": "nDCG@10",
-      "value": 0.5728513401425297
+      "value": 0.6486133793837235
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1063750",
       "metric": "nDCG@10",
-      "value": 0.5423358217430988
+      "value": 0.45669375162473974
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "130510",
       "metric": "nDCG@10",
-      "value": 0.9731004585850134
+      "value": 0.9419178604674607
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "489204",
       "metric": "nDCG@10",
-      "value": 0.1379396330065205
+      "value": 0.2056816893641871
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "573724",
       "metric": "nDCG@10",
-      "value": 0.5530583884614183
+      "value": 0.5938220973440451
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "168216",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1133167",
       "metric": "nDCG@10",
-      "value": 0.7979194792153572
+      "value": 0.6927994229928917
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "527433",
       "metric": "nDCG@10",
-      "value": 0.6516681846451163
+      "value": 0.47917044632728684
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1037798",
       "metric": "nDCG@10",
-      "value": 0.5718237701664022
+      "value": 0.2849306964174141
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "915593",
       "metric": "nDCG@10",
-      "value": 0.8792963921747642
+      "value": 0.8381817982826085
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "264014",
       "metric": "nDCG@10",
-      "value": 0.7733374549064749
+      "value": 0.84083186559731
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1121402",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "962179",
       "metric": "nDCG@10",
-      "value": 0.8922097294981223
+      "value": 0.8881549192639216
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1117099",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "148538",
       "metric": "nDCG@10",
-      "value": 0.5296125582541069
+      "value": 0.523685148168979
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "451602",
       "metric": "nDCG@10",
-      "value": 0.6542552582841622
+      "value": 0.6272687655721472
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "359349",
       "metric": "nDCG@10",
-      "value": 0.9311946892549702
+      "value": 0.8321310991317671
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1115776",
       "metric": "nDCG@10",
-      "value": 0.8671810952465513
+      "value": 0.9125456103515399
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1112341",
       "metric": "nDCG@10",
-      "value": 0.7302708228063539
+      "value": 0.6953742140274974
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "131843",
       "metric": "nDCG@10",
-      "value": 1.0
+      "value": 0.9305687780632227
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "104861",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "833860",
       "metric": "nDCG@10",
-      "value": 0.9079981725871745
+      "value": 0.9787930706003494
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "207786",
       "metric": "nDCG@10",
-      "value": 0.8889360860300337
+      "value": 0.662920049651256
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1114819",
       "metric": "nDCG@10",
-      "value": 0.7575567185631593
+      "value": 0.8829771917772821
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "183378",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1106007",
       "metric": "nDCG@10",
-      "value": 0.5770730798056619
+      "value": 0.6602147843650266
     },
     {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1124210",
-      "metric": "nDCG@10",
-      "value": 0.7842331386265697
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "490595",
-      "metric": "nDCG@10",
-      "value": 0.6041875632797048
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1103812",
-      "metric": "nDCG@10",
-      "value": 0.6336954217947871
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "87181",
-      "metric": "nDCG@10",
-      "value": 1.0
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "443396",
-      "metric": "nDCG@10",
-      "value": 0.37185395737611554
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1121709",
-      "metric": "nDCG@10",
-      "value": 0.38379062074515036
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "87452",
-      "metric": "nDCG@10",
-      "value": 0.5682616167927036
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "855410",
-      "metric": "nDCG@10",
-      "value": 1.0
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1114646",
-      "metric": "nDCG@10",
-      "value": 0.8106865166495447
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "19335",
-      "metric": "nDCG@10",
-      "value": 0.8477987527352183
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "47923",
-      "metric": "nDCG@10",
-      "value": 0.5461100536695618
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "405717",
-      "metric": "nDCG@10",
-      "value": 0.5854264188735644
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "182539",
-      "metric": "nDCG@10",
-      "value": 0.5136672405991582
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1113437",
-      "metric": "nDCG@10",
-      "value": 0.43257333199854364
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1129237",
-      "metric": "nDCG@10",
-      "value": 0.9063728329829394
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "146187",
-      "metric": "nDCG@10",
-      "value": 0.8971123837081111
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1030303",
-      "metric": "nDCG@10",
-      "value": 0.9952214542912304
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1037496",
-      "metric": "nDCG@10",
-      "value": 0.9286387618767195
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1043135",
-      "metric": "nDCG@10",
-      "value": 0.8844252220323661
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1051399",
-      "metric": "nDCG@10",
-      "value": 0.7128871319539548
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1064670",
-      "metric": "nDCG@10",
-      "value": 0.8583524762383828
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1071750",
-      "metric": "nDCG@10",
-      "value": 0.8006381392965328
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1105792",
-      "metric": "nDCG@10",
-      "value": 0.9564621867187436
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1106979",
-      "metric": "nDCG@10",
-      "value": 0.8529813918591854
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1108651",
-      "metric": "nDCG@10",
-      "value": 0.6962712610577223
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1109707",
-      "metric": "nDCG@10",
-      "value": 0.8087700267809187
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1110678",
-      "metric": "nDCG@10",
-      "value": 0.8507672906228977
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1113256",
-      "metric": "nDCG@10",
-      "value": 1.0
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1115210",
-      "metric": "nDCG@10",
-      "value": 0.3651841554522394
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1116380",
-      "metric": "nDCG@10",
-      "value": 0.10549463090859401
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1121353",
-      "metric": "nDCG@10",
-      "value": 0.6793491320359619
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1122767",
-      "metric": "nDCG@10",
-      "value": 0.9477344873475498
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1127540",
-      "metric": "nDCG@10",
-      "value": 0.7463494114785871
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1131069",
-      "metric": "nDCG@10",
-      "value": 0.9060254355346824
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1132532",
-      "metric": "nDCG@10",
-      "value": 0.683526549468822
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1133579",
-      "metric": "nDCG@10",
-      "value": 0.8053133319067779
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1136043",
-      "metric": "nDCG@10",
-      "value": 0.7575504958836927
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1136047",
-      "metric": "nDCG@10",
-      "value": 0.4136985995946185
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "1136962",
-      "metric": "nDCG@10",
-      "value": 0.7748738868226045
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "118440",
-      "metric": "nDCG@10",
-      "value": 0.2748316284001895
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "121171",
-      "metric": "nDCG@10",
-      "value": 0.6909801685791617
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "135802",
-      "metric": "nDCG@10",
-      "value": 0.8212983925462678
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "141630",
-      "metric": "nDCG@10",
-      "value": 0.46818758195449256
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "156498",
-      "metric": "nDCG@10",
-      "value": 0.8761830051334302
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "169208",
-      "metric": "nDCG@10",
-      "value": 0.7600010661087665
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "174463",
-      "metric": "nDCG@10",
-      "value": 0.8430537896216251
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "23849",
-      "metric": "nDCG@10",
-      "value": 0.4094199905369713
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "258062",
-      "metric": "nDCG@10",
-      "value": 0.7721596254947202
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "324585",
-      "metric": "nDCG@10",
-      "value": 0.35895421017163465
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "330975",
-      "metric": "nDCG@10",
-      "value": 0.7759949318957671
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "332593",
-      "metric": "nDCG@10",
-      "value": 0.8380681126681186
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "336901",
-      "metric": "nDCG@10",
-      "value": 0.8451850618939638
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "390360",
-      "metric": "nDCG@10",
-      "value": 0.6555359719537919
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "405163",
-      "metric": "nDCG@10",
-      "value": 0.07839826897867533
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "42255",
-      "metric": "nDCG@10",
-      "value": 0.7520134294313232
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "47210",
-      "metric": "nDCG@10",
-      "value": 0.7851354936179116
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "555530",
-      "metric": "nDCG@10",
-      "value": 0.33298447025705
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "583468",
-      "metric": "nDCG@10",
-      "value": 0.9074250374176303
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "640502",
-      "metric": "nDCG@10",
-      "value": 0.884113699148598
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "67316",
-      "metric": "nDCG@10",
-      "value": 0.450486333420936
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "673670",
-      "metric": "nDCG@10",
-      "value": 0.0
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "701453",
-      "metric": "nDCG@10",
-      "value": 0.9713845649475094
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "730539",
-      "metric": "nDCG@10",
-      "value": 0.7026086854637741
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "768208",
-      "metric": "nDCG@10",
-      "value": 0.9016184662953123
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "877809",
-      "metric": "nDCG@10",
-      "value": 0.8872839025715478
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "911232",
-      "metric": "nDCG@10",
-      "value": 0.7364664519332509
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "914916",
-      "metric": "nDCG@10",
-      "value": 0.7791738025574315
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "938400",
-      "metric": "nDCG@10",
-      "value": 0.9106020359000185
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "940547",
-      "metric": "nDCG@10",
-      "value": 0.6311312255762149
-    },
-    {
-      "run": "openrouter-cohere-rerank-5-pro",
-      "query_id": "997622",
-      "metric": "nDCG@10",
-      "value": 1.0
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "156493",
-      "metric": "nDCG@10",
-      "value": 0.9361767385157805
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "1110199",
-      "metric": "nDCG@10",
-      "value": 0.5579338402833744
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "1063750",
-      "metric": "nDCG@10",
-      "value": 0.5438205269737518
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "130510",
-      "metric": "nDCG@10",
-      "value": 0.965836273909893
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "489204",
-      "metric": "nDCG@10",
-      "value": 0.18174143642439838
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "573724",
-      "metric": "nDCG@10",
-      "value": 0.5914095588653309
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "168216",
-      "metric": "nDCG@10",
-      "value": 1.0
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "1133167",
-      "metric": "nDCG@10",
-      "value": 0.7443242028523578
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "527433",
-      "metric": "nDCG@10",
-      "value": 0.46202162342699077
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "1037798",
-      "metric": "nDCG@10",
-      "value": 0.5858905437736267
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "915593",
-      "metric": "nDCG@10",
-      "value": 0.8622974906164642
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "264014",
-      "metric": "nDCG@10",
-      "value": 0.7470504528620818
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "1121402",
-      "metric": "nDCG@10",
-      "value": 0.8899541168509599
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "962179",
-      "metric": "nDCG@10",
-      "value": 0.8922097294981223
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "1117099",
-      "metric": "nDCG@10",
-      "value": 1.0
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "148538",
-      "metric": "nDCG@10",
-      "value": 0.47643171025889564
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "451602",
-      "metric": "nDCG@10",
-      "value": 0.5376621370056245
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "359349",
-      "metric": "nDCG@10",
-      "value": 0.8652538772396041
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "1115776",
-      "metric": "nDCG@10",
-      "value": 0.7691761277147728
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "1112341",
-      "metric": "nDCG@10",
-      "value": 0.7589989306277612
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "131843",
-      "metric": "nDCG@10",
-      "value": 1.0
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "104861",
-      "metric": "nDCG@10",
-      "value": 1.0
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "833860",
-      "metric": "nDCG@10",
-      "value": 0.9054291485009892
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "207786",
-      "metric": "nDCG@10",
-      "value": 0.8248436385060205
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "1114819",
-      "metric": "nDCG@10",
-      "value": 0.92405320849824
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "183378",
-      "metric": "nDCG@10",
-      "value": 1.0
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "1106007",
-      "metric": "nDCG@10",
-      "value": 0.637213796763059
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1124210",
       "metric": "nDCG@10",
       "value": 0.7333179755181415
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "490595",
       "metric": "nDCG@10",
-      "value": 0.6367530210314908
+      "value": 0.569646423954528
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1103812",
       "metric": "nDCG@10",
-      "value": 0.730195371170241
+      "value": 0.7431660021508519
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "87181",
+      "metric": "nDCG@10",
+      "value": 0.9668728882728055
+    },
+    {
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
+      "query_id": "443396",
+      "metric": "nDCG@10",
+      "value": 0.35895421017163465
+    },
+    {
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
+      "query_id": "1121709",
+      "metric": "nDCG@10",
+      "value": 0.3625737560816875
+    },
+    {
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
+      "query_id": "87452",
+      "metric": "nDCG@10",
+      "value": 0.5913790300292991
+    },
+    {
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
+      "query_id": "855410",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "443396",
-      "metric": "nDCG@10",
-      "value": 0.4152807670887412
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "1121709",
-      "metric": "nDCG@10",
-      "value": 0.38379062074515036
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "87452",
-      "metric": "nDCG@10",
-      "value": 0.48894889868833435
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
-      "query_id": "855410",
-      "metric": "nDCG@10",
-      "value": 0.9906609666436669
-    },
-    {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1114646",
       "metric": "nDCG@10",
-      "value": 0.7839446905995953
+      "value": 0.8192050430297572
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "19335",
       "metric": "nDCG@10",
-      "value": 0.8003724982186989
+      "value": 0.626288527311644
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "47923",
       "metric": "nDCG@10",
-      "value": 0.5354971498036871
+      "value": 0.7557774542348438
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "405717",
       "metric": "nDCG@10",
-      "value": 0.5881339727107573
+      "value": 0.8062703181980023
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "182539",
       "metric": "nDCG@10",
-      "value": 0.5797056479424961
+      "value": 0.7258824705872563
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1113437",
       "metric": "nDCG@10",
-      "value": 0.388499357966592
+      "value": 0.3324925077102675
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1129237",
       "metric": "nDCG@10",
-      "value": 0.8935160865358525
+      "value": 0.872861075356209
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "146187",
       "metric": "nDCG@10",
-      "value": 0.875634560266296
+      "value": 0.8265846483852626
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1030303",
       "metric": "nDCG@10",
-      "value": 0.9709931833507554
+      "value": 0.8996008571067512
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1037496",
       "metric": "nDCG@10",
-      "value": 0.9524016186546208
+      "value": 0.9025060055504944
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1043135",
       "metric": "nDCG@10",
-      "value": 0.915433737749066
+      "value": 0.9200266272808308
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1051399",
       "metric": "nDCG@10",
-      "value": 0.6074792580178452
+      "value": 0.7128871319539548
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1064670",
       "metric": "nDCG@10",
-      "value": 0.8909634757787067
+      "value": 0.7980284682305917
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1071750",
       "metric": "nDCG@10",
-      "value": 0.6381871597115512
+      "value": 0.7051125622780201
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1105792",
       "metric": "nDCG@10",
-      "value": 0.9560311934688155
+      "value": 0.8756996595170631
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1106979",
       "metric": "nDCG@10",
-      "value": 0.8814637753195328
+      "value": 0.8499674721254684
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1108651",
       "metric": "nDCG@10",
-      "value": 0.6995189723578584
+      "value": 0.6950224065825613
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1109707",
       "metric": "nDCG@10",
-      "value": 0.6966931924494859
+      "value": 0.8600492077288157
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1110678",
       "metric": "nDCG@10",
-      "value": 0.8548998373377763
+      "value": 0.8225831207709837
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1113256",
       "metric": "nDCG@10",
       "value": 1.0
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1115210",
       "metric": "nDCG@10",
-      "value": 0.3841896292593092
+      "value": 0.35826347287813093
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1116380",
       "metric": "nDCG@10",
-      "value": 0.10549463090859401
+      "value": 0.06655970148227108
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1121353",
       "metric": "nDCG@10",
-      "value": 0.7854577736856648
+      "value": 0.5684306732247403
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1122767",
       "metric": "nDCG@10",
-      "value": 1.0
+      "value": 0.9159783532244442
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1127540",
       "metric": "nDCG@10",
-      "value": 0.8804760901201999
+      "value": 0.9062762833050055
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1131069",
       "metric": "nDCG@10",
-      "value": 1.0
+      "value": 0.9060254355346824
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1132532",
       "metric": "nDCG@10",
-      "value": 0.7946189918930178
+      "value": 0.6530898690913811
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1133579",
       "metric": "nDCG@10",
-      "value": 0.7877968900950914
+      "value": 0.7011427508386563
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1136043",
       "metric": "nDCG@10",
-      "value": 0.7602608825535503
+      "value": 0.6731645715399224
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1136047",
       "metric": "nDCG@10",
-      "value": 0.40310548090235154
+      "value": 0.6796015974910178
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "1136962",
       "metric": "nDCG@10",
-      "value": 0.9368077570869661
+      "value": 0.8532721558012798
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "118440",
       "metric": "nDCG@10",
       "value": 0.25677372734776016
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "121171",
       "metric": "nDCG@10",
-      "value": 0.6572128768711382
+      "value": 0.4699245874045636
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "135802",
       "metric": "nDCG@10",
-      "value": 0.7465958283215044
+      "value": 0.7778106799105916
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "141630",
       "metric": "nDCG@10",
-      "value": 0.6173060701122695
+      "value": 0.7491847458448255
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "156498",
       "metric": "nDCG@10",
-      "value": 0.9206231063784577
+      "value": 0.7616648728678672
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "169208",
       "metric": "nDCG@10",
-      "value": 0.5557045640452216
+      "value": 0.6505176098370355
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "174463",
       "metric": "nDCG@10",
-      "value": 0.763890069160832
+      "value": 0.40306210516701224
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "23849",
       "metric": "nDCG@10",
-      "value": 0.38733524938550834
+      "value": 0.4781972152409721
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "258062",
       "metric": "nDCG@10",
-      "value": 0.7846170207230129
+      "value": 0.5548989126424902
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "324585",
       "metric": "nDCG@10",
       "value": 0.35895421017163465
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "330975",
       "metric": "nDCG@10",
-      "value": 0.6729629647290772
+      "value": 0.572847170171183
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "332593",
       "metric": "nDCG@10",
-      "value": 0.8170273633415639
+      "value": 0.8414380276865565
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "336901",
       "metric": "nDCG@10",
-      "value": 0.4981892574664129
+      "value": 0.7039180890341348
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "390360",
       "metric": "nDCG@10",
-      "value": 0.8362455162328178
+      "value": 0.8124119048338363
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "405163",
       "metric": "nDCG@10",
-      "value": 0.06943122193677725
+      "value": 0.08514311764162098
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "42255",
       "metric": "nDCG@10",
-      "value": 0.7520134294313232
+      "value": 0.7045486125752479
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "47210",
       "metric": "nDCG@10",
-      "value": 0.8928261095387985
+      "value": 0.9262982855495526
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "555530",
       "metric": "nDCG@10",
-      "value": 0.4108319158773591
+      "value": 0.32460699757059963
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "583468",
       "metric": "nDCG@10",
-      "value": 0.9755453593002132
+      "value": 1.0
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "640502",
       "metric": "nDCG@10",
-      "value": 0.5033242827953464
+      "value": 0.8701249883466592
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "67316",
       "metric": "nDCG@10",
-      "value": 0.447879498512499
+      "value": 0.4639361041284294
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "673670",
       "metric": "nDCG@10",
       "value": 0.0
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
       "query_id": "701453",
       "metric": "nDCG@10",
-      "value": 0.861969667541395
+      "value": 0.9741576871306773
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
+      "query_id": "730539",
+      "metric": "nDCG@10",
+      "value": 0.700341055379406
+    },
+    {
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
+      "query_id": "768208",
+      "metric": "nDCG@10",
+      "value": 0.7533413563346203
+    },
+    {
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
+      "query_id": "877809",
+      "metric": "nDCG@10",
+      "value": 0.8459222482069374
+    },
+    {
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
+      "query_id": "911232",
+      "metric": "nDCG@10",
+      "value": 0.6863387798853949
+    },
+    {
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
+      "query_id": "914916",
+      "metric": "nDCG@10",
+      "value": 0.6915847726833534
+    },
+    {
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
+      "query_id": "938400",
+      "metric": "nDCG@10",
+      "value": 0.7629632993548591
+    },
+    {
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
+      "query_id": "940547",
+      "metric": "nDCG@10",
+      "value": 0.7626049290599076
+    },
+    {
+      "run": "pass-0002-cd05c676a15e4cdaa67468cc54461bb9",
+      "query_id": "997622",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "156493",
+      "metric": "nDCG@10",
+      "value": 0.932137695095134
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1110199",
+      "metric": "nDCG@10",
+      "value": 0.6486133793837235
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1063750",
+      "metric": "nDCG@10",
+      "value": 0.45669375162473974
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "130510",
+      "metric": "nDCG@10",
+      "value": 0.9419178604674607
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "489204",
+      "metric": "nDCG@10",
+      "value": 0.2056816893641871
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "573724",
+      "metric": "nDCG@10",
+      "value": 0.5938220973440451
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "168216",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1133167",
+      "metric": "nDCG@10",
+      "value": 0.6927994229928917
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "527433",
+      "metric": "nDCG@10",
+      "value": 0.47917044632728684
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1037798",
+      "metric": "nDCG@10",
+      "value": 0.2849306964174141
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "915593",
+      "metric": "nDCG@10",
+      "value": 0.8381817982826085
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "264014",
+      "metric": "nDCG@10",
+      "value": 0.84083186559731
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1121402",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "962179",
+      "metric": "nDCG@10",
+      "value": 0.8881549192639216
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1117099",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "148538",
+      "metric": "nDCG@10",
+      "value": 0.523685148168979
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "451602",
+      "metric": "nDCG@10",
+      "value": 0.6272687655721472
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "359349",
+      "metric": "nDCG@10",
+      "value": 0.8321310991317671
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1115776",
+      "metric": "nDCG@10",
+      "value": 0.9125456103515399
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1112341",
+      "metric": "nDCG@10",
+      "value": 0.6953742140274974
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "131843",
+      "metric": "nDCG@10",
+      "value": 0.9305687780632227
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "104861",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "833860",
+      "metric": "nDCG@10",
+      "value": 0.9787930706003494
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "207786",
+      "metric": "nDCG@10",
+      "value": 0.662920049651256
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1114819",
+      "metric": "nDCG@10",
+      "value": 0.8829771917772821
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "183378",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1106007",
+      "metric": "nDCG@10",
+      "value": 0.6602147843650266
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1124210",
+      "metric": "nDCG@10",
+      "value": 0.7333179755181415
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "490595",
+      "metric": "nDCG@10",
+      "value": 0.569646423954528
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1103812",
+      "metric": "nDCG@10",
+      "value": 0.7431660021508519
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "87181",
+      "metric": "nDCG@10",
+      "value": 0.9668728882728055
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "443396",
+      "metric": "nDCG@10",
+      "value": 0.35895421017163465
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1121709",
+      "metric": "nDCG@10",
+      "value": 0.3625737560816875
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "87452",
+      "metric": "nDCG@10",
+      "value": 0.5913790300292991
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "855410",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1114646",
+      "metric": "nDCG@10",
+      "value": 0.8192050430297572
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "19335",
+      "metric": "nDCG@10",
+      "value": 0.626288527311644
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "47923",
+      "metric": "nDCG@10",
+      "value": 0.7557774542348438
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "405717",
+      "metric": "nDCG@10",
+      "value": 0.8062703181980023
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "182539",
+      "metric": "nDCG@10",
+      "value": 0.7258824705872563
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1113437",
+      "metric": "nDCG@10",
+      "value": 0.3324925077102675
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1129237",
+      "metric": "nDCG@10",
+      "value": 0.872861075356209
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "146187",
+      "metric": "nDCG@10",
+      "value": 0.8265846483852626
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1030303",
+      "metric": "nDCG@10",
+      "value": 0.8996008571067512
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1037496",
+      "metric": "nDCG@10",
+      "value": 0.9025060055504944
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1043135",
+      "metric": "nDCG@10",
+      "value": 0.9200266272808308
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1051399",
+      "metric": "nDCG@10",
+      "value": 0.7128871319539548
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1064670",
+      "metric": "nDCG@10",
+      "value": 0.7980284682305917
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1071750",
+      "metric": "nDCG@10",
+      "value": 0.7051125622780201
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1105792",
+      "metric": "nDCG@10",
+      "value": 0.8756996595170631
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1106979",
+      "metric": "nDCG@10",
+      "value": 0.8499674721254684
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1108651",
+      "metric": "nDCG@10",
+      "value": 0.6950224065825613
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1109707",
+      "metric": "nDCG@10",
+      "value": 0.8600492077288157
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1110678",
+      "metric": "nDCG@10",
+      "value": 0.8225831207709837
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1113256",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1115210",
+      "metric": "nDCG@10",
+      "value": 0.35826347287813093
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1116380",
+      "metric": "nDCG@10",
+      "value": 0.06655970148227108
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1121353",
+      "metric": "nDCG@10",
+      "value": 0.5684306732247403
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1122767",
+      "metric": "nDCG@10",
+      "value": 0.9159783532244442
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1127540",
+      "metric": "nDCG@10",
+      "value": 0.9062762833050055
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1131069",
+      "metric": "nDCG@10",
+      "value": 0.9060254355346824
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1132532",
+      "metric": "nDCG@10",
+      "value": 0.6530898690913811
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1133579",
+      "metric": "nDCG@10",
+      "value": 0.7011427508386563
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1136043",
+      "metric": "nDCG@10",
+      "value": 0.6731645715399224
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1136047",
+      "metric": "nDCG@10",
+      "value": 0.6796015974910178
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "1136962",
+      "metric": "nDCG@10",
+      "value": 0.8532721558012798
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "118440",
+      "metric": "nDCG@10",
+      "value": 0.25677372734776016
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "121171",
+      "metric": "nDCG@10",
+      "value": 0.4699245874045636
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "135802",
+      "metric": "nDCG@10",
+      "value": 0.7778106799105916
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "141630",
+      "metric": "nDCG@10",
+      "value": 0.7491847458448255
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "156498",
+      "metric": "nDCG@10",
+      "value": 0.7616648728678672
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "169208",
+      "metric": "nDCG@10",
+      "value": 0.6505176098370355
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "174463",
+      "metric": "nDCG@10",
+      "value": 0.40306210516701224
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "23849",
+      "metric": "nDCG@10",
+      "value": 0.4781972152409721
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "258062",
+      "metric": "nDCG@10",
+      "value": 0.5548989126424902
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "324585",
+      "metric": "nDCG@10",
+      "value": 0.35895421017163465
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "330975",
+      "metric": "nDCG@10",
+      "value": 0.572847170171183
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "332593",
+      "metric": "nDCG@10",
+      "value": 0.8414380276865565
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "336901",
+      "metric": "nDCG@10",
+      "value": 0.7039180890341348
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "390360",
+      "metric": "nDCG@10",
+      "value": 0.8124119048338363
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "405163",
+      "metric": "nDCG@10",
+      "value": 0.08514311764162098
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "42255",
+      "metric": "nDCG@10",
+      "value": 0.7045486125752479
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "47210",
+      "metric": "nDCG@10",
+      "value": 0.9262982855495526
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "555530",
+      "metric": "nDCG@10",
+      "value": 0.32460699757059963
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "583468",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "640502",
+      "metric": "nDCG@10",
+      "value": 0.8701249883466592
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "67316",
+      "metric": "nDCG@10",
+      "value": 0.4639361041284294
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "673670",
+      "metric": "nDCG@10",
+      "value": 0.0
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "701453",
+      "metric": "nDCG@10",
+      "value": 0.9741576871306773
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "730539",
+      "metric": "nDCG@10",
+      "value": 0.700341055379406
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "768208",
+      "metric": "nDCG@10",
+      "value": 0.7533413563346203
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "877809",
+      "metric": "nDCG@10",
+      "value": 0.8459222482069374
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "911232",
+      "metric": "nDCG@10",
+      "value": 0.6863387798853949
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "914916",
+      "metric": "nDCG@10",
+      "value": 0.6915847726833534
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "938400",
+      "metric": "nDCG@10",
+      "value": 0.7629632993548591
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "940547",
+      "metric": "nDCG@10",
+      "value": 0.7626049290599076
+    },
+    {
+      "run": "pass-0003-8622e22d9196462192aa7e9e0dabc2fa",
+      "query_id": "997622",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "156493",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1110199",
+      "metric": "nDCG@10",
+      "value": 0.5728513401425297
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1063750",
+      "metric": "nDCG@10",
+      "value": 0.5423358217430988
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "130510",
+      "metric": "nDCG@10",
+      "value": 0.9731004585850134
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "489204",
+      "metric": "nDCG@10",
+      "value": 0.1379396330065205
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "573724",
+      "metric": "nDCG@10",
+      "value": 0.5530583884614183
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "168216",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1133167",
+      "metric": "nDCG@10",
+      "value": 0.7979194792153572
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "527433",
+      "metric": "nDCG@10",
+      "value": 0.6516681846451163
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1037798",
+      "metric": "nDCG@10",
+      "value": 0.5718237701664022
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "915593",
+      "metric": "nDCG@10",
+      "value": 0.8792963921747642
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "264014",
+      "metric": "nDCG@10",
+      "value": 0.7733374549064749
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1121402",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "962179",
+      "metric": "nDCG@10",
+      "value": 0.8922097294981223
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1117099",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "148538",
+      "metric": "nDCG@10",
+      "value": 0.5296125582541069
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "451602",
+      "metric": "nDCG@10",
+      "value": 0.6542552582841622
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "359349",
+      "metric": "nDCG@10",
+      "value": 0.9311946892549702
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1115776",
+      "metric": "nDCG@10",
+      "value": 0.8671810952465513
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1112341",
+      "metric": "nDCG@10",
+      "value": 0.7302708228063539
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "131843",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "104861",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "833860",
+      "metric": "nDCG@10",
+      "value": 0.9079981725871745
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "207786",
+      "metric": "nDCG@10",
+      "value": 0.8889360860300337
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1114819",
+      "metric": "nDCG@10",
+      "value": 0.7575567185631593
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "183378",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1106007",
+      "metric": "nDCG@10",
+      "value": 0.5770730798056619
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1124210",
+      "metric": "nDCG@10",
+      "value": 0.7842331386265697
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "490595",
+      "metric": "nDCG@10",
+      "value": 0.6041875632797048
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1103812",
+      "metric": "nDCG@10",
+      "value": 0.6336954217947871
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "87181",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "443396",
+      "metric": "nDCG@10",
+      "value": 0.37185395737611554
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1121709",
+      "metric": "nDCG@10",
+      "value": 0.38379062074515036
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "87452",
+      "metric": "nDCG@10",
+      "value": 0.5682616167927036
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "855410",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1114646",
+      "metric": "nDCG@10",
+      "value": 0.8106865166495447
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "19335",
+      "metric": "nDCG@10",
+      "value": 0.8477987527352183
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "47923",
+      "metric": "nDCG@10",
+      "value": 0.5461100536695618
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "405717",
+      "metric": "nDCG@10",
+      "value": 0.5854264188735644
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "182539",
+      "metric": "nDCG@10",
+      "value": 0.5136672405991582
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1113437",
+      "metric": "nDCG@10",
+      "value": 0.43257333199854364
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1129237",
+      "metric": "nDCG@10",
+      "value": 0.9063728329829394
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "146187",
+      "metric": "nDCG@10",
+      "value": 0.8971123837081111
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1030303",
+      "metric": "nDCG@10",
+      "value": 0.9952214542912304
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1037496",
+      "metric": "nDCG@10",
+      "value": 0.9286387618767195
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1043135",
+      "metric": "nDCG@10",
+      "value": 0.8844252220323661
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1051399",
+      "metric": "nDCG@10",
+      "value": 0.7128871319539548
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1064670",
+      "metric": "nDCG@10",
+      "value": 0.8583524762383828
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1071750",
+      "metric": "nDCG@10",
+      "value": 0.8006381392965328
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1105792",
+      "metric": "nDCG@10",
+      "value": 0.9564621867187436
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1106979",
+      "metric": "nDCG@10",
+      "value": 0.8529813918591854
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1108651",
+      "metric": "nDCG@10",
+      "value": 0.6962712610577223
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1109707",
+      "metric": "nDCG@10",
+      "value": 0.8087700267809187
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1110678",
+      "metric": "nDCG@10",
+      "value": 0.8507672906228977
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1113256",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1115210",
+      "metric": "nDCG@10",
+      "value": 0.3651841554522394
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1116380",
+      "metric": "nDCG@10",
+      "value": 0.10549463090859401
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1121353",
+      "metric": "nDCG@10",
+      "value": 0.6793491320359619
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1122767",
+      "metric": "nDCG@10",
+      "value": 0.9477344873475498
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1127540",
+      "metric": "nDCG@10",
+      "value": 0.7463494114785871
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1131069",
+      "metric": "nDCG@10",
+      "value": 0.9060254355346824
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1132532",
+      "metric": "nDCG@10",
+      "value": 0.683526549468822
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1133579",
+      "metric": "nDCG@10",
+      "value": 0.8053133319067779
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1136043",
+      "metric": "nDCG@10",
+      "value": 0.7575504958836927
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1136047",
+      "metric": "nDCG@10",
+      "value": 0.4136985995946185
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "1136962",
+      "metric": "nDCG@10",
+      "value": 0.7748738868226045
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "118440",
+      "metric": "nDCG@10",
+      "value": 0.2748316284001895
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "121171",
+      "metric": "nDCG@10",
+      "value": 0.6909801685791617
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "135802",
+      "metric": "nDCG@10",
+      "value": 0.8212983925462678
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "141630",
+      "metric": "nDCG@10",
+      "value": 0.46818758195449256
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "156498",
+      "metric": "nDCG@10",
+      "value": 0.8761830051334302
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "169208",
+      "metric": "nDCG@10",
+      "value": 0.7600010661087665
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "174463",
+      "metric": "nDCG@10",
+      "value": 0.8430537896216251
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "23849",
+      "metric": "nDCG@10",
+      "value": 0.4094199905369713
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "258062",
+      "metric": "nDCG@10",
+      "value": 0.7721596254947202
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "324585",
+      "metric": "nDCG@10",
+      "value": 0.35895421017163465
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "330975",
+      "metric": "nDCG@10",
+      "value": 0.7759949318957671
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "332593",
+      "metric": "nDCG@10",
+      "value": 0.8380681126681186
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "336901",
+      "metric": "nDCG@10",
+      "value": 0.8451850618939638
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "390360",
+      "metric": "nDCG@10",
+      "value": 0.6555359719537919
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "405163",
+      "metric": "nDCG@10",
+      "value": 0.07839826897867533
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "42255",
+      "metric": "nDCG@10",
+      "value": 0.7520134294313232
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "47210",
+      "metric": "nDCG@10",
+      "value": 0.7851354936179116
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "555530",
+      "metric": "nDCG@10",
+      "value": 0.33298447025705
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "583468",
+      "metric": "nDCG@10",
+      "value": 0.9074250374176303
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "640502",
+      "metric": "nDCG@10",
+      "value": 0.884113699148598
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "67316",
+      "metric": "nDCG@10",
+      "value": 0.450486333420936
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "673670",
+      "metric": "nDCG@10",
+      "value": 0.0
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "701453",
+      "metric": "nDCG@10",
+      "value": 0.9713845649475094
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "730539",
+      "metric": "nDCG@10",
+      "value": 0.7026086854637741
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "768208",
+      "metric": "nDCG@10",
+      "value": 0.9016184662953123
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "877809",
+      "metric": "nDCG@10",
+      "value": 0.8872839025715478
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "911232",
+      "metric": "nDCG@10",
+      "value": 0.7364664519332509
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "914916",
+      "metric": "nDCG@10",
+      "value": 0.7791738025574315
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "938400",
+      "metric": "nDCG@10",
+      "value": 0.9106020359000185
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "940547",
+      "metric": "nDCG@10",
+      "value": 0.6311312255762149
+    },
+    {
+      "run": "pass-0001-e63acaf0f6aa427291267e5d1bd91941",
+      "query_id": "997622",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "156493",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1110199",
+      "metric": "nDCG@10",
+      "value": 0.5728513401425297
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1063750",
+      "metric": "nDCG@10",
+      "value": 0.5423358217430988
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "130510",
+      "metric": "nDCG@10",
+      "value": 0.9731004585850134
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "489204",
+      "metric": "nDCG@10",
+      "value": 0.1379396330065205
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "573724",
+      "metric": "nDCG@10",
+      "value": 0.5530583884614183
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "168216",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1133167",
+      "metric": "nDCG@10",
+      "value": 0.7979194792153572
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "527433",
+      "metric": "nDCG@10",
+      "value": 0.6516681846451163
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1037798",
+      "metric": "nDCG@10",
+      "value": 0.5718237701664022
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "915593",
+      "metric": "nDCG@10",
+      "value": 0.8792963921747642
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "264014",
+      "metric": "nDCG@10",
+      "value": 0.7733374549064749
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1121402",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "962179",
+      "metric": "nDCG@10",
+      "value": 0.8922097294981223
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1117099",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "148538",
+      "metric": "nDCG@10",
+      "value": 0.5296125582541069
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "451602",
+      "metric": "nDCG@10",
+      "value": 0.6542552582841622
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "359349",
+      "metric": "nDCG@10",
+      "value": 0.9311946892549702
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1115776",
+      "metric": "nDCG@10",
+      "value": 0.8671810952465513
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1112341",
+      "metric": "nDCG@10",
+      "value": 0.7302708228063539
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "131843",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "104861",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "833860",
+      "metric": "nDCG@10",
+      "value": 0.9079981725871745
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "207786",
+      "metric": "nDCG@10",
+      "value": 0.8889360860300337
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1114819",
+      "metric": "nDCG@10",
+      "value": 0.7575567185631593
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "183378",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1106007",
+      "metric": "nDCG@10",
+      "value": 0.5770730798056619
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1124210",
+      "metric": "nDCG@10",
+      "value": 0.7842331386265697
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "490595",
+      "metric": "nDCG@10",
+      "value": 0.6041875632797048
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1103812",
+      "metric": "nDCG@10",
+      "value": 0.6336954217947871
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "87181",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "443396",
+      "metric": "nDCG@10",
+      "value": 0.37185395737611554
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1121709",
+      "metric": "nDCG@10",
+      "value": 0.38379062074515036
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "87452",
+      "metric": "nDCG@10",
+      "value": 0.5682616167927036
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "855410",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1114646",
+      "metric": "nDCG@10",
+      "value": 0.8106865166495447
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "19335",
+      "metric": "nDCG@10",
+      "value": 0.8477987527352183
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "47923",
+      "metric": "nDCG@10",
+      "value": 0.5461100536695618
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "405717",
+      "metric": "nDCG@10",
+      "value": 0.5854264188735644
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "182539",
+      "metric": "nDCG@10",
+      "value": 0.5136672405991582
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1113437",
+      "metric": "nDCG@10",
+      "value": 0.43257333199854364
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1129237",
+      "metric": "nDCG@10",
+      "value": 0.9063728329829394
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "146187",
+      "metric": "nDCG@10",
+      "value": 0.8971123837081111
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1030303",
+      "metric": "nDCG@10",
+      "value": 0.9952214542912304
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1037496",
+      "metric": "nDCG@10",
+      "value": 0.9286387618767195
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1043135",
+      "metric": "nDCG@10",
+      "value": 0.8844252220323661
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1051399",
+      "metric": "nDCG@10",
+      "value": 0.7128871319539548
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1064670",
+      "metric": "nDCG@10",
+      "value": 0.8583524762383828
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1071750",
+      "metric": "nDCG@10",
+      "value": 0.8006381392965328
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1105792",
+      "metric": "nDCG@10",
+      "value": 0.9564621867187436
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1106979",
+      "metric": "nDCG@10",
+      "value": 0.8529813918591854
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1108651",
+      "metric": "nDCG@10",
+      "value": 0.6962712610577223
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1109707",
+      "metric": "nDCG@10",
+      "value": 0.8087700267809187
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1110678",
+      "metric": "nDCG@10",
+      "value": 0.8507672906228977
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1113256",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1115210",
+      "metric": "nDCG@10",
+      "value": 0.3651841554522394
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1116380",
+      "metric": "nDCG@10",
+      "value": 0.10549463090859401
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1121353",
+      "metric": "nDCG@10",
+      "value": 0.6793491320359619
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1122767",
+      "metric": "nDCG@10",
+      "value": 0.9477344873475498
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1127540",
+      "metric": "nDCG@10",
+      "value": 0.7463494114785871
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1131069",
+      "metric": "nDCG@10",
+      "value": 0.9060254355346824
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1132532",
+      "metric": "nDCG@10",
+      "value": 0.683526549468822
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1133579",
+      "metric": "nDCG@10",
+      "value": 0.8053133319067779
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1136043",
+      "metric": "nDCG@10",
+      "value": 0.7575504958836927
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1136047",
+      "metric": "nDCG@10",
+      "value": 0.4136985995946185
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "1136962",
+      "metric": "nDCG@10",
+      "value": 0.7748738868226045
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "118440",
+      "metric": "nDCG@10",
+      "value": 0.2748316284001895
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "121171",
+      "metric": "nDCG@10",
+      "value": 0.6909801685791617
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "135802",
+      "metric": "nDCG@10",
+      "value": 0.8212983925462678
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "141630",
+      "metric": "nDCG@10",
+      "value": 0.46818758195449256
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "156498",
+      "metric": "nDCG@10",
+      "value": 0.8761830051334302
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "169208",
+      "metric": "nDCG@10",
+      "value": 0.7600010661087665
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "174463",
+      "metric": "nDCG@10",
+      "value": 0.8430537896216251
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "23849",
+      "metric": "nDCG@10",
+      "value": 0.4094199905369713
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "258062",
+      "metric": "nDCG@10",
+      "value": 0.7721596254947202
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "324585",
+      "metric": "nDCG@10",
+      "value": 0.35895421017163465
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "330975",
+      "metric": "nDCG@10",
+      "value": 0.7759949318957671
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "332593",
+      "metric": "nDCG@10",
+      "value": 0.8380681126681186
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "336901",
+      "metric": "nDCG@10",
+      "value": 0.8451850618939638
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "390360",
+      "metric": "nDCG@10",
+      "value": 0.6555359719537919
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "405163",
+      "metric": "nDCG@10",
+      "value": 0.07839826897867533
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "42255",
+      "metric": "nDCG@10",
+      "value": 0.7520134294313232
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "47210",
+      "metric": "nDCG@10",
+      "value": 0.7851354936179116
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "555530",
+      "metric": "nDCG@10",
+      "value": 0.33298447025705
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "583468",
+      "metric": "nDCG@10",
+      "value": 0.9074250374176303
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "640502",
+      "metric": "nDCG@10",
+      "value": 0.884113699148598
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "67316",
+      "metric": "nDCG@10",
+      "value": 0.450486333420936
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "673670",
+      "metric": "nDCG@10",
+      "value": 0.0
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "701453",
+      "metric": "nDCG@10",
+      "value": 0.9713845649475094
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "730539",
+      "metric": "nDCG@10",
+      "value": 0.7026086854637741
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "768208",
+      "metric": "nDCG@10",
+      "value": 0.9016184662953123
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "877809",
+      "metric": "nDCG@10",
+      "value": 0.8872839025715478
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "911232",
+      "metric": "nDCG@10",
+      "value": 0.7364664519332509
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "914916",
+      "metric": "nDCG@10",
+      "value": 0.7791738025574315
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "938400",
+      "metric": "nDCG@10",
+      "value": 0.9106020359000185
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "940547",
+      "metric": "nDCG@10",
+      "value": 0.6311312255762149
+    },
+    {
+      "run": "pass-0002-529e427721064a83abf1549d530402c2",
+      "query_id": "997622",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "156493",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1110199",
+      "metric": "nDCG@10",
+      "value": 0.5728513401425297
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1063750",
+      "metric": "nDCG@10",
+      "value": 0.5423358217430988
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "130510",
+      "metric": "nDCG@10",
+      "value": 0.9731004585850134
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "489204",
+      "metric": "nDCG@10",
+      "value": 0.1379396330065205
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "573724",
+      "metric": "nDCG@10",
+      "value": 0.5530583884614183
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "168216",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1133167",
+      "metric": "nDCG@10",
+      "value": 0.7979194792153572
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "527433",
+      "metric": "nDCG@10",
+      "value": 0.6516681846451163
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1037798",
+      "metric": "nDCG@10",
+      "value": 0.5718237701664022
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "915593",
+      "metric": "nDCG@10",
+      "value": 0.8792963921747642
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "264014",
+      "metric": "nDCG@10",
+      "value": 0.7733374549064749
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1121402",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "962179",
+      "metric": "nDCG@10",
+      "value": 0.8922097294981223
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1117099",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "148538",
+      "metric": "nDCG@10",
+      "value": 0.5296125582541069
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "451602",
+      "metric": "nDCG@10",
+      "value": 0.6542552582841622
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "359349",
+      "metric": "nDCG@10",
+      "value": 0.9311946892549702
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1115776",
+      "metric": "nDCG@10",
+      "value": 0.8671810952465513
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1112341",
+      "metric": "nDCG@10",
+      "value": 0.7302708228063539
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "131843",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "104861",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "833860",
+      "metric": "nDCG@10",
+      "value": 0.9079981725871745
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "207786",
+      "metric": "nDCG@10",
+      "value": 0.8889360860300337
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1114819",
+      "metric": "nDCG@10",
+      "value": 0.7575567185631593
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "183378",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1106007",
+      "metric": "nDCG@10",
+      "value": 0.5770730798056619
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1124210",
+      "metric": "nDCG@10",
+      "value": 0.7842331386265697
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "490595",
+      "metric": "nDCG@10",
+      "value": 0.6041875632797048
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1103812",
+      "metric": "nDCG@10",
+      "value": 0.6336954217947871
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "87181",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "443396",
+      "metric": "nDCG@10",
+      "value": 0.37185395737611554
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1121709",
+      "metric": "nDCG@10",
+      "value": 0.38379062074515036
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "87452",
+      "metric": "nDCG@10",
+      "value": 0.5682616167927036
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "855410",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1114646",
+      "metric": "nDCG@10",
+      "value": 0.8106865166495447
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "19335",
+      "metric": "nDCG@10",
+      "value": 0.8477987527352183
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "47923",
+      "metric": "nDCG@10",
+      "value": 0.5461100536695618
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "405717",
+      "metric": "nDCG@10",
+      "value": 0.5854264188735644
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "182539",
+      "metric": "nDCG@10",
+      "value": 0.5136672405991582
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1113437",
+      "metric": "nDCG@10",
+      "value": 0.43257333199854364
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1129237",
+      "metric": "nDCG@10",
+      "value": 0.9063728329829394
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "146187",
+      "metric": "nDCG@10",
+      "value": 0.8971123837081111
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1030303",
+      "metric": "nDCG@10",
+      "value": 0.9952214542912304
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1037496",
+      "metric": "nDCG@10",
+      "value": 0.9286387618767195
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1043135",
+      "metric": "nDCG@10",
+      "value": 0.8844252220323661
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1051399",
+      "metric": "nDCG@10",
+      "value": 0.7128871319539548
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1064670",
+      "metric": "nDCG@10",
+      "value": 0.8583524762383828
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1071750",
+      "metric": "nDCG@10",
+      "value": 0.8006381392965328
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1105792",
+      "metric": "nDCG@10",
+      "value": 0.9564621867187436
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1106979",
+      "metric": "nDCG@10",
+      "value": 0.8529813918591854
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1108651",
+      "metric": "nDCG@10",
+      "value": 0.6962712610577223
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1109707",
+      "metric": "nDCG@10",
+      "value": 0.8087700267809187
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1110678",
+      "metric": "nDCG@10",
+      "value": 0.8507672906228977
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1113256",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1115210",
+      "metric": "nDCG@10",
+      "value": 0.3651841554522394
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1116380",
+      "metric": "nDCG@10",
+      "value": 0.10549463090859401
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1121353",
+      "metric": "nDCG@10",
+      "value": 0.6793491320359619
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1122767",
+      "metric": "nDCG@10",
+      "value": 0.9477344873475498
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1127540",
+      "metric": "nDCG@10",
+      "value": 0.7463494114785871
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1131069",
+      "metric": "nDCG@10",
+      "value": 0.9060254355346824
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1132532",
+      "metric": "nDCG@10",
+      "value": 0.683526549468822
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1133579",
+      "metric": "nDCG@10",
+      "value": 0.8053133319067779
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1136043",
+      "metric": "nDCG@10",
+      "value": 0.7575504958836927
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1136047",
+      "metric": "nDCG@10",
+      "value": 0.4136985995946185
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "1136962",
+      "metric": "nDCG@10",
+      "value": 0.7748738868226045
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "118440",
+      "metric": "nDCG@10",
+      "value": 0.2748316284001895
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "121171",
+      "metric": "nDCG@10",
+      "value": 0.6909801685791617
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "135802",
+      "metric": "nDCG@10",
+      "value": 0.8212983925462678
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "141630",
+      "metric": "nDCG@10",
+      "value": 0.46818758195449256
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "156498",
+      "metric": "nDCG@10",
+      "value": 0.8761830051334302
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "169208",
+      "metric": "nDCG@10",
+      "value": 0.7600010661087665
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "174463",
+      "metric": "nDCG@10",
+      "value": 0.8430537896216251
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "23849",
+      "metric": "nDCG@10",
+      "value": 0.4094199905369713
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "258062",
+      "metric": "nDCG@10",
+      "value": 0.7721596254947202
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "324585",
+      "metric": "nDCG@10",
+      "value": 0.35895421017163465
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "330975",
+      "metric": "nDCG@10",
+      "value": 0.7759949318957671
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "332593",
+      "metric": "nDCG@10",
+      "value": 0.8380681126681186
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "336901",
+      "metric": "nDCG@10",
+      "value": 0.8451850618939638
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "390360",
+      "metric": "nDCG@10",
+      "value": 0.6555359719537919
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "405163",
+      "metric": "nDCG@10",
+      "value": 0.07839826897867533
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "42255",
+      "metric": "nDCG@10",
+      "value": 0.7520134294313232
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "47210",
+      "metric": "nDCG@10",
+      "value": 0.7851354936179116
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "555530",
+      "metric": "nDCG@10",
+      "value": 0.33298447025705
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "583468",
+      "metric": "nDCG@10",
+      "value": 0.9074250374176303
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "640502",
+      "metric": "nDCG@10",
+      "value": 0.884113699148598
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "67316",
+      "metric": "nDCG@10",
+      "value": 0.450486333420936
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "673670",
+      "metric": "nDCG@10",
+      "value": 0.0
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "701453",
+      "metric": "nDCG@10",
+      "value": 0.9713845649475094
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "730539",
+      "metric": "nDCG@10",
+      "value": 0.7026086854637741
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "768208",
+      "metric": "nDCG@10",
+      "value": 0.9016184662953123
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "877809",
+      "metric": "nDCG@10",
+      "value": 0.8872839025715478
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "911232",
+      "metric": "nDCG@10",
+      "value": 0.7364664519332509
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "914916",
+      "metric": "nDCG@10",
+      "value": 0.7791738025574315
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "938400",
+      "metric": "nDCG@10",
+      "value": 0.9106020359000185
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "940547",
+      "metric": "nDCG@10",
+      "value": 0.6311312255762149
+    },
+    {
+      "run": "pass-0003-f8dad98592c94131852d38cdc7becf43",
+      "query_id": "997622",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "156493",
+      "metric": "nDCG@10",
+      "value": 0.9392148330510315
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1110199",
+      "metric": "nDCG@10",
+      "value": 0.5579338402833744
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1063750",
+      "metric": "nDCG@10",
+      "value": 0.5451072820820173
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "130510",
+      "metric": "nDCG@10",
+      "value": 0.965836273909893
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "489204",
+      "metric": "nDCG@10",
+      "value": 0.24656564679401358
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "573724",
+      "metric": "nDCG@10",
+      "value": 0.5915452851264766
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "168216",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1133167",
+      "metric": "nDCG@10",
+      "value": 0.7497875679826497
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "527433",
+      "metric": "nDCG@10",
+      "value": 0.449795368333564
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1037798",
+      "metric": "nDCG@10",
+      "value": 0.4591909321423552
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "915593",
+      "metric": "nDCG@10",
+      "value": 0.8639756062429025
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "264014",
+      "metric": "nDCG@10",
+      "value": 0.7682573822617325
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1121402",
+      "metric": "nDCG@10",
+      "value": 0.8899541168509599
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "962179",
+      "metric": "nDCG@10",
+      "value": 0.8922097294981223
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1117099",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "148538",
+      "metric": "nDCG@10",
+      "value": 0.5317183174842232
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "451602",
+      "metric": "nDCG@10",
+      "value": 0.5776405770612552
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "359349",
+      "metric": "nDCG@10",
+      "value": 0.8620387949969607
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1115776",
+      "metric": "nDCG@10",
+      "value": 0.7533055496758967
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1112341",
+      "metric": "nDCG@10",
+      "value": 0.7570621193818194
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "131843",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "104861",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "833860",
+      "metric": "nDCG@10",
+      "value": 0.9325055893091645
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "207786",
+      "metric": "nDCG@10",
+      "value": 0.7842289772937577
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1114819",
+      "metric": "nDCG@10",
+      "value": 0.9208054971981039
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "183378",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1106007",
+      "metric": "nDCG@10",
+      "value": 0.6039923512825427
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1124210",
+      "metric": "nDCG@10",
+      "value": 0.7680729812492191
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "490595",
+      "metric": "nDCG@10",
+      "value": 0.6894603641935196
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1103812",
+      "metric": "nDCG@10",
+      "value": 0.7280621713679717
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "87181",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "443396",
+      "metric": "nDCG@10",
+      "value": 0.424926013816671
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1121709",
+      "metric": "nDCG@10",
+      "value": 0.38379062074515036
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "87452",
+      "metric": "nDCG@10",
+      "value": 0.49057423829256946
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "855410",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1114646",
+      "metric": "nDCG@10",
+      "value": 0.7568874338195712
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "19335",
+      "metric": "nDCG@10",
+      "value": 0.8272793565365555
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "47923",
+      "metric": "nDCG@10",
+      "value": 0.5929640686860663
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "405717",
+      "metric": "nDCG@10",
+      "value": 0.5488543971586405
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "182539",
+      "metric": "nDCG@10",
+      "value": 0.5760582998422685
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1113437",
+      "metric": "nDCG@10",
+      "value": 0.37897501372906095
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1129237",
+      "metric": "nDCG@10",
+      "value": 0.8980094397751972
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "146187",
+      "metric": "nDCG@10",
+      "value": 0.875634560266296
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1030303",
+      "metric": "nDCG@10",
+      "value": 0.9662146376419856
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1037496",
+      "metric": "nDCG@10",
+      "value": 0.9311946892549702
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1043135",
+      "metric": "nDCG@10",
+      "value": 0.9099935535773795
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1051399",
+      "metric": "nDCG@10",
+      "value": 0.6074792580178452
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1064670",
+      "metric": "nDCG@10",
+      "value": 0.8952766222466809
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1071750",
+      "metric": "nDCG@10",
+      "value": 0.660605636356772
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1105792",
+      "metric": "nDCG@10",
+      "value": 0.9542668743260208
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1106979",
+      "metric": "nDCG@10",
+      "value": 0.8558406456055543
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1108651",
+      "metric": "nDCG@10",
+      "value": 0.7207259017575091
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1109707",
+      "metric": "nDCG@10",
+      "value": 0.695614045990646
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1110678",
+      "metric": "nDCG@10",
+      "value": 0.8462735444018277
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1113256",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1115210",
+      "metric": "nDCG@10",
+      "value": 0.3841896292593092
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1116380",
+      "metric": "nDCG@10",
+      "value": 0.10549463090859401
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1121353",
+      "metric": "nDCG@10",
+      "value": 0.7854577736856648
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1122767",
+      "metric": "nDCG@10",
+      "value": 0.9787930706003494
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1127540",
+      "metric": "nDCG@10",
+      "value": 0.8131451699558657
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1131069",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1132532",
+      "metric": "nDCG@10",
+      "value": 0.7968672747806663
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1133579",
+      "metric": "nDCG@10",
+      "value": 0.785537712332662
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1136043",
+      "metric": "nDCG@10",
+      "value": 0.758203092564097
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1136047",
+      "metric": "nDCG@10",
+      "value": 0.4039077458161019
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "1136962",
+      "metric": "nDCG@10",
+      "value": 0.9266360779006398
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "118440",
+      "metric": "nDCG@10",
+      "value": 0.25677372734776016
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "121171",
+      "metric": "nDCG@10",
+      "value": 0.6631024746422687
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "135802",
+      "metric": "nDCG@10",
+      "value": 0.8123069119886104
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "141630",
+      "metric": "nDCG@10",
+      "value": 0.6173060701122695
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "156498",
+      "metric": "nDCG@10",
+      "value": 0.9206231063784577
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "169208",
+      "metric": "nDCG@10",
+      "value": 0.5532262016258429
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "174463",
+      "metric": "nDCG@10",
+      "value": 0.763890069160832
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "23849",
+      "metric": "nDCG@10",
+      "value": 0.39055033162815156
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "258062",
+      "metric": "nDCG@10",
+      "value": 0.7846170207230129
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "324585",
+      "metric": "nDCG@10",
+      "value": 0.35895421017163465
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "330975",
+      "metric": "nDCG@10",
+      "value": 0.6568092458650969
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "332593",
+      "metric": "nDCG@10",
+      "value": 0.8182700208597595
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "336901",
+      "metric": "nDCG@10",
+      "value": 0.4981892574664129
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "390360",
+      "metric": "nDCG@10",
+      "value": 0.8582084726440383
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "405163",
+      "metric": "nDCG@10",
+      "value": 0.06943122193677725
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "42255",
+      "metric": "nDCG@10",
+      "value": 0.7520134294313232
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "47210",
+      "metric": "nDCG@10",
+      "value": 0.9239538180833945
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "555530",
+      "metric": "nDCG@10",
+      "value": 0.4083147424377015
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "583468",
+      "metric": "nDCG@10",
+      "value": 0.9755453593002132
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "640502",
+      "metric": "nDCG@10",
+      "value": 0.5947063794607107
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "67316",
+      "metric": "nDCG@10",
+      "value": 0.45649590920622907
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "673670",
+      "metric": "nDCG@10",
+      "value": 0.0
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "701453",
+      "metric": "nDCG@10",
+      "value": 0.8890511616204071
+    },
+    {
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
       "query_id": "730539",
       "metric": "nDCG@10",
       "value": 0.7338827179117892
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
       "query_id": "768208",
       "metric": "nDCG@10",
-      "value": 0.94289621914755
+      "value": 0.9453536001667864
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
       "query_id": "877809",
       "metric": "nDCG@10",
-      "value": 0.8902729182521805
+      "value": 0.8837774956519082
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
       "query_id": "911232",
       "metric": "nDCG@10",
       "value": 0.7697322184358679
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
       "query_id": "914916",
       "metric": "nDCG@10",
-      "value": 0.9738672436737749
+      "value": 0.977915258848537
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
       "query_id": "938400",
       "metric": "nDCG@10",
       "value": 0.9054291485009893
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
       "query_id": "940547",
       "metric": "nDCG@10",
-      "value": 0.3983805331236496
+      "value": 0.45948414788294367
     },
     {
-      "run": "openrouter-typesafe-jev-1.14",
+      "run": "pass-0001-08009d6d5a4f4b44bc68dc48260bda77",
+      "query_id": "997622",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "156493",
+      "metric": "nDCG@10",
+      "value": 0.9339091084314125
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1110199",
+      "metric": "nDCG@10",
+      "value": 0.5560879517525767
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1063750",
+      "metric": "nDCG@10",
+      "value": 0.5451072820820173
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "130510",
+      "metric": "nDCG@10",
+      "value": 0.9668018466149807
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "489204",
+      "metric": "nDCG@10",
+      "value": 0.18705567643323426
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "573724",
+      "metric": "nDCG@10",
+      "value": 0.5530583884614183
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "168216",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1133167",
+      "metric": "nDCG@10",
+      "value": 0.7458611694685626
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "527433",
+      "metric": "nDCG@10",
+      "value": 0.4927578588748922
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1037798",
+      "metric": "nDCG@10",
+      "value": 0.5754872316681922
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "915593",
+      "metric": "nDCG@10",
+      "value": 0.8655125728591075
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "264014",
+      "metric": "nDCG@10",
+      "value": 0.7682573822617325
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1121402",
+      "metric": "nDCG@10",
+      "value": 0.9363792118010483
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "962179",
+      "metric": "nDCG@10",
+      "value": 0.8922097294981223
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1117099",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "148538",
+      "metric": "nDCG@10",
+      "value": 0.48063774660438796
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "451602",
+      "metric": "nDCG@10",
+      "value": 0.6228598364736367
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "359349",
+      "metric": "nDCG@10",
+      "value": 0.8557424969345502
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1115776",
+      "metric": "nDCG@10",
+      "value": 0.8553216354314299
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1112341",
+      "metric": "nDCG@10",
+      "value": 0.7602391178642077
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "131843",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "104861",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "833860",
+      "metric": "nDCG@10",
+      "value": 0.9054291485009892
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "207786",
+      "metric": "nDCG@10",
+      "value": 0.8230597134157419
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1114819",
+      "metric": "nDCG@10",
+      "value": 0.9157196576049408
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "183378",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1106007",
+      "metric": "nDCG@10",
+      "value": 0.4920904672373398
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1124210",
+      "metric": "nDCG@10",
+      "value": 0.7333179755181415
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "490595",
+      "metric": "nDCG@10",
+      "value": 0.633653150337143
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1103812",
+      "metric": "nDCG@10",
+      "value": 0.730195371170241
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "87181",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "443396",
+      "metric": "nDCG@10",
+      "value": 0.45374257454118544
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1121709",
+      "metric": "nDCG@10",
+      "value": 0.38379062074515036
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "87452",
+      "metric": "nDCG@10",
+      "value": 0.4960903794450646
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "855410",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1114646",
+      "metric": "nDCG@10",
+      "value": 0.7956658084920003
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "19335",
+      "metric": "nDCG@10",
+      "value": 0.8020357376892683
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "47923",
+      "metric": "nDCG@10",
+      "value": 0.5929640686860663
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "405717",
+      "metric": "nDCG@10",
+      "value": 0.5757125283532001
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "182539",
+      "metric": "nDCG@10",
+      "value": 0.512704857248428
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1113437",
+      "metric": "nDCG@10",
+      "value": 0.38715257536746855
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1129237",
+      "metric": "nDCG@10",
+      "value": 0.8988872515270097
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "146187",
+      "metric": "nDCG@10",
+      "value": 0.8771544976007033
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1030303",
+      "metric": "nDCG@10",
+      "value": 0.9709931833507554
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1037496",
+      "metric": "nDCG@10",
+      "value": 0.9303168775031578
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1043135",
+      "metric": "nDCG@10",
+      "value": 0.9117476050210469
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1051399",
+      "metric": "nDCG@10",
+      "value": 0.6074792580178452
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1064670",
+      "metric": "nDCG@10",
+      "value": 0.8952766222466809
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1071750",
+      "metric": "nDCG@10",
+      "value": 0.5997350107274275
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1105792",
+      "metric": "nDCG@10",
+      "value": 0.9574936493869519
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1106979",
+      "metric": "nDCG@10",
+      "value": 0.8569570026946756
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1108651",
+      "metric": "nDCG@10",
+      "value": 0.7207259017575091
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1109707",
+      "metric": "nDCG@10",
+      "value": 0.7025627038580105
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1110678",
+      "metric": "nDCG@10",
+      "value": 0.8365167779386544
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1113256",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1115210",
+      "metric": "nDCG@10",
+      "value": 0.3841896292593092
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1116380",
+      "metric": "nDCG@10",
+      "value": 0.10549463090859401
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1121353",
+      "metric": "nDCG@10",
+      "value": 0.787250445631304
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1122767",
+      "metric": "nDCG@10",
+      "value": 0.977915258848537
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1127540",
+      "metric": "nDCG@10",
+      "value": 0.8924018343400533
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1131069",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1132532",
+      "metric": "nDCG@10",
+      "value": 0.7968672747806663
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1133579",
+      "metric": "nDCG@10",
+      "value": 0.7305424399829458
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1136043",
+      "metric": "nDCG@10",
+      "value": 0.7602608825535503
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1136047",
+      "metric": "nDCG@10",
+      "value": 0.42424315384385075
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "1136962",
+      "metric": "nDCG@10",
+      "value": 0.9266360779006398
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "118440",
+      "metric": "nDCG@10",
+      "value": 0.25677372734776016
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "121171",
+      "metric": "nDCG@10",
+      "value": 0.6319417129963655
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "135802",
+      "metric": "nDCG@10",
+      "value": 0.8150268701862486
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "141630",
+      "metric": "nDCG@10",
+      "value": 0.6145225758885547
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "156498",
+      "metric": "nDCG@10",
+      "value": 0.9221952665265616
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "169208",
+      "metric": "nDCG@10",
+      "value": 0.7049175032015901
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "174463",
+      "metric": "nDCG@10",
+      "value": 0.8065545306881847
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "23849",
+      "metric": "nDCG@10",
+      "value": 0.38733524938550834
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "258062",
+      "metric": "nDCG@10",
+      "value": 0.7846170207230129
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "324585",
+      "metric": "nDCG@10",
+      "value": 0.35895421017163465
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "330975",
+      "metric": "nDCG@10",
+      "value": 0.699321787617313
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "332593",
+      "metric": "nDCG@10",
+      "value": 0.8148969155888117
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "336901",
+      "metric": "nDCG@10",
+      "value": 0.4367467095119259
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "390360",
+      "metric": "nDCG@10",
+      "value": 0.8327508910898241
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "405163",
+      "metric": "nDCG@10",
+      "value": 0.06943122193677725
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "42255",
+      "metric": "nDCG@10",
+      "value": 0.7520134294313232
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "47210",
+      "metric": "nDCG@10",
+      "value": 0.9012377364603383
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "555530",
+      "metric": "nDCG@10",
+      "value": 0.3837450642987152
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "583468",
+      "metric": "nDCG@10",
+      "value": 0.9768562593544076
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "640502",
+      "metric": "nDCG@10",
+      "value": 0.4220949603708207
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "67316",
+      "metric": "nDCG@10",
+      "value": 0.4529593928042798
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "673670",
+      "metric": "nDCG@10",
+      "value": 0.0
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "701453",
+      "metric": "nDCG@10",
+      "value": 0.8862780394372392
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "730539",
+      "metric": "nDCG@10",
+      "value": 0.7704709903686402
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "768208",
+      "metric": "nDCG@10",
+      "value": 0.9426663323582095
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "877809",
+      "metric": "nDCG@10",
+      "value": 0.8169089961528204
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "911232",
+      "metric": "nDCG@10",
+      "value": 0.7697322184358679
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "914916",
+      "metric": "nDCG@10",
+      "value": 0.9787930706003494
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "938400",
+      "metric": "nDCG@10",
+      "value": 0.9054291485009893
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "940547",
+      "metric": "nDCG@10",
+      "value": 0.4289904714111865
+    },
+    {
+      "run": "pass-0002-848882ed88f6400cb4473a5b8373ef5c",
+      "query_id": "997622",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "156493",
+      "metric": "nDCG@10",
+      "value": 0.9392148330510315
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1110199",
+      "metric": "nDCG@10",
+      "value": 0.5560879517525767
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1063750",
+      "metric": "nDCG@10",
+      "value": 0.5451072820820173
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "130510",
+      "metric": "nDCG@10",
+      "value": 0.965836273909893
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "489204",
+      "metric": "nDCG@10",
+      "value": 0.24273126920396546
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "573724",
+      "metric": "nDCG@10",
+      "value": 0.5914095588653309
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "168216",
+      "metric": "nDCG@10",
+      "value": 0.968403878543483
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1133167",
+      "metric": "nDCG@10",
+      "value": 0.7497875679826497
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "527433",
+      "metric": "nDCG@10",
+      "value": 0.5450499977672799
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1037798",
+      "metric": "nDCG@10",
+      "value": 0.47305365094847845
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "915593",
+      "metric": "nDCG@10",
+      "value": 0.8603606793705224
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "264014",
+      "metric": "nDCG@10",
+      "value": 0.7682573822617325
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1121402",
+      "metric": "nDCG@10",
+      "value": 0.9052116356304493
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "962179",
+      "metric": "nDCG@10",
+      "value": 0.8922097294981223
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1117099",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "148538",
+      "metric": "nDCG@10",
+      "value": 0.5356939283197131
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "451602",
+      "metric": "nDCG@10",
+      "value": 0.49520255244089617
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "359349",
+      "metric": "nDCG@10",
+      "value": 0.8540643813081118
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1115776",
+      "metric": "nDCG@10",
+      "value": 0.7233311165849006
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1112341",
+      "metric": "nDCG@10",
+      "value": 0.7579908349765591
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "131843",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "104861",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "833860",
+      "metric": "nDCG@10",
+      "value": 0.9421111095506693
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "207786",
+      "metric": "nDCG@10",
+      "value": 0.7930332444065447
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1114819",
+      "metric": "nDCG@10",
+      "value": 0.8945127282052902
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "183378",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1106007",
+      "metric": "nDCG@10",
+      "value": 0.6241494605659087
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1124210",
+      "metric": "nDCG@10",
+      "value": 0.7680729812492191
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "490595",
+      "metric": "nDCG@10",
+      "value": 0.7418824218890485
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1103812",
+      "metric": "nDCG@10",
+      "value": 0.730195371170241
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "87181",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "443396",
+      "metric": "nDCG@10",
+      "value": 0.424926013816671
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1121709",
+      "metric": "nDCG@10",
+      "value": 0.38379062074515036
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "87452",
+      "metric": "nDCG@10",
+      "value": 0.49479741618641493
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "855410",
+      "metric": "nDCG@10",
+      "value": 0.9906609666436669
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1114646",
+      "metric": "nDCG@10",
+      "value": 0.8137142883997748
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "19335",
+      "metric": "nDCG@10",
+      "value": 0.8003724982186989
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "47923",
+      "metric": "nDCG@10",
+      "value": 0.5488551475478274
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "405717",
+      "metric": "nDCG@10",
+      "value": 0.5881339727107573
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "182539",
+      "metric": "nDCG@10",
+      "value": 0.5765779227231699
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1113437",
+      "metric": "nDCG@10",
+      "value": 0.37897501372906095
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1129237",
+      "metric": "nDCG@10",
+      "value": 0.8814075961035843
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "146187",
+      "metric": "nDCG@10",
+      "value": 0.875634560266296
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1030303",
+      "metric": "nDCG@10",
+      "value": 0.9785522176550908
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1037496",
+      "metric": "nDCG@10",
+      "value": 0.9303168775031578
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1043135",
+      "metric": "nDCG@10",
+      "value": 0.8680897843904861
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1051399",
+      "metric": "nDCG@10",
+      "value": 0.6074792580178452
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1064670",
+      "metric": "nDCG@10",
+      "value": 0.8909634757787067
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1071750",
+      "metric": "nDCG@10",
+      "value": 0.6053983732191879
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1105792",
+      "metric": "nDCG@10",
+      "value": 0.9734966818081543
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1106979",
+      "metric": "nDCG@10",
+      "value": 0.8558406456055543
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1108651",
+      "metric": "nDCG@10",
+      "value": 0.7207259017575091
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1109707",
+      "metric": "nDCG@10",
+      "value": 0.7025627038580105
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1110678",
+      "metric": "nDCG@10",
+      "value": 0.8462735444018277
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1113256",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1115210",
+      "metric": "nDCG@10",
+      "value": 0.3841896292593092
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1116380",
+      "metric": "nDCG@10",
+      "value": 0.10549463090859401
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1121353",
+      "metric": "nDCG@10",
+      "value": 0.787250445631304
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1122767",
+      "metric": "nDCG@10",
+      "value": 0.9787930706003494
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1127540",
+      "metric": "nDCG@10",
+      "value": 0.8854760515174748
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1131069",
+      "metric": "nDCG@10",
+      "value": 1.0
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1132532",
+      "metric": "nDCG@10",
+      "value": 0.7998562904612989
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1133579",
+      "metric": "nDCG@10",
+      "value": 0.8141851340299183
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1136043",
+      "metric": "nDCG@10",
+      "value": 0.7729282217488513
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1136047",
+      "metric": "nDCG@10",
+      "value": 0.42424315384385075
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "1136962",
+      "metric": "nDCG@10",
+      "value": 0.9266360779006398
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "118440",
+      "metric": "nDCG@10",
+      "value": 0.25677372734776016
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "121171",
+      "metric": "nDCG@10",
+      "value": 0.6556243776299441
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "135802",
+      "metric": "nDCG@10",
+      "value": 0.8150268701862486
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "141630",
+      "metric": "nDCG@10",
+      "value": 0.5682766507611476
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "156498",
+      "metric": "nDCG@10",
+      "value": 0.9221952665265616
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "169208",
+      "metric": "nDCG@10",
+      "value": 0.5532262016258429
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "174463",
+      "metric": "nDCG@10",
+      "value": 0.8004783416176832
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "23849",
+      "metric": "nDCG@10",
+      "value": 0.39055033162815156
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "258062",
+      "metric": "nDCG@10",
+      "value": 0.7846170207230129
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "324585",
+      "metric": "nDCG@10",
+      "value": 0.35895421017163465
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "330975",
+      "metric": "nDCG@10",
+      "value": 0.6530343063261281
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "332593",
+      "metric": "nDCG@10",
+      "value": 0.8170273633415639
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "336901",
+      "metric": "nDCG@10",
+      "value": 0.4367467095119259
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "390360",
+      "metric": "nDCG@10",
+      "value": 0.8264938660973311
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "405163",
+      "metric": "nDCG@10",
+      "value": 0.06943122193677725
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "42255",
+      "metric": "nDCG@10",
+      "value": 0.7520134294313232
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "47210",
+      "metric": "nDCG@10",
+      "value": 0.8928261095387985
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "555530",
+      "metric": "nDCG@10",
+      "value": 0.40924341663616504
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "583468",
+      "metric": "nDCG@10",
+      "value": 0.9738672436737749
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "640502",
+      "metric": "nDCG@10",
+      "value": 0.4886446891881012
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "67316",
+      "metric": "nDCG@10",
+      "value": 0.45649590920622907
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "673670",
+      "metric": "nDCG@10",
+      "value": 0.0
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "701453",
+      "metric": "nDCG@10",
+      "value": 0.8627020733565514
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "730539",
+      "metric": "nDCG@10",
+      "value": 0.7356541312480678
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "768208",
+      "metric": "nDCG@10",
+      "value": 0.94289621914755
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "877809",
+      "metric": "nDCG@10",
+      "value": 0.8804212643990313
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "911232",
+      "metric": "nDCG@10",
+      "value": 0.7697322184358679
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "914916",
+      "metric": "nDCG@10",
+      "value": 0.977915258848537
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "938400",
+      "metric": "nDCG@10",
+      "value": 0.9054291485009893
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
+      "query_id": "940547",
+      "metric": "nDCG@10",
+      "value": 0.45948414788294367
+    },
+    {
+      "run": "pass-0003-6728b7638e5340669d6bf3463053a478",
       "query_id": "997622",
       "metric": "nDCG@10",
       "value": 1.0
