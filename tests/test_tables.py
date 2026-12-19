@@ -101,7 +101,7 @@ def test_latency_table_shows_the_latency_and_the_machine_of_each_variant_run(
 
     table = latency_table(ReportData(_evaluation(), tuple(rows)))
 
-    assert all(len(latency_cells(row)) == len(table.columns) for row in rows)
+    assert all(len(latency_cells(row)) + 1 == len(table.columns) for row in rows)
     assert [column.justify for column in table.columns] == [
         "left",
         "right",

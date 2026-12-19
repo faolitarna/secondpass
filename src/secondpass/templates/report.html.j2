@@ -1,5 +1,5 @@
 {%- macro label(run_label) -%}
-  {%- if run_label.method_text != run_label.method -%}
+  {%- if run_label.has_short_name -%}
     <span title="{{ run_label.method }}">{{ run_label.method_text }}</span>
   {%- else -%}
     {{ run_label.method }}
@@ -96,10 +96,10 @@
         {% for title, pairs in comparison_groups %}
         <tbody>
           <tr class="comparison-group"><th scope="rowgroup" colspan="7">{{ title }}</th></tr>
-          {% for pair in pairs %}
+          {% for first, second, pair in pairs %}
           <tr>
-            <th scope="row">{{ label(method_label(pair.first)) }}</th>
-            <td>{{ label(method_label(pair.second)) }}</td>
+            <th scope="row">{{ label(first) }}</th>
+            <td>{{ label(second) }}</td>
             <td class="score">{{ "%+.3f" | format(pair.mean_difference) }}</td>
             <td>{{ pair.wins }}</td>
             <td>{{ pair.ties }}</td>

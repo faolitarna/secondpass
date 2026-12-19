@@ -86,5 +86,5 @@ def latency_table(data: ReportData) -> Table:
         table.add_column(header, justify=alignment)
     for row in data.latency_rows:
         label = str(run_label(evaluation, row.run_name))
-        table.add_row(label, *latency_cells(row)[1:])
+        table.add_row(label, *latency_cells(row))
     return table

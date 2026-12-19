@@ -221,11 +221,20 @@ def test_a_variant_without_runs_has_no_completed_runs(data_in: Path) -> None:
     assert completed_runs(SUBSET, _variant()) == []
 
 
-def test_a_folder_with_an_invalid_run_name_stops(data_in: Path) -> None:
-    (current_folder(SUBSET, NAME) / "run-1-abc").mkdir(parents=True)
+@pytest.mark.parametrize("name", ["run-1-abc", "pass-0001-" + "0" * 32])
+def test_a_folder_with_an_invalid_run_name_stops(data_in: Path, name: str) -> None:
+    (current_folder(SUBSET, NAME) / name).mkdir(parents=True)
 
     with pytest.raises(InvalidDataError, match="invalid Run name"):
         completed_runs(SUBSET, _variant())
+
+
+def test_hidden_files_in_the_current_folder_are_ignored(data_in: Path) -> None:
+    folder = current_folder(SUBSET, NAME)
+    folder.mkdir(parents=True)
+    (folder / ".DS_Store").write_text("")
+
+    assert completed_runs(SUBSET, _variant()) == []
 
 
 def test_the_first_stage_files_of_a_variant_must_both_exist(data_in: Path) -> None:

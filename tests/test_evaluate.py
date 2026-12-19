@@ -67,11 +67,11 @@ def test_a_subset_query_without_grades_is_an_error() -> None:
 
 def test_a_saved_evaluation_groups_scores_in_query_order(tmp_path: Path) -> None:
     evaluation = evaluate(
-        {"bm25": RUN, "pass-1": RUN},
+        {"bm25": RUN, "run-1": RUN},
         QRELS,
         "development",
         query_ids=["q2", "q1"],
-        run_details={"pass-1": RunDetails("bge", 1)},
+        run_details={"run-1": RunDetails("bge", 1)},
     )
     path = tmp_path / "results" / "development" / "scores.json"
 
@@ -82,8 +82,8 @@ def test_a_saved_evaluation_groups_scores_in_query_order(tmp_path: Path) -> None
     assert saved["runs"]["bm25"] == {
         "scores": {"nDCG@10": [1.0, pytest.approx(0.796708, abs=1e-6)]}
     }
-    assert saved["runs"]["pass-1"]["variant"] == "bge"
-    assert saved["runs"]["pass-1"]["run_number"] == 1
+    assert saved["runs"]["run-1"]["variant"] == "bge"
+    assert saved["runs"]["run-1"]["run_number"] == 1
     assert "scores" not in saved
     assert Evaluation.load(path) == evaluation
 
@@ -95,18 +95,18 @@ def test_loads_an_earlier_score_export(tmp_path: Path, with_details: bool) -> No
         "subset": "development",
         "query_ids": ["q1"],
         "scores": [
-            {"run": "pass-1", "query_id": "q1", "metric": "nDCG@10", "value": 0.5}
+            {"run": "run-1", "query_id": "q1", "metric": "nDCG@10", "value": 0.5}
         ],
     }
     if with_details:
-        data["runs"] = {"pass-1": {"variant": "bge", "run_number": 1}}
+        data["runs"] = {"run-1": {"variant": "bge", "run_number": 1}}
     path.write_text(json.dumps(data))
 
     evaluation = Evaluation.load(path)
 
-    assert evaluation.per_query("pass-1", "nDCG@10") == {"q1": 0.5}
+    assert evaluation.per_query("run-1", "nDCG@10") == {"q1": 0.5}
     assert evaluation.run_details == (
-        {"pass-1": RunDetails("bge", 1)} if with_details else {}
+        {"run-1": RunDetails("bge", 1)} if with_details else {}
     )
 
 

@@ -110,7 +110,7 @@ def test_an_old_log_without_start_times_has_no_window() -> None:
 def test_cells_give_seconds_with_two_decimals_and_a_dash_for_unknown_values() -> None:
     row = LatencyRow("old-run", latency_of([]), None)
 
-    assert latency_cells(row) == ["old-run", "0", "-", "-", "-", "0", "-", "-", "-"]
+    assert latency_cells(row) == ["0", "-", "-", "-", "0", "-", "-", "-"]
 
 
 def test_cells_give_the_hardware_and_the_window_in_utc(
@@ -119,7 +119,6 @@ def test_cells_give_the_hardware_and_the_window_in_utc(
     cells = latency_cells(local_latency_row)
 
     assert cells == [
-        "local-bge",
         "99",
         "1.23 s",
         "2.50 s",
@@ -136,4 +135,4 @@ def test_the_hardware_leaves_out_what_the_measurements_do_not_have() -> None:
 
     cells = latency_cells(LatencyRow("run", latency_of([]), measurements))
 
-    assert cells[7] == "Apple M2 Pro"
+    assert cells[6] == "Apple M2 Pro"

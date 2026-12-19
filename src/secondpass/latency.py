@@ -123,11 +123,13 @@ def _window(first: str | None, last: str | None) -> str:
 
 
 def latency_cells(row: LatencyRow) -> list[str]:
-    """The text of each cell of the row, in the order of `LATENCY_COLUMNS`."""
+    """The text of the cells after the Run label, in the order of `LATENCY_COLUMNS`.
+
+    The caller names the Run, because only it knows the label of the Run.
+    """
     latency = row.latency
     load_seconds = row.measurements.load_seconds if row.measurements else None
     return [
-        row.run_name,
         str(latency.query_count),
         _seconds(latency.p50),
         _seconds(latency.p95),

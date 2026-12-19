@@ -176,27 +176,40 @@ def _new_run(subset: str, variant: VariantName, number: int) -> VariantRun:
 
 
 def _current_runs(subset: str, variant: VariantName) -> dict[int, VariantRun]:
+    _check_layout(subset, variant)
+    runs: dict[int, VariantRun] = {}
+    folder = current_folder(subset, variant)
+    entries = sorted(folder.iterdir()) if folder.is_dir() else []
+    for run_folder in entries:
+        # The system can put hidden files, such as `.DS_Store`, in any folder.
+        if run_folder.name.startswith("."):
+            continue
+        run = _read_run_folder(variant, run_folder)
+        if run.run_number in runs:
+            raise InvalidDataError(f"{run_folder} has a duplicate Run number.")
+        runs[run.run_number] = run
+    return dict(sorted(runs.items()))
+
+
+def _check_layout(subset: str, variant: VariantName) -> None:
     _refuse_old_layout(subset, variant)
     folder = current_folder(subset, variant)
     for path in (folder.parent, folder):
         if path.exists() and not path.is_dir():
             raise InvalidDataError(f"{path} must be a directory.")
-    runs = {}
-    for run_folder in folder.glob("run-*"):
-        match = _RUN_NAME.fullmatch(run_folder.name)
-        if match is None or not run_folder.is_dir():
-            raise InvalidDataError(
-                f"{run_folder} has an invalid Run name or is not a folder."
-            )
-        number = int(match[1])
-        if number < 1 or number in runs:
-            raise InvalidDataError(
-                f"{run_folder} has a duplicate or invalid Run number."
-            )
-        runs[number] = VariantRun(
-            variant, run_folder / f"{run_folder.name}.run", number
+
+
+def _read_run_folder(variant: VariantName, run_folder: Path) -> VariantRun:
+    match = _RUN_NAME.fullmatch(run_folder.name)
+    if match is None or not run_folder.is_dir():
+        raise InvalidDataError(
+            f"{run_folder} has an invalid Run name or is not a folder. "
+            "A Run folder is named run-NNNN-<id>."
         )
-    return dict(sorted(runs.items()))
+    number = int(match[1])
+    if number < 1:
+        raise InvalidDataError(f"{run_folder} has an invalid Run number.")
+    return VariantRun(variant, run_folder / f"{run_folder.name}.run", number)
 
 
 def _refuse_old_layout(subset: str, variant: VariantName) -> None:
