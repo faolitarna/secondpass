@@ -112,8 +112,19 @@ change touches no hypothesis.
   fine for now". Judged@10 is reported next to it; unlabelled documents count
   as not relevant. The owner: "reviewing and labeling more may be follow up
   task, not MVP".
-- Ceiling of BM25: Recall@100 and the oracle nDCG@10. Each Reranker also gets
-  the share of the headroom it closes: (Reranker − BM25) / (oracle − BM25).
+- Candidate quality (2026-12-20). Calculate Recall@100 and oracle nDCG@10
+  for local BM25 and the Published run. Recall@100 counts Grades 2 and 3
+  as relevant. The oracle orders the actual Candidates by decreasing Grade.
+  It uses the complete available Qrels to calculate nDCG@10.
+  Each Reranker uses the Candidates of local BM25. Its improvement is the
+  difference between its nDCG@10 and the score of local BM25.
+- Headroom (2026-12-20). For each Query, average the nDCG@10 scores of the
+  completed Runs of each Variant. Divide the sum of the improvements over
+  local BM25 by the sum of the differences between the oracle and local BM25.
+  Keep negative improvements, including losses on Queries where BM25 matches
+  the oracle. If total headroom is zero, the share is undefined.
+  The owner chose the ratio of totals during the grilling of
+  #11 (Full quality metrics), “I like b.”
 - Significance: a paired t-test (scipy) on the per-query nDCG@10 for each of
   the six pairs of BM25 and the three Rerankers, with the Holm correction
   (statsmodels), and the count of Queries each Variant wins, ties and loses.
@@ -128,9 +139,12 @@ change touches no hypothesis.
   is read as USD; this is an inference from the credit docs of OpenRouter. If
   a response has no cost, the report shows the cost as unknown. The local
   Variant counts as $0, with its run time.
-- Run-to-run noise: each API Variant runs three times. The owner: "three it
-  is". Its nDCG@10 is the mean of the three Runs. The report shows the range
-  of the Run means and the mean per-query change between Runs.
+- Run-to-run noise (2026-12-20). Each Variant runs three times in the full
+  experiment. This includes the local BGE Variant. The owner clarified
+  during the grilling of #11 (Full quality metrics), “BGE runs 3 times too”.
+  The owner previously chose three API Runs, “three it is”.
+  Each Variant’s nDCG@10 is the mean of the three Runs. The report shows
+  the range of the Run means and the mean per-query change between Runs.
 
 ## Report
 
@@ -140,7 +154,17 @@ owner: "Yes I want to merge them." (2026-12-13)
 - The report is HTML from a Jinja2 template, with Altair charts. The owner:
   "html file as output … good practices for data visualisation"; on Altair:
   "let's us altair, nice".
-- A local interactive file with Vega embedded is gitignored. An exported file
+- #11 (Full quality metrics) extends the single HTML report (2026-12-20).
+  The report includes up to three exploratory examples across all completed Runs.
+  They illustrate the largest improvement, the largest regression and the
+  most remaining headroom. Each example shows one actual Run and at most
+  three Documents. The examples illustrate individual outcomes. The aggregate
+  comparison uses the mean across Runs.
+  The HTML report shows numerical results and rank movements. The terminal
+  also shows the original Query and Document text. Evaluation uses
+  deterministic calculations and selection rules.
+- #16 (Report: charts and export) introduces two files.
+  Git ignores the local interactive file with Vega embedded. An exported file
   with SVG charts via vl-convert is committed. Run files and document text
   are not committed. The owner (2026-12-12): "I don't want them on git."
 
