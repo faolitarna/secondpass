@@ -45,11 +45,6 @@ class VariantRun:
         return self.path.stem
 
     @property
-    def label(self) -> str:
-        """A readable Run name for tables."""
-        return f"{self.variant} / run {self.run_number}"
-
-    @property
     def call_log(self) -> Path:
         """The Call log next to the Run file."""
         return paths.call_log_for(self.path)

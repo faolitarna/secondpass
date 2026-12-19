@@ -338,11 +338,9 @@ def evaluate(
 
     out = paths.scores_file(subset)
     evaluation.save(out)
-    console.print(
-        means_table(evaluation, {name: run.label for name, run in variants.items()})
-    )
+    console.print(means_table(evaluation))
     if latency_rows:
-        console.print(latency_table(subset, latency_rows))
+        console.print(latency_table(evaluation, latency_rows))
     if bm25_verification:
         console.print(difference_table(evaluation, queries))
     report = paths.report_file(subset)

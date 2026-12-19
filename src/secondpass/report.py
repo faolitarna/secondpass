@@ -3,6 +3,7 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from statistics import fmean
+from typing import override
 
 from secondpass.call_log import read_call_log, run_cost
 from secondpass.comparison import COMPARISON_COUNT, Quality, compare
@@ -28,6 +29,45 @@ _METHOD_LABELS = {
 }
 
 
+@dataclass(frozen=True)
+class RunLabel:
+    """How the tables and the report name a Run.
+
+    A method is a First stage Run, or all Runs of one Variant. `method` is its full
+    ID, such as the Variant name. A Variant Run also has its Run number.
+    """
+
+    method: str
+    run_number: int | None = None
+
+    @property
+    def method_text(self) -> str:
+        """The short name of the method, or its ID when it has none."""
+        return _METHOD_LABELS.get(self.method, self.method)
+
+    @override
+    def __str__(self) -> str:
+        if self.run_number is None:
+            return self.method_text
+        return f"{self.method_text} · run {self.run_number}"
+
+
+def run_label(evaluation: Evaluation, run_name: str) -> RunLabel:
+    """The label of a Run of `evaluation`: a Variant Run gets its Run number."""
+    details = evaluation.run_details.get(run_name)
+    if details is None:
+        return RunLabel(run_name)
+    return RunLabel(details.variant, details.run_number)
+
+
+def _methods(evaluation: Evaluation) -> dict[str, list[str]]:
+    """The Run names of each method, in Evaluation order."""
+    methods: dict[str, list[str]] = {}
+    for name in evaluation.run_names:
+        methods.setdefault(run_label(evaluation, name).method, []).append(name)
+    return methods
+
+
 def variant_report_data(
     runs: Mapping[str, VariantRun],
 ) -> tuple[dict[str, float | None], list[LatencyRow]]:
@@ -38,9 +78,7 @@ def variant_report_data(
         attempts = read_call_log(run.call_log)
         costs[name] = run_cost(attempts)
         measurements = VariantMeasurements.load(run.measurements)
-        rows.append(
-            LatencyRow(run.label, latency_of(attempts), measurements, costs[name])
-        )
+        rows.append(LatencyRow(name, latency_of(attempts), measurements, costs[name]))
     return costs, rows
 
 
@@ -48,7 +86,7 @@ def variant_report_data(
 class _QualityRow:
     """Report values for a First stage Run or for a Variant's completed Runs."""
 
-    name: str
+    label: RunLabel
     quality: Quality
     means: tuple[float, ...]
     cost: str
@@ -71,14 +109,9 @@ def _quality_rows(
     evaluation: Evaluation,
     costs: Mapping[str, float | None],
 ) -> list[_QualityRow]:
-    groups: dict[str, list[str]] = {}
-    for name in evaluation.run_names:
-        details = evaluation.run_details.get(name)
-        group = details.variant if details else name
-        groups.setdefault(group, []).append(name)
     return [
         _QualityRow(
-            name,
+            RunLabel(method),
             Quality(
                 tuple(tuple(evaluation.per_query(run, NDCG).values()) for run in names)
             ),
@@ -88,7 +121,7 @@ def _quality_rows(
             ),
             _total_cost(names, costs),
         )
-        for name, names in groups.items()
+        for method, names in _methods(evaluation).items()
     ]
 
 
@@ -108,9 +141,9 @@ def render_report(
     )
     rows = _quality_rows(evaluation, costs)
     methods = [
-        (row.name, row.quality)
+        (row.label.method, row.quality)
         for row in rows
-        if row.name == LOCAL_RUN_NAME or is_variant(row.name)
+        if row.label.method == LOCAL_RUN_NAME or is_variant(row.label.method)
     ]
     comparisons = compare(methods)
     comparison_groups = (
@@ -128,18 +161,21 @@ def render_report(
         query_count=len(evaluation.query_ids),
         metrics=evaluation.metrics,
         rows=rows,
-        method_labels={
-            row.name: _METHOD_LABELS[row.name]
-            for row in rows
-            if row.name in _METHOD_LABELS
-        },
+        method_label=RunLabel,
+        known_methods=[
+            row.label for row in rows if row.label.method_text != row.label.method
+        ],
         comparison_count=COMPARISON_COUNT,
         comparison_groups=[
             (title, pairs) for title, pairs in comparison_groups if pairs
         ],
         latency_columns=(*LATENCY_COLUMNS, "Cost"),
-        latency_cells=[
-            (*latency_cells(row), _format_cost(row.cost)) for row in latency_rows
+        latency_rows=[
+            (
+                run_label(evaluation, row.run_name),
+                (*latency_cells(row)[1:], _format_cost(row.cost)),
+            )
+            for row in latency_rows
         ],
         latency_note=LATENCY_NOTE,
     )

@@ -92,7 +92,7 @@ def latency_of(attempts: list[Attempt]) -> Latency:
 
 @dataclass(frozen=True)
 class LatencyRow:
-    """What the latency report shows for one Variant Run."""
+    """What the latency report shows for one Variant Run, by its Evaluation name."""
 
     run_name: str
     latency: Latency

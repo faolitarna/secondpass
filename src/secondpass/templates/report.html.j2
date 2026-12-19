@@ -1,11 +1,10 @@
-{%- macro method_label(name) -%}
-  {%- set method, separator, pass_label = name.partition(" / ") -%}
-  {%- if method in method_labels -%}
-    <span title="{{ method }}">{{ method_labels[method] }}</span>
-    {%- if separator %} <span class="secondary">· {{ pass_label }}</span>{% endif -%}
+{%- macro label(run_label) -%}
+  {%- if run_label.method_text != run_label.method -%}
+    <span title="{{ run_label.method }}">{{ run_label.method_text }}</span>
   {%- else -%}
-    {{ name }}
+    {{ run_label.method }}
   {%- endif -%}
+  {%- if run_label.run_number is not none %} <span class="secondary">· run {{ run_label.run_number }}</span>{% endif -%}
 {%- endmacro -%}
 <!DOCTYPE html>
 <html lang="en">
@@ -21,11 +20,11 @@
     <h1>secondpass</h1>
     <p>{{ subset | replace("-", " ") | capitalize }} subset <span aria-hidden="true">·</span>
       {{ query_count }} {{ "query" if query_count == 1 else "queries" }}</p>
-    {% if comparison_groups or latency_cells %}
+    {% if comparison_groups or latency_rows %}
     <nav aria-label="Report sections">
       <a href="#quality">Quality</a>
       {% if comparison_groups %}<a href="#comparisons">Significance</a>{% endif %}
-      {% if latency_cells %}<a href="#latency">Latency</a>{% endif %}
+      {% if latency_rows %}<a href="#latency">Latency</a>{% endif %}
     </nav>
     {% endif %}
   </header>
@@ -53,7 +52,7 @@
           {% set bounds = row.quality.run_range %}
           {% set change = row.quality.query_change %}
           <tr>
-            <th scope="row">{{ method_label(row.name) }}</th>
+            <th scope="row">{{ label(row.label) }}</th>
             <td>{{ row.quality.runs | length }}</td>
             {% for mean in row.means %}<td class="score">{{ "%.3f" | format(mean) }}</td>{% endfor %}
             <td>{{ row.cost }}</td>
@@ -99,8 +98,8 @@
           <tr class="comparison-group"><th scope="rowgroup" colspan="7">{{ title }}</th></tr>
           {% for pair in pairs %}
           <tr>
-            <th scope="row">{{ method_label(pair.first) }}</th>
-            <td>{{ method_label(pair.second) }}</td>
+            <th scope="row">{{ label(method_label(pair.first)) }}</th>
+            <td>{{ label(method_label(pair.second)) }}</td>
             <td class="score">{{ "%+.3f" | format(pair.mean_difference) }}</td>
             <td>{{ pair.wins }}</td>
             <td>{{ pair.ties }}</td>
@@ -115,7 +114,7 @@
   </section>
   {% endif %}
 
-  {% if latency_cells %}
+  {% if latency_rows %}
   <section id="latency" aria-labelledby="latency-heading">
     <h2 id="latency-heading">Latency</h2>
     <details>
@@ -126,10 +125,10 @@
             <tr>{% for column in latency_columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr>
           </thead>
           <tbody>
-            {% for cells in latency_cells %}
+            {% for run_label, cells in latency_rows %}
             <tr>
-              <th scope="row">{{ method_label(cells[0]) }}</th>
-              {% for cell in cells[1:] %}<td>{{ cell }}</td>{% endfor %}
+              <th scope="row">{{ label(run_label) }}</th>
+              {% for cell in cells %}<td>{{ cell }}</td>{% endfor %}
             </tr>
             {% endfor %}
           </tbody>
@@ -140,12 +139,12 @@
   </section>
   {% endif %}
 
-  {% if method_labels %}
+  {% if known_methods %}
   <details class="method-ids">
     <summary>Full method IDs</summary>
     <dl>
-      {% for method, label in method_labels.items() %}
-      <div><dt>{{ label }}</dt><dd><code>{{ method }}</code></dd></div>
+      {% for known in known_methods %}
+      <div><dt>{{ known.method_text }}</dt><dd><code>{{ known.method }}</code></dd></div>
       {% endfor %}
     </dl>
   </details>

@@ -6,7 +6,7 @@ from secondpass.call_log import Attempt, Usage, append_attempt
 from secondpass.evaluate import Evaluation, RunDetails, evaluate
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
 from secondpass.latency import Latency, LatencyRow, latency_of
-from secondpass.report import render_report, variant_report_data
+from secondpass.report import render_report, run_label, variant_report_data
 from secondpass.runs import ScoredCandidate
 from secondpass.variant_runs import VariantRun
 from secondpass.variants import VariantName
@@ -144,7 +144,7 @@ def test_variant_report_counts_billed_failures_only_in_cost_and_retries(
     costs, rows = variant_report_data({"cohere": cohere, "bge": missing})
 
     assert costs == {"cohere": 0.75, "bge": None}
-    assert [row.run_name for row in rows] == [cohere.label, missing.label]
+    assert [row.run_name for row in rows] == ["cohere", "bge"]
     assert rows[0].latency.cold_start_seconds == 2.0
     assert rows[0].latency.retries == 1
     assert rows[0].measurements is None
@@ -223,3 +223,22 @@ def test_report_corrects_the_p_values_across_six_pairs() -> None:
     assert ["BGE reranker", "Cohere", "+0.750", "3", "1", "0", "0.231"] in _rows(
         html, "comparisons"
     )
+
+
+def test_each_run_is_labelled_with_its_method_and_its_run_number() -> None:
+    run = {"q1": [ScoredCandidate("d1", 1.0)]}
+    evaluation = evaluate(
+        {LOCAL_RUN_NAME: run, "run-a": run, "other": run},
+        QRELS,
+        "development",
+        ["q1"],
+        run_details={"run-a": RunDetails(VariantName.openrouter_cohere, 2)},
+    )
+
+    labels = {name: str(run_label(evaluation, name)) for name in evaluation.run_names}
+
+    assert labels == {
+        LOCAL_RUN_NAME: "Local BM25",
+        "run-a": "Cohere · run 2",
+        "other": "other",
+    }

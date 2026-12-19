@@ -1,7 +1,7 @@
 from rich.console import Console
 from rich.table import Table
 
-from secondpass.evaluate import Evaluation, evaluate
+from secondpass.evaluate import Evaluation, RunDetails, evaluate
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
 from secondpass.latency import LatencyRow, latency_cells, latency_of
 from secondpass.runs import ScoredCandidate
@@ -11,6 +11,7 @@ from secondpass.tables import (
     latency_table,
     means_table,
 )
+from secondpass.variants import VariantName
 
 QRELS = [("q1", "d1", 3), ("q1", "d2", 1)]
 QUERY_IDS = ["q1"]
@@ -53,6 +54,19 @@ def test_first_stage_table_shows_the_score_and_the_cost_of_each_run() -> None:
     assert "3.90 GB" in text
 
 
+def test_means_table_labels_each_variant_run_with_its_run_number() -> None:
+    run = {"q1": [ScoredCandidate("d1", 1.0)]}
+    evaluation = evaluate(
+        {"run-a": run},
+        QRELS,
+        "development",
+        QUERY_IDS,
+        run_details={"run-a": RunDetails(VariantName.local_bge, 1)},
+    )
+
+    assert "BGE reranker · run 1" in _render(means_table(evaluation))
+
+
 def test_means_table_has_a_column_for_each_metric() -> None:
     table = means_table(_evaluation())
 
@@ -84,7 +98,7 @@ def test_latency_table_shows_the_latency_and_the_machine_of_each_variant_run(
 ) -> None:
     rows = [local_latency_row, LatencyRow("old-run", latency_of([]), None)]
 
-    table = latency_table("development", rows)
+    table = latency_table(_evaluation(), rows)
 
     assert all(len(latency_cells(row)) == len(table.columns) for row in rows)
     assert [column.justify for column in table.columns] == [
