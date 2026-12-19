@@ -4,10 +4,9 @@ An adapter only scores. The seam times each attempt, writes the Call log (with t
 UTC start of each attempt), resumes from it, and retries the attempts that can
 succeed on a second try.
 
-`variant_run_is_current` checks the files of a Variant Run before any slow work.
-`make_variant_run` makes the Run together with its record and the measurements
+`make_variant_run` makes one Run together with its record and the measurements
 of its Variant (the load time and the hardware), and writes the run file last.
-`check_variant_run` checks an existing Run.
+`variant_runs.plan_runs` decides which Runs to make.
 """
 
 import time
@@ -17,7 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
-from secondpass import paths, variant_measurements
+from secondpass import variant_measurements
 from secondpass.call_log import (
     OK,
     Attempt,
@@ -28,13 +27,20 @@ from secondpass.call_log import (
     scores_by_query,
 )
 from secondpass.document_texts import read_document_texts
-from secondpass.record import StaleFileError, check_record, command_hint, save_record
+from secondpass.record import save_record
 from secondpass.runs import (
     Run,
     ScoredCandidate,
     rank_keeping_order,
     read_run,
     write_run,
+)
+from secondpass.variant_runs import (
+    VariantRun,
+    check_call_log,
+    first_stage_files,
+    rerank_hint,
+    variant_record,
 )
 
 if TYPE_CHECKING:
@@ -201,75 +207,10 @@ def rerank(
     return run
 
 
-def rerank_hint(subset: str, variant: "Variant") -> str:
-    """The command that makes the Run of a Variant."""
-    return f"`secondpass rerank --subset {subset} --variant {variant.name}`"
-
-
-def _first_stage_files(subset: str, variant: "Variant") -> tuple[Path, Path]:
-    """The First stage Run of a Variant and the text of its Candidates."""
-    return (
-        paths.run_file(subset, variant.first_stage),
-        paths.document_texts_file(subset, variant.first_stage),
-    )
-
-
-def has_first_stage_files(subset: str, variant: "Variant") -> bool:
-    """Whether the First stage Run of a Variant and its document texts exist."""
-    return all(path.exists() for path in _first_stage_files(subset, variant))
-
-
-def _variant_record(subset: str, variant: "Variant") -> dict[str, object]:
-    return variant.record(*_first_stage_files(subset, variant))
-
-
-def check_variant_run(subset: str, variant: "Variant") -> None:
-    """Raise `StaleFileError` if the existing Run of `variant` is stale.
-
-    A Run whose First stage files are missing is not stale, so the message asks for
-    `retrieve` and does not ask to delete the Run.
-    """
-    path = paths.run_file(subset, variant.name)
-    if not has_first_stage_files(subset, variant):
-        raise StaleFileError(
-            f"{path} needs its first stage. "
-            f"Run {command_hint('retrieve', subset)} first."
-        )
-    check_record(
-        path,
-        _variant_record(subset, variant),
-        path_to_delete=path,
-        command=rerank_hint(subset, variant),
-    )
-
-
-def _check_call_log(subset: str, variant: "Variant", record: dict[str, object]) -> None:
-    """Raise `StaleFileError` if the Call log of a stopped Run has other settings."""
-    call_log = paths.call_log_file(subset, variant.name)
-    if call_log.exists():
-        command = rerank_hint(subset, variant)
-        check_record(call_log, record, path_to_delete=call_log, command=command)
-
-
-def variant_run_is_current(subset: str, variant: "Variant") -> bool:
-    """Whether a current Run of the Variant exists, so there is nothing to make.
-
-    It checks the files before any slow work and writes nothing. Raise
-    `StaleFileError` for a stale Run or for a Call log of other settings.
-    """
-    if paths.run_file(subset, variant.name).exists():
-        check_variant_run(subset, variant)
-        return True
-    _check_call_log(subset, variant, _variant_record(subset, variant))
-    return False
-
-
 class _TimedLoad:
-    """Loads the Variant and times the load, if the load happens at all.
+    """Load a Variant and save its measurements before the first Call.
 
-    The load time is reported only for a Variant with a `model_is_cached` hook
-    whose model was in the cache before the load, because a first load includes
-    the download. `seconds` stays `None` otherwise.
+    Only time a cached model load. The first load can include a download.
     """
 
     def __init__(
@@ -277,21 +218,22 @@ class _TimedLoad:
         variant: "Variant",
         load_variant: Callable[[], VariantAdapter],
         clock: Callable[[], float],
+        measurements_path: Path,
     ) -> None:
         self._variant = variant
         self._load_variant = load_variant
         self._clock = clock
-        self.seconds: float | None = None
-        self.loaded = False
+        self._measurements_path = measurements_path
 
     def __call__(self) -> VariantAdapter:
         is_cached = self._variant.model_is_cached
         was_cached = is_cached is not None and is_cached()
         start = self._clock()
         adapter = self._load_variant()
-        self.loaded = True
-        if was_cached:
-            self.seconds = self._clock() - start
+        seconds = self._clock() - start if was_cached else None
+        variant_measurements.measure_variant(self._variant.torch_device, seconds).save(
+            self._measurements_path
+        )
         return adapter
 
 
@@ -302,12 +244,14 @@ def make_variant_run(
     load_variant: Callable[[], VariantAdapter],
     after_query: Callable[[], None] = lambda: None,
     clock: Callable[[], float] = time.perf_counter,
+    *,
+    run: VariantRun,
 ) -> float | None:
-    """Make the Run of a Variant over its First stage Run, and return its cost.
+    """Make one Run of a Variant over its First stage Run, and return its cost.
 
     The cost is `None` when it is unknown. The Call log is checked before any slow
     work. A fresh Call log starts without any previous measurements. If this
-    invocation loads the Variant, it saves measurements before writing the Run.
+    invocation loads the Variant, it saves measurements before making Calls.
     The run file is last, after its record. `after_query` is called after each
     Query. `clock` times the load of the Variant.
 
@@ -315,19 +259,19 @@ def make_variant_run(
     `CallFailedError` or `MissingApiKeyError` when a Call cannot be made. The Call
     log keeps the finished Queries then.
     """
-    record = _variant_record(subset, variant)
-    _check_call_log(subset, variant, record)
-    call_log = paths.call_log_file(subset, variant.name)
-    measurements_path = paths.variant_measurements_file(subset, variant.name)
+    record = variant_record(subset, variant)
+    check_call_log(run, record, rerank_hint(subset, variant))
+    call_log = run.call_log
+    measurements_path = run.measurements
     if not call_log.exists():
         measurements_path.unlink(missing_ok=True)
         # A new Call log gets its record before the first Call.
         save_record(call_log, record)
-    first_stage_path, document_texts_path = _first_stage_files(subset, variant)
+    first_stage_path, document_texts_path = first_stage_files(subset, variant)
     first_stage = read_run(first_stage_path)
     document_texts = read_document_texts(document_texts_path)
-    load = _TimedLoad(variant, load_variant, clock)
-    run = rerank(
+    load = _TimedLoad(variant, load_variant, clock, measurements_path)
+    ranked = rerank(
         first_stage,
         queries,
         document_texts,
@@ -335,16 +279,6 @@ def make_variant_run(
         call_log,
         after_query=after_query,
     )
-    if load.loaded:
-        variant_measurements.measure_variant(variant.torch_device, load.seconds).save(
-            measurements_path
-        )
-    run_path = paths.run_file(subset, variant.name)
-    save_record(run_path, record)
-    write_run(run_path, run, tag=variant.name)
-    return read_variant_cost(subset, variant.name)
-
-
-def read_variant_cost(subset: str, name: str) -> float | None:
-    """The cost of a Variant Run, from its Call log. `None` if it is unknown."""
-    return run_cost(read_call_log(paths.call_log_file(subset, name)))
+    save_record(run.path, record)
+    write_run(run.path, ranked, tag=variant.name)
+    return run_cost(read_call_log(call_log))

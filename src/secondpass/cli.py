@@ -21,14 +21,8 @@ from secondpass.first_stage import (
     write_first_stage_runs,
 )
 from secondpass.record import StaleFileError, command_hint
-from secondpass.rerank import (
-    VariantAdapter,
-    check_variant_run,
-    has_first_stage_files,
-    make_variant_run,
-    rerank_hint,
-    variant_run_is_current,
-)
+from secondpass.report import format_cost
+from secondpass.rerank import VariantAdapter, make_variant_run
 from secondpass.runs import Run, read_run
 from secondpass.subset import subset_queries
 from secondpass.tables import (
@@ -37,7 +31,15 @@ from secondpass.tables import (
     latency_table,
     means_table,
 )
-from secondpass.variants import VARIANTS, Variant, VariantName, is_variant
+from secondpass.variant_runs import (
+    VariantRun,
+    completed_runs,
+    has_first_stage_files,
+    lock_variant,
+    plan_runs,
+    rerank_hint,
+)
+from secondpass.variants import VARIANTS, Variant, VariantName
 
 app = typer.Typer(
     help="Measure when reranking pays off: a BM25 first stage and rerankers.",
@@ -103,9 +105,6 @@ def _check_run(subset: Subset, name: str, queries: dict[str, str]) -> None:
     if name in stages:
         check_first_stage_run(stages[name], subset, queries, CANDIDATE_COUNT)
         return
-    if is_variant(name):
-        check_variant_run(subset, VARIANTS[VariantName(name)])
-        return
     raise StaleFileError(
         f"{paths.run_file(subset, name)} is not a Run that this program knows. "
         "Move it out of the folder."
@@ -169,17 +168,17 @@ def retrieve(
     console.print(f"The runs are in {paths.runs_dir(subset)}.")
 
 
-def _cost_text(cost: float | None) -> str:
-    return "unknown" if cost is None else f"${cost:.4f}"
-
-
 def _load_variant(variant: Variant) -> VariantAdapter:
     console.print(f"Loading {variant.name}.")
     return variant.load()
 
 
 def _make_variant_run_with_progress(
-    subset: Subset, variant: Variant, queries: dict[str, str]
+    subset: Subset,
+    variant: Variant,
+    queries: dict[str, str],
+    run: VariantRun,
+    run_count: int | None,
 ) -> float | None:
     """Make the Run of the Variant with a progress bar, and return its cost."""
     from secondpass.config import MissingApiKeyError
@@ -194,14 +193,15 @@ def _make_variant_run_with_progress(
                 queries,
                 lambda: _load_variant(variant),
                 after_query=lambda: progress.advance(task),
+                run=run,
             )
         except (StaleFileError, MissingApiKeyError, InvalidDataError) as err:
             _stop(str(err))
         except CallFailedError as err:
             _stop(
-                f"{err} The Call log {paths.call_log_file(subset, variant.name)} "
+                f"{err} The Call log {run.call_log} "
                 f"keeps the finished queries. "
-                f"Run {rerank_hint(subset, variant)} again to resume."
+                f"Run {rerank_hint(subset, variant, run_count)} again to resume."
             )
 
 
@@ -209,50 +209,79 @@ def _make_variant_run_with_progress(
 def rerank(
     subset: SubsetOption = Subset.development,
     variant_name: VariantOption = VariantName.local_bge,
+    run_count: Annotated[
+        int | None,
+        typer.Option("--runs", min=1, help="Number of Runs in the current set."),
+    ] = None,
 ) -> None:
-    """Reorder the candidates of the first stage with one reranker Variant.
+    """Reorder the candidates of the first stage with one Variant.
 
-    Each Call is written to the Call log, so a stopped command resumes where it
-    stopped. The run file is written when every query is done.
+    Make the Runs in order. Skip completed Runs and resume stopped ones from
+    their Call logs. Write each Run file when every Query is done.
     """
     variant = VARIANTS[variant_name]
-    run_path = paths.run_file(subset, variant.name)
     if not has_first_stage_files(subset, variant):
         _stop(f"Run {command_hint('retrieve', subset)} first.")
     queries = subset_queries(subset)
     try:
         _check_run(subset, variant.first_stage, queries)
-        run_is_current = variant_run_is_current(subset, variant)
-    except StaleFileError as err:
+        with lock_variant(subset, variant_name):
+            _make_runs(subset, variant, queries, run_count)
+    except (StaleFileError, InvalidDataError) as err:
         _stop(str(err))
-    if run_is_current:
-        console.print(
-            f"[yellow]Skipped: {run_path} exists. Delete it to redo.[/yellow]"
+
+
+def _make_runs(
+    subset: Subset, variant: Variant, queries: dict[str, str], run_count: int | None
+) -> None:
+    for planned in plan_runs(subset, variant, run_count):
+        if planned.completed:
+            console.print(
+                f"[yellow]Skipped: {planned.run.path} exists. "
+                "Delete it to redo.[/yellow]"
+            )
+            continue
+        cost = _make_variant_run_with_progress(
+            subset, variant, queries, planned.run, run_count
         )
-        return
-    cost = _make_variant_run_with_progress(subset, variant, queries)
-    console.print(f"Wrote {run_path}. Cost of the run: {_cost_text(cost)}.")
+        console.print(
+            f"Wrote {planned.run.path}. Cost of the run: {format_cost(cost)}."
+        )
 
 
-def _run_files_in_table_order(subset: Subset) -> list[Path]:
-    """The run files of a subset: the First stage Runs, then the Variants by name."""
-    first_stage_files = [paths.run_file(subset, name) for name in FIRST_STAGE_RUN_NAMES]
-    other_files = sorted(
-        set(paths.runs_dir(subset).glob("*.run")) - set(first_stage_files)
+def _evaluation_inputs(subset: Subset) -> tuple[list[Path], dict[str, VariantRun]]:
+    """Find the First stage Runs and each Variant's checked, completed Runs."""
+    first_stage = [paths.run_file(subset, name) for name in FIRST_STAGE_RUN_NAMES]
+    paths_in_order = [path for path in first_stage if path.is_file()]
+    # A stray Run file stops `evaluate` with the stale-file message.
+    paths_in_order.extend(
+        path
+        for path in sorted(paths.runs_dir(subset).glob("*.run"))
+        if path not in first_stage
     )
-    return [path for path in first_stage_files if path.exists()] + other_files
+    variants = {
+        run.id: run
+        for name in sorted(VARIANTS)
+        for run in completed_runs(subset, VARIANTS[name])
+    }
+    return paths_in_order, variants
 
 
 def _read_checked_runs(
-    subset: Subset, run_paths: list[Path], queries: dict[str, str]
+    subset: Subset,
+    first_stage_paths: list[Path],
+    variants: dict[str, VariantRun],
+    queries: dict[str, str],
 ) -> dict[str, Run]:
-    """Read each Run, after a check that each one is current."""
+    """Read each Run after checking its record against the current settings."""
     try:
-        for path in run_paths:
+        for path in first_stage_paths:
             _check_run(subset, path.stem, queries)
     except StaleFileError as err:
         _stop(str(err))
-    return {path.stem: read_run(path) for path in run_paths}
+    return {path.stem: read_run(path) for path in first_stage_paths} | {
+        name: read_run(run.path) for name, run in variants.items()
+    }
 
 
 @app.command()
@@ -268,11 +297,15 @@ def evaluate(
 ) -> None:
     """Score each run against the qrels and write the HTML report."""
     from secondpass import trec_dl
+    from secondpass.evaluate import RunDetails
     from secondpass.evaluate import evaluate as evaluate_runs
-    from secondpass.report import render_report, variant_report_data
+    from secondpass.report import read_report_data, render_report
 
-    run_paths = _run_files_in_table_order(subset)
-    if not run_paths:
+    try:
+        first_stage_paths, variants = _evaluation_inputs(subset)
+    except (StaleFileError, InvalidDataError) as err:
+        _stop(str(err))
+    if not first_stage_paths and not variants:
         _stop(
             f"No run files in {paths.runs_dir(subset)}. "
             f"Run {command_hint('retrieve', subset)} first."
@@ -285,22 +318,31 @@ def evaluate(
             f"Run {command_hint('retrieve', subset)} first."
         )
     queries = subset_queries(subset)
-    runs = _read_checked_runs(subset, run_paths, queries)
-    evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
+    runs = _read_checked_runs(subset, first_stage_paths, variants, queries)
+    evaluation = evaluate_runs(
+        runs,
+        trec_dl.qrels(),
+        subset,
+        list(queries),
+        run_details={
+            name: RunDetails(run.variant, run.run_number)
+            for name, run in variants.items()
+        },
+    )
 
     try:
-        costs, latency_rows = variant_report_data(evaluation)
+        data = read_report_data(evaluation, variants)
     except InvalidDataError as err:
         _stop(str(err))
 
     out = paths.scores_file(subset)
     evaluation.save(out)
     console.print(means_table(evaluation))
-    if latency_rows:
-        console.print(latency_table(subset, latency_rows))
+    if data.latency_rows:
+        console.print(latency_table(data))
     if bm25_verification:
         console.print(difference_table(evaluation, queries))
     report = paths.report_file(subset)
-    report.write_text(render_report(evaluation, costs, latency_rows))
+    report.write_text(render_report(data))
     console.print(f"Wrote {out}.")
     console.print(f"Report: {report.as_uri()}")

@@ -27,11 +27,10 @@ LATENCY_LAYOUT = (
 LATENCY_COLUMNS = tuple(header for header, _ in LATENCY_LAYOUT)
 
 LATENCY_NOTE = (
-    "Only the successful attempt of a Query counts. Retries are counted apart. "
-    "The first Query of the Call log is the cold start; p50 and p95 leave it out, "
-    "and n counts the other Queries. The load time is apart from the cold start, "
-    "and is empty when the model was not cached, because a first load includes "
-    "the download."
+    "Only the successful attempt of a Query counts. "
+    "The table counts retries separately. "
+    "The first Query is the cold start. The n, p50, and p95 columns exclude it. "
+    "Load time covers only cached model loads."
 )
 
 
@@ -93,11 +92,12 @@ def latency_of(attempts: list[Attempt]) -> Latency:
 
 @dataclass(frozen=True)
 class LatencyRow:
-    """What the latency report shows for one Variant Run."""
+    """What the latency report shows for one Variant Run, by its Evaluation name."""
 
     run_name: str
     latency: Latency
     measurements: VariantMeasurements | None
+    cost: float | None = None
 
 
 def _seconds(value: float | None) -> str:
@@ -123,11 +123,13 @@ def _window(first: str | None, last: str | None) -> str:
 
 
 def latency_cells(row: LatencyRow) -> list[str]:
-    """The text of each cell of the row, in the order of `LATENCY_COLUMNS`."""
+    """The text of the cells after the Run label, in the order of `LATENCY_COLUMNS`.
+
+    The caller names the Run, because only it knows the label of the Run.
+    """
     latency = row.latency
     load_seconds = row.measurements.load_seconds if row.measurements else None
     return [
-        row.run_name,
         str(latency.query_count),
         _seconds(latency.p50),
         _seconds(latency.p95),

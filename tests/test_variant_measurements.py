@@ -7,12 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from secondpass import paths, variant_measurements
+from secondpass import variant_measurements
 from secondpass.variant_measurements import (
     VariantMeasurements,
     detect_chip,
     detect_macos,
-    read_variant_measurements,
 )
 
 MEASURED = VariantMeasurements("Apple M3 Pro", "15.1", "mps", 4.5)
@@ -28,19 +27,6 @@ def test_measurements_round_trip_through_a_file(tmp_path: Path) -> None:
 
 def test_loading_a_missing_file_gives_none(tmp_path: Path) -> None:
     assert VariantMeasurements.load(tmp_path / "none.json") is None
-
-
-def test_variant_measurements_are_read_only_from_beside_the_call_log(
-    data_in: Path,
-) -> None:
-    MEASURED.save(paths.measurements_file("development", "v"))
-
-    assert read_variant_measurements("development", "v") is None
-
-    call_log = paths.call_log_file("development", "v")
-    MEASURED.save(call_log.with_name("v.measurements.json"))
-
-    assert read_variant_measurements("development", "v") == MEASURED
 
 
 def test_the_chip_comes_from_sysctl(monkeypatch: pytest.MonkeyPatch) -> None:

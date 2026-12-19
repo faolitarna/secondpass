@@ -47,6 +47,10 @@ shows its options.
 Each command takes `--subset development` (the default: the 10 queries of
 `subsets/development.txt`) or `--subset all-judged` (the 97 judged queries).
 
+Use `rerank --runs N` to make N Runs of a Variant. Run the same command to
+resume. To start over, move the Variant’s `current` folder out of
+`local/runs/<subset>/<variant>/`.
+
 `results/<subset>/` holds `scores.json`, First stage measurements, and
 `report.html`. Run files, Call logs, and Variant measurements go to
 `local/runs/<subset>/`. Git ignores `local/` and `results/development/`.
@@ -75,5 +79,5 @@ again each time.
 - On a new clone, pytest skips the tests of our BM25 until `retrieve`
   downloads the Java files.
 - `evaluate` gives only nDCG@10.
-- The report shows a quality table and a separate latency table when
-  Variant Runs exist.
+- The report shows quality and run-to-run variation, statistical
+  significance, and per-Run latency.

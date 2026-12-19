@@ -1,31 +1,154 @@
+{%- macro label(run_label) -%}
+  {%- if run_label.has_short_name -%}
+    <span title="{{ run_label.method }}">{{ run_label.method_text }}</span>
+  {%- else -%}
+    {{ run_label.method }}
+  {%- endif -%}
+  {%- if run_label.run_number is not none %} <span class="secondary">· run {{ run_label.run_number }}</span>{% endif -%}
+{%- endmacro -%}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>secondpass: {{ subset }} subset</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>secondpass · {{ subset }} report</title>
+  <style>{% include "report.css" %}</style>
 </head>
 <body>
-<h1>secondpass: {{ subset }} subset</h1>
-<p>The mean of each metric over {{ query_count }} queries, and the cost of each run in USD.</p>
-<table>
-<thead><tr><th>Run</th>{% for metric in metrics %}<th>{{ metric }}</th>{% endfor %}<th>cost</th></tr></thead>
-<tbody>
-{% for run, means in rows %}
-<tr><td>{{ run }}</td>{% for mean in means %}<td>{{ "%.3f" | format(mean) }}</td>{% endfor %}<td>{% if run not in costs %}-{% elif costs[run] is none %}unknown{% else %}${{ "%.4f" | format(costs[run]) }}{% endif %}</td></tr>
-{% endfor %}
-</tbody>
-</table>
-{% if latency_cells %}
-<h2>Latency</h2>
-<table>
-<thead><tr>{% for column in latency_columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
-<tbody>
-{% for cells in latency_cells %}
-<tr>{% for cell in cells %}<td>{{ cell }}</td>{% endfor %}</tr>
-{% endfor %}
-</tbody>
-</table>
-<p>{{ latency_note }}</p>
-{% endif %}
+<main>
+  <header class="report-header">
+    <h1>secondpass</h1>
+    <p>{{ subset | replace("-", " ") | capitalize }} subset <span aria-hidden="true">·</span>
+      {{ query_count }} {{ "query" if query_count == 1 else "queries" }}</p>
+    {% if comparison_groups or latency_rows %}
+    <nav aria-label="Report sections">
+      <a href="#quality">Quality</a>
+      {% if comparison_groups %}<a href="#comparisons">Significance</a>{% endif %}
+      {% if latency_rows %}<a href="#latency">Latency</a>{% endif %}
+    </nav>
+    {% endif %}
+  </header>
+
+  <section id="quality" aria-labelledby="quality-heading">
+    <h2 id="quality-heading">Quality and run-to-run variation</h2>
+    <p class="note">
+      The table uses completed Runs. The Run range shows the lowest and highest Run means.
+      Per-Query change averages absolute nDCG@10 differences across Queries and Run pairs.
+    </p>
+    <div class="table-scroll" role="region" aria-labelledby="quality-heading" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Method</th>
+            <th scope="col">Runs</th>
+            {% for metric in metrics %}<th scope="col">Mean {{ metric }}</th>{% endfor %}
+            <th scope="col">Total cost (USD)</th>
+            <th scope="col">Run range</th>
+            <th scope="col">Per-Query change</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          {% set bounds = row.quality.run_range %}
+          {% set change = row.quality.query_change %}
+          <tr>
+            <th scope="row">{{ label(row.label) }}</th>
+            <td>{{ row.quality.runs | length }}</td>
+            {% for mean in row.means %}<td class="score">{{ "%.3f" | format(mean) }}</td>{% endfor %}
+            <td>{{ row.cost }}</td>
+            <td>{{ "%.3f–%.3f" | format(bounds[0], bounds[1]) if bounds else "—" }}</td>
+            <td>{{ "%.3f" | format(change) if change is not none else "—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if comparison_groups %}
+  <section id="comparisons" aria-labelledby="comparisons-heading">
+    <h2 id="comparisons-heading">Statistical significance</h2>
+    <div class="comparison-guide">
+      <p class="note">
+        <strong>Mean difference.</strong> The report averages each method’s Run scores for each Query.
+        The mean difference is the first method’s score minus the second’s, averaged across Queries.
+        A positive value favors the first method. Wins, ties, and losses are for the first method.
+      </p>
+      <p class="note">
+        <strong>Holm-adjusted p-value.</strong> A lower value gives stronger evidence of a difference.
+        A value below 0.05 meets the 5% significance threshold after adjustment for all {{ comparison_count }} tests.
+        The mean difference shows the size of the gap. Adjusted values appear when all {{ comparison_count }} tests are available.
+      </p>
+    </div>
+    <div class="table-scroll" role="region" aria-labelledby="comparisons-heading" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">First method</th>
+            <th scope="col">Second method</th>
+            <th scope="col">Mean difference</th>
+            <th scope="col">Wins</th>
+            <th scope="col">Ties</th>
+            <th scope="col">Losses</th>
+            <th scope="col">Holm-adjusted p-value</th>
+          </tr>
+        </thead>
+        {% for title, pairs in comparison_groups %}
+        <tbody>
+          <tr class="comparison-group"><th scope="rowgroup" colspan="7">{{ title }}</th></tr>
+          {% for first, second, pair in pairs %}
+          <tr>
+            <th scope="row">{{ label(first) }}</th>
+            <td>{{ label(second) }}</td>
+            <td class="score">{{ "%+.3f" | format(pair.mean_difference) }}</td>
+            <td>{{ pair.wins }}</td>
+            <td>{{ pair.ties }}</td>
+            <td>{{ pair.losses }}</td>
+            <td>{{ "%.3g" | format(pair.adjusted_p_value) if pair.adjusted_p_value is not none else "—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% endfor %}
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if latency_rows %}
+  <section id="latency" aria-labelledby="latency-heading">
+    <h2 id="latency-heading">Latency</h2>
+    <details>
+      <summary>Per-Run timings, hardware, and cost</summary>
+      <div class="table-scroll latency" role="region" aria-labelledby="latency-heading" tabindex="0">
+        <table>
+          <thead>
+            <tr>{% for column in latency_columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr>
+          </thead>
+          <tbody>
+            {% for run_label, cells in latency_rows %}
+            <tr>
+              <th scope="row">{{ label(run_label) }}</th>
+              {% for cell in cells %}<td>{{ cell }}</td>{% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="note detail-note">{{ latency_note }}</p>
+    </details>
+  </section>
+  {% endif %}
+
+  {% if known_methods %}
+  <details class="method-ids">
+    <summary>Full method IDs</summary>
+    <dl>
+      {% for known in known_methods %}
+      <div><dt>{{ known.method_text }}</dt><dd><code>{{ known.method }}</code></dd></div>
+      {% endfor %}
+    </dl>
+  </details>
+  {% endif %}
+</main>
 </body>
 </html>

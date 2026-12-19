@@ -51,7 +51,8 @@ _Avoid_: unjudged document
 
 **Run**:
 The ranked list of **Documents** that the **First stage** or a **Variant**
-returns for each **Query**.
+returns for each **Query**. A **Variant** can have several **Runs**. Each has
+a number.
 
 **Call**:
 One request to a **Reranker** for the **Candidates** of one **Query**. A

@@ -15,19 +15,12 @@ from secondpass.rerank import (
     Scores,
     Usage,
     VariantAdapter,
-    check_variant_run,
-    has_first_stage_files,
     make_variant_run,
-    read_variant_cost,
     rerank,
-    rerank_hint,
-    variant_run_is_current,
 )
 from secondpass.runs import ScoredCandidate, read_run, write_run
-from secondpass.variant_measurements import (
-    VariantMeasurements,
-    read_variant_measurements,
-)
+from secondpass.variant_measurements import VariantMeasurements
+from secondpass.variant_runs import VariantRun, current_folder, rerank_hint
 from secondpass.variants import Variant, VariantName
 
 
@@ -340,28 +333,15 @@ def _variant(
     )
 
 
+def _run() -> VariantRun:
+    """The one Run that these tests make."""
+    run_id = "run-0001-" + "0" * 32
+    folder = current_folder(SUBSET, VariantName.local_bge) / run_id
+    return VariantRun(VariantName.local_bge, folder / f"{run_id}.run", 1)
+
+
 def _make_run(variant: Variant, adapter: VariantAdapter) -> float | None:
-    return make_variant_run(SUBSET, variant, TWO_QUERIES, lambda: adapter)
-
-
-def test_the_first_stage_files_of_a_variant_must_both_exist(data_in: Path) -> None:
-    variant = _variant(LengthVariant())
-    assert not has_first_stage_files(SUBSET, variant)
-
-    write_run(paths.run_file(SUBSET, FIRST_STAGE_NAME), {}, tag=FIRST_STAGE_NAME)
-    assert not has_first_stage_files(SUBSET, variant)
-
-    write_document_texts(paths.document_texts_file(SUBSET, FIRST_STAGE_NAME), {})
-    assert has_first_stage_files(SUBSET, variant)
-
-
-def test_the_rerank_hint_names_the_subset_and_the_variant() -> None:
-    hint = rerank_hint(SUBSET, _variant(LengthVariant()))
-
-    assert hint == (
-        "`secondpass rerank --subset development "
-        "--variant local-baai-bge-reranker-v2-m3`"
-    )
+    return make_variant_run(SUBSET, variant, TWO_QUERIES, lambda: adapter, run=_run())
 
 
 def test_make_variant_run_reranks_the_candidates_of_the_first_stage_run(
@@ -372,7 +352,7 @@ def test_make_variant_run_reranks_the_candidates_of_the_first_stage_run(
 
     cost = _make_run(variant, LengthVariant())
 
-    reranked = read_run(paths.run_file(SUBSET, variant.name))
+    reranked = read_run(_run().path)
     assert set(reranked) == set(TWO_QUERIES)
     assert [candidate.doc_id for candidate in reranked["q1"]] == [
         "long",
@@ -400,6 +380,7 @@ def _make_run_timed(variant: Variant, *times: float) -> None:
         TWO_QUERIES,
         lambda: LengthVariant(),
         clock=_load_clock(*times),
+        run=_run(),
     )
 
 
@@ -411,7 +392,7 @@ def test_a_variant_without_hooks_has_no_load_time_and_no_device(
 
     _make_run_timed(variant, 1.0, 3.5)
 
-    assert read_variant_measurements(SUBSET, variant.name) == VariantMeasurements(
+    assert VariantMeasurements.load(_run().measurements) == VariantMeasurements(
         "Test chip", "15.1", None, None
     )
 
@@ -426,7 +407,7 @@ def test_a_cached_model_has_a_load_time_and_a_device(
 
     _make_run_timed(variant, 1.0, 3.5)
 
-    assert read_variant_measurements(SUBSET, variant.name) == VariantMeasurements(
+    assert VariantMeasurements.load(_run().measurements) == VariantMeasurements(
         "Test chip", "15.1", "mps", 2.5
     )
 
@@ -441,7 +422,7 @@ def test_a_model_that_was_not_cached_has_no_load_time(
 
     _make_run_timed(variant, 1.0, 3.5)
 
-    assert read_variant_measurements(SUBSET, variant.name) == VariantMeasurements(
+    assert VariantMeasurements.load(_run().measurements) == VariantMeasurements(
         "Test chip", "15.1", "mps", None
     )
 
@@ -462,7 +443,7 @@ def test_the_cache_is_checked_before_the_model_loads(
 
     variant = _variant(LengthVariant(), model_is_cached=is_cached)
 
-    make_variant_run(SUBSET, variant, TWO_QUERIES, load)
+    make_variant_run(SUBSET, variant, TWO_QUERIES, load, run=_run())
 
     assert events == ["cache check", "load"]
 
@@ -475,13 +456,13 @@ def test_replaying_a_complete_call_log_keeps_all_measurements(
         LengthVariant(), torch_device=lambda: "mps", model_is_cached=lambda: True
     )
     _make_run_timed(variant, 1.0, 3.5)
-    paths.run_file(SUBSET, variant.name).unlink()
+    _run().path.unlink()
     monkeypatch.setattr(variant_measurements, "detect_chip", lambda: "Other chip")
     monkeypatch.setattr(variant_measurements, "detect_macos", lambda: "16.0")
 
-    make_variant_run(SUBSET, variant, TWO_QUERIES, lambda: LengthVariant())
+    make_variant_run(SUBSET, variant, TWO_QUERIES, lambda: LengthVariant(), run=_run())
 
-    assert read_variant_measurements(SUBSET, variant.name) == VariantMeasurements(
+    assert VariantMeasurements.load(_run().measurements) == VariantMeasurements(
         "Test chip", "15.1", "mps", 2.5
     )
 
@@ -494,9 +475,13 @@ def test_a_fresh_call_log_clears_old_measurements_before_making_calls(
         LengthVariant(), torch_device=lambda: "mps", model_is_cached=lambda: True
     )
     _make_run_timed(variant, 1.0, 3.5)
-    paths.run_file(SUBSET, variant.name).unlink()
-    call_log = paths.call_log_file(SUBSET, variant.name)
+    _run().path.unlink()
+    call_log = _run().call_log
     call_log.unlink()
+
+    def load_fresh() -> LengthVariant:
+        assert VariantMeasurements.load(_run().measurements) is None
+        return LengthVariant()
 
     def stop_after_last_query() -> None:
         if len(read_call_log(call_log)) == len(TWO_QUERIES):
@@ -507,17 +492,23 @@ def test_a_fresh_call_log_clears_old_measurements_before_making_calls(
             SUBSET,
             variant,
             TWO_QUERIES,
-            LengthVariant,
+            load_fresh,
             after_query=stop_after_last_query,
+            clock=_load_clock(4.0, 5.0),
+            run=_run(),
         )
 
-    assert not paths.run_file(SUBSET, variant.name).exists()
-    assert read_variant_measurements(SUBSET, variant.name) is None
+    assert not _run().path.exists()
+    assert VariantMeasurements.load(_run().measurements) == VariantMeasurements(
+        "Test chip", "15.1", "mps", 1.0
+    )
 
-    make_variant_run(SUBSET, variant, TWO_QUERIES, LengthVariant)
+    make_variant_run(SUBSET, variant, TWO_QUERIES, LengthVariant, run=_run())
 
-    assert paths.run_file(SUBSET, variant.name).exists()
-    assert read_variant_measurements(SUBSET, variant.name) is None
+    assert _run().path.exists()
+    assert VariantMeasurements.load(_run().measurements) == VariantMeasurements(
+        "Test chip", "15.1", "mps", 1.0
+    )
 
 
 def test_make_variant_run_reports_each_finished_query(data_in: Path) -> None:
@@ -530,88 +521,10 @@ def test_make_variant_run_reports_each_finished_query(data_in: Path) -> None:
         TWO_QUERIES,
         LengthVariant,
         after_query=lambda: finished.append("query"),
+        run=_run(),
     )
 
     assert finished == ["query", "query"]
-
-
-def test_a_current_variant_run_leaves_nothing_to_make(
-    data_in: Path,
-) -> None:
-    _write_first_stage_files()
-    variant = _variant(LengthVariant())
-    _make_run(variant, LengthVariant())
-
-    assert variant_run_is_current(SUBSET, variant) is True
-
-
-def test_the_check_before_a_variant_run_writes_nothing(data_in: Path) -> None:
-    _write_first_stage_files()
-    variant = _variant(LengthVariant())
-    call_log = paths.call_log_file(SUBSET, variant.name)
-
-    assert variant_run_is_current(SUBSET, variant) is False
-
-    assert not call_log.with_name(f"{call_log.name}.record.json").exists()
-
-
-def test_the_check_before_a_variant_run_stops_on_a_stale_call_log(
-    data_in: Path,
-) -> None:
-    _write_first_stage_files()
-    with pytest.raises(CallFailedError):
-        _make_run(_variant(LengthVariant()), StopsAtSecondQuery())
-
-    with pytest.raises(StaleFileError) as error:
-        variant_run_is_current(SUBSET, _variant(LengthVariant(), {"model": "other"}))
-
-    assert "calls.jsonl" in str(error.value)
-
-
-def test_a_variant_run_is_current_after_make_variant_run(data_in: Path) -> None:
-    _write_first_stage_files()
-    variant = _variant(LengthVariant())
-    _make_run(variant, LengthVariant())
-
-    check_variant_run(SUBSET, variant)
-
-
-def test_a_variant_run_of_other_settings_is_stale(data_in: Path) -> None:
-    _write_first_stage_files()
-    _make_run(_variant(LengthVariant()), LengthVariant())
-    changed = _variant(LengthVariant(), {"model": "other"})
-
-    with pytest.raises(StaleFileError) as error:
-        check_variant_run(SUBSET, changed)
-
-    message = str(error.value)
-    assert "model was m, now other" in message
-    assert f"Delete {paths.run_file(SUBSET, changed.name)}" in message
-    assert rerank_hint(SUBSET, changed) in message
-
-
-def test_a_variant_run_without_a_record_is_stale(data_in: Path) -> None:
-    _write_first_stage_files()
-    variant = _variant(LengthVariant())
-    write_run(paths.run_file(SUBSET, variant.name), {}, tag=variant.name)
-
-    with pytest.raises(StaleFileError, match="no record"):
-        check_variant_run(SUBSET, variant)
-
-
-def test_a_variant_run_without_its_first_stage_asks_for_retrieve_not_a_delete(
-    data_in: Path,
-) -> None:
-    variant = _variant(LengthVariant())
-    write_run(paths.run_file(SUBSET, variant.name), {}, tag=variant.name)
-
-    with pytest.raises(StaleFileError) as error:
-        check_variant_run(SUBSET, variant)
-
-    message = str(error.value)
-    assert "needs its first stage" in message
-    assert "`secondpass retrieve --subset development`" in message
-    assert "Delete" not in message
 
 
 class StopsAtSecondQuery(LengthVariant):
@@ -634,18 +547,16 @@ def test_a_stopped_variant_run_resumes_from_its_call_log(data_in: Path) -> None:
     with pytest.raises(CallFailedError, match="Payment required"):
         _make_run(variant, StopsAtSecondQuery())
 
-    assert not paths.run_file(SUBSET, variant.name).exists()
+    assert not _run().path.exists()
     resumed = LengthVariant()
 
     cost = _make_run(variant, resumed)
 
     assert len(resumed.queries) == 1
-    statuses = [
-        a.status for a in read_call_log(paths.call_log_file(SUBSET, variant.name))
-    ]
+    statuses = [a.status for a in read_call_log(_run().call_log)]
     assert statuses == ["ok", "402", "ok"]
     assert cost == pytest.approx(0.002)
-    assert paths.run_file(SUBSET, variant.name).exists()
+    assert _run().path.exists()
 
 
 def test_a_call_log_of_other_settings_is_stale(data_in: Path) -> None:
@@ -678,21 +589,8 @@ def test_a_stale_call_log_stops_before_the_variant_is_loaded(data_in: Path) -> N
             _variant(LengthVariant(), {"model": "other"}),
             TWO_QUERIES,
             must_not_load,
+            run=_run(),
         )
-
-
-def test_the_cost_of_a_variant_run_is_the_sum_of_its_call_log(data_in: Path) -> None:
-    _write_first_stage_files()
-    variant = _variant(LengthVariant())
-    _make_run(variant, LengthVariant())
-
-    assert read_variant_cost(SUBSET, variant.name) == pytest.approx(0.002)
-
-
-def test_the_cost_of_a_variant_run_without_a_call_log_is_unknown(
-    data_in: Path,
-) -> None:
-    assert read_variant_cost(SUBSET, VariantName.local_bge) is None
 
 
 def test_the_cost_of_a_variant_run_is_unknown_when_a_response_has_no_cost(
@@ -700,6 +598,5 @@ def test_the_cost_of_a_variant_run_is_unknown_when_a_response_has_no_cost(
 ) -> None:
     _write_first_stage_files()
     variant = _variant(SameScoreVariant())
-    _make_run(variant, SameScoreVariant())
 
-    assert read_variant_cost(SUBSET, variant.name) is None
+    assert _make_run(variant, SameScoreVariant()) is None

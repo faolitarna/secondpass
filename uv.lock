@@ -1809,6 +1809,7 @@ name = "secondpass"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "filelock" },
     { name = "ir-datasets" },
     { name = "ir-measures" },
     { name = "jinja2" },
@@ -1816,13 +1817,16 @@ dependencies = [
     { name = "pydantic-settings" },
     { name = "pyterrier", extra = ["java"] },
     { name = "rich" },
+    { name = "scipy" },
     { name = "sentence-transformers" },
+    { name = "statsmodels" },
     { name = "torch" },
     { name = "typer" },
 ]
 
 [package.dev-dependencies]
 dev = [
+    { name = "beautifulsoup4" },
     { name = "prek" },
     { name = "pytest" },
     { name = "pytest-recording" },
@@ -1832,6 +1836,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "filelock", specifier = ">=4.4.1" },
     { name = "ir-datasets", specifier = ">=0.6.3" },
     { name = "ir-measures", specifier = ">=0.4.3" },
     { name = "jinja2", specifier = ">=3.1.6" },
@@ -1839,13 +1844,16 @@ requires-dist = [
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "pyterrier", extras = ["java"], specifier = ">=1.1.2" },
     { name = "rich", specifier = ">=15.0.0" },
+    { name = "scipy", specifier = ">=1.18.1" },
     { name = "sentence-transformers", specifier = ">=6.3.0" },
+    { name = "statsmodels", specifier = ">=0.15.0" },
     { name = "torch", specifier = ">=2.15.0" },
     { name = "typer", specifier = ">=0.29.3" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "beautifulsoup4", specifier = ">=4.15.0" },
     { name = "prek", specifier = ">=0.6.1" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-recording", specifier = ">=0.15.0" },

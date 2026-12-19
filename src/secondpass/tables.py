@@ -1,6 +1,6 @@
 """The Rich tables that the commands print: the scores and costs of the Runs."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 
 from rich.table import Table
 
@@ -9,9 +9,9 @@ from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measureme
 from secondpass.latency import (
     LATENCY_LAYOUT,
     LATENCY_NOTE,
-    LatencyRow,
     latency_cells,
 )
+from secondpass.report import ReportData, run_label
 
 
 def first_stage_table(
@@ -39,7 +39,7 @@ def first_stage_table(
 
 
 def means_table(evaluation: Evaluation) -> Table:
-    """The mean of each Metric for each Run."""
+    """The mean of each Metric for each Run, with readable labels for Variant Runs."""
     title = f"Means, {evaluation.subset} subset, {len(evaluation.query_ids)} queries"
     table = Table(title=title)
     table.add_column("Run")
@@ -47,7 +47,8 @@ def means_table(evaluation: Evaluation) -> Table:
         table.add_column(metric, justify="right")
     for run_name in evaluation.run_names:
         means = [evaluation.mean(run_name, metric) for metric in evaluation.metrics]
-        table.add_row(run_name, *(f"{value:.3f}" for value in means))
+        label = str(run_label(evaluation, run_name))
+        table.add_row(label, *(f"{value:.3f}" for value in means))
     return table
 
 
@@ -76,11 +77,14 @@ def difference_table(evaluation: Evaluation, texts: dict[str, str]) -> Table:
     return table
 
 
-def latency_table(subset: str, rows: Sequence[LatencyRow]) -> Table:
+def latency_table(data: ReportData) -> Table:
     """The latency, load time, hardware and UTC window of each Variant Run."""
-    table = Table(title=f"Latency, {subset} subset", caption=LATENCY_NOTE)
+    evaluation = data.evaluation
+    title = f"Latency, {evaluation.subset} subset"
+    table = Table(title=title, caption=LATENCY_NOTE)
     for header, alignment in LATENCY_LAYOUT:
         table.add_column(header, justify=alignment)
-    for row in rows:
-        table.add_row(*latency_cells(row))
+    for row in data.latency_rows:
+        label = str(run_label(evaluation, row.run_name))
+        table.add_row(label, *latency_cells(row))
     return table

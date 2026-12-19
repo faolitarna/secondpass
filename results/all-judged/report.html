@@ -1,43 +1,352 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>secondpass: all-judged subset</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>secondpass · all-judged report</title>
+  <style>:root {
+  color-scheme: light;
+  --ink: #172936;
+  --muted: #4a606b;
+  --accent: #006755;
+  --line: #dce5e6;
+  --surface: #fff;
+  --paper: #f3f6f5;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+body { margin: 0; }
+
+main {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+.report-header {
+  padding: 0 0 1.5rem;
+  border-bottom: 2px solid var(--accent);
+}
+
+h1, h2, p { margin: 0; }
+
+h1 {
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  line-height: 1.05;
+  letter-spacing: -.055em;
+}
+
+h2 {
+  font-size: clamp(1.25rem, 3vw, 1.65rem);
+  letter-spacing: -.025em;
+}
+
+.report-header p { margin-top: .55rem; }
+.report-header p, .note, .secondary { color: var(--muted); }
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem 1.25rem;
+  margin-top: 1rem;
+}
+
+a { color: var(--accent); text-underline-offset: .2em; }
+
+section {
+  margin-top: 1.5rem;
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: var(--surface);
+}
+
+.note {
+  max-width: 75ch;
+  margin-top: .4rem;
+  font-size: .9rem;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 35rem;
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+th, td {
+  padding: .65rem .8rem;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+thead { background: #eaf2ef; }
+thead th { font-size: .82rem; }
+tbody th { font-weight: 600; }
+tbody tr:nth-child(even) { background: #f8faf9; }
+tbody tr:last-child > * { border-bottom: 0; }
+th:first-child, #comparisons tr > :nth-child(2) { text-align: left; }
+td { white-space: nowrap; }
+.score { font-weight: 650; color: var(--accent); }
+
+#comparisons .comparison-group th {
+  background: #eaf2ef;
+  color: var(--accent);
+  text-align: left;
+}
+
+#comparisons tbody + tbody .comparison-group th {
+  border-top: 1px solid var(--line);
+}
+
+.comparison-guide .note + .note { margin-top: .55rem; }
+
+.latency table { min-width: 55rem; }
+.latency tr > :nth-child(8), .latency tr > :nth-child(9) {
+  text-align: left;
+  white-space: normal;
+}
+.latency tbody th { min-width: 8rem; }
+.latency tbody td:nth-child(9) { min-width: 9rem; }
+
+details { margin-top: .65rem; }
+summary { color: var(--accent); cursor: pointer; font-weight: 600; }
+summary:focus-visible, a:focus-visible, .table-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.detail-note { margin-top: .8rem; }
+.method-ids { margin: 1.25rem .25rem 0; }
+.method-ids dl { margin-bottom: 0; }
+.method-ids dl > div { margin: .35rem 0; }
+.method-ids dt { font-weight: 600; }
+.method-ids dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }</style>
 </head>
 <body>
-<h1>secondpass: all-judged subset</h1>
-<p>The mean of each metric over 97 queries, and the cost of each run in USD.</p>
-<table>
-<thead><tr><th>Run</th><th>nDCG@10</th><th>cost</th></tr></thead>
-<tbody>
+<main>
+  <header class="report-header">
+    <h1>secondpass</h1>
+    <p>All judged subset <span aria-hidden="true">·</span>
+      97 queries</p>
+    <nav aria-label="Report sections">
+      <a href="#quality">Quality</a>
+<a href="#comparisons">Significance</a><a href="#latency">Latency</a>    </nav>
+  </header>
 
-<tr><td>local-bm25-pyterrier</td><td>0.493</td><td>-</td></tr>
+  <section id="quality" aria-labelledby="quality-heading">
+    <h2 id="quality-heading">Quality and run-to-run variation</h2>
+    <p class="note">
+      The table uses completed Runs. The Run range shows the lowest and highest Run means.
+      Per-Query change averages absolute nDCG@10 differences across Queries and Run pairs.
+    </p>
+    <div class="table-scroll" role="region" aria-labelledby="quality-heading" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Method</th>
+            <th scope="col">Runs</th>
+<th scope="col">Mean nDCG@10</th>            <th scope="col">Total cost (USD)</th>
+            <th scope="col">Run range</th>
+            <th scope="col">Per-Query change</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row"><span title="local-bm25-pyterrier">Local BM25</span></th>
+            <td>1</td>
+<td class="score">0.493</td>            <td>-</td>
+            <td>—</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <th scope="row"><span title="published-bm25-pyserini">Published BM25</span></th>
+            <td>1</td>
+<td class="score">0.491</td>            <td>-</td>
+            <td>—</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <th scope="row"><span title="local-baai-bge-reranker-v2-m3">BGE reranker</span></th>
+            <td>3</td>
+<td class="score">0.710</td>            <td>$0.0000</td>
+            <td>0.710–0.710</td>
+            <td>0.000</td>
+          </tr>
+          <tr>
+            <th scope="row"><span title="openrouter-cohere-rerank-5-pro">Cohere</span></th>
+            <td>3</td>
+<td class="score">0.729</td>            <td>$0.1267</td>
+            <td>0.729–0.729</td>
+            <td>0.000</td>
+          </tr>
+          <tr>
+            <th scope="row"><span title="openrouter-typesafe-jev-1.14">Jev</span></th>
+            <td>3</td>
+<td class="score">0.721</td>            <td>$0.1773</td>
+            <td>0.721–0.722</td>
+            <td>0.018</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-<tr><td>published-bm25-pyserini</td><td>0.491</td><td>-</td></tr>
+  <section id="comparisons" aria-labelledby="comparisons-heading">
+    <h2 id="comparisons-heading">Statistical significance</h2>
+    <div class="comparison-guide">
+      <p class="note">
+        <strong>Mean difference.</strong> The report averages each method’s Run scores for each Query.
+        The mean difference is the first method’s score minus the second’s, averaged across Queries.
+        A positive value favors the first method. Wins, ties, and losses are for the first method.
+      </p>
+      <p class="note">
+        <strong>Holm-adjusted p-value.</strong> A lower value gives stronger evidence of a difference.
+        A value below 0.05 meets the 5% significance threshold after adjustment for all 6 tests.
+        The mean difference shows the size of the gap. Adjusted values appear when all 6 tests are available.
+      </p>
+    </div>
+    <div class="table-scroll" role="region" aria-labelledby="comparisons-heading" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">First method</th>
+            <th scope="col">Second method</th>
+            <th scope="col">Mean difference</th>
+            <th scope="col">Wins</th>
+            <th scope="col">Ties</th>
+            <th scope="col">Losses</th>
+            <th scope="col">Holm-adjusted p-value</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="comparison-group"><th scope="rowgroup" colspan="7">Local BM25 vs rerankers</th></tr>
+          <tr>
+            <th scope="row"><span title="local-bm25-pyterrier">Local BM25</span></th>
+            <td><span title="local-baai-bge-reranker-v2-m3">BGE reranker</span></td>
+            <td class="score">-0.217</td>
+            <td>14</td>
+            <td>3</td>
+            <td>80</td>
+            <td>2.72e-15</td>
+          </tr>
+          <tr>
+            <th scope="row"><span title="local-bm25-pyterrier">Local BM25</span></th>
+            <td><span title="openrouter-cohere-rerank-5-pro">Cohere</span></td>
+            <td class="score">-0.236</td>
+            <td>10</td>
+            <td>0</td>
+            <td>87</td>
+            <td>5.59e-16</td>
+          </tr>
+          <tr>
+            <th scope="row"><span title="local-bm25-pyterrier">Local BM25</span></th>
+            <td><span title="openrouter-typesafe-jev-1.14">Jev</span></td>
+            <td class="score">-0.228</td>
+            <td>9</td>
+            <td>1</td>
+            <td>87</td>
+            <td>5.36e-16</td>
+          </tr>
+        </tbody>
+        <tbody>
+          <tr class="comparison-group"><th scope="rowgroup" colspan="7">Reranker vs reranker</th></tr>
+          <tr>
+            <th scope="row"><span title="local-baai-bge-reranker-v2-m3">BGE reranker</span></th>
+            <td><span title="openrouter-cohere-rerank-5-pro">Cohere</span></td>
+            <td class="score">-0.019</td>
+            <td>29</td>
+            <td>12</td>
+            <td>56</td>
+            <td>0.294</td>
+          </tr>
+          <tr>
+            <th scope="row"><span title="local-baai-bge-reranker-v2-m3">BGE reranker</span></th>
+            <td><span title="openrouter-typesafe-jev-1.14">Jev</span></td>
+            <td class="score">-0.011</td>
+            <td>35</td>
+            <td>8</td>
+            <td>54</td>
+            <td>0.701</td>
+          </tr>
+          <tr>
+            <th scope="row"><span title="openrouter-cohere-rerank-5-pro">Cohere</span></th>
+            <td><span title="openrouter-typesafe-jev-1.14">Jev</span></td>
+            <td class="score">+0.008</td>
+            <td>46</td>
+            <td>13</td>
+            <td>38</td>
+            <td>0.701</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-<tr><td>local-baai-bge-reranker-v2-m3</td><td>0.710</td><td>$0.0000</td></tr>
+  <section id="latency" aria-labelledby="latency-heading">
+    <h2 id="latency-heading">Latency</h2>
+    <details>
+      <summary>Per-Run timings, hardware, and cost</summary>
+      <div class="table-scroll latency" role="region" aria-labelledby="latency-heading" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Run</th><th scope="col">n</th><th scope="col">p50</th><th scope="col">p95</th><th scope="col">cold start</th><th scope="col">retries</th><th scope="col">load time</th><th scope="col">hardware</th><th scope="col">UTC window</th><th scope="col">Cost</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><span title="local-baai-bge-reranker-v2-m3">BGE reranker</span> <span class="secondary">· run 1</span></th>
+<td>96</td><td>2.49 s</td><td>3.05 s</td><td>3.03 s</td><td>0</td><td>8.90 s</td><td>Apple M1 Pro, macOS 27.3, mps</td><td>2026-12-18 20:29:56 to 20:34:00</td><td>$0.0000</td>            </tr>
+            <tr>
+              <th scope="row"><span title="local-baai-bge-reranker-v2-m3">BGE reranker</span> <span class="secondary">· run 2</span></th>
+<td>96</td><td>2.46 s</td><td>3.01 s</td><td>2.06 s</td><td>0</td><td>5.21 s</td><td>Apple M1 Pro, macOS 27.3, mps</td><td>2026-12-18 20:34:07 to 20:38:06</td><td>$0.0000</td>            </tr>
+            <tr>
+              <th scope="row"><span title="local-baai-bge-reranker-v2-m3">BGE reranker</span> <span class="secondary">· run 3</span></th>
+<td>96</td><td>2.49 s</td><td>3.07 s</td><td>2.51 s</td><td>0</td><td>5.60 s</td><td>Apple M1 Pro, macOS 27.3, mps</td><td>2026-12-18 20:38:14 to 20:42:15</td><td>$0.0000</td>            </tr>
+            <tr>
+              <th scope="row"><span title="openrouter-cohere-rerank-5-pro">Cohere</span> <span class="secondary">· run 1</span></th>
+<td>96</td><td>0.52 s</td><td>0.62 s</td><td>1.78 s</td><td>0</td><td>-</td><td>Apple M1 Pro, macOS 27.3</td><td>2026-12-18 20:16:58 to 20:17:50</td><td>$0.0422</td>            </tr>
+            <tr>
+              <th scope="row"><span title="openrouter-cohere-rerank-5-pro">Cohere</span> <span class="secondary">· run 2</span></th>
+<td>96</td><td>0.52 s</td><td>0.62 s</td><td>0.55 s</td><td>0</td><td>-</td><td>Apple M1 Pro, macOS 27.3</td><td>2026-12-18 20:17:51 to 20:18:42</td><td>$0.0422</td>            </tr>
+            <tr>
+              <th scope="row"><span title="openrouter-cohere-rerank-5-pro">Cohere</span> <span class="secondary">· run 3</span></th>
+<td>96</td><td>0.51 s</td><td>0.64 s</td><td>0.58 s</td><td>0</td><td>-</td><td>Apple M1 Pro, macOS 27.3</td><td>2026-12-18 20:18:43 to 20:19:35</td><td>$0.0422</td>            </tr>
+            <tr>
+              <th scope="row"><span title="openrouter-typesafe-jev-1.14">Jev</span> <span class="secondary">· run 1</span></th>
+<td>96</td><td>0.33 s</td><td>0.43 s</td><td>0.91 s</td><td>0</td><td>-</td><td>Apple M1 Pro, macOS 27.3</td><td>2026-12-18 20:24:22 to 20:24:56</td><td>$0.0591</td>            </tr>
+            <tr>
+              <th scope="row"><span title="openrouter-typesafe-jev-1.14">Jev</span> <span class="secondary">· run 2</span></th>
+<td>96</td><td>0.34 s</td><td>0.43 s</td><td>0.51 s</td><td>0</td><td>-</td><td>Apple M1 Pro, macOS 27.3</td><td>2026-12-18 20:24:56 to 20:25:30</td><td>$0.0591</td>            </tr>
+            <tr>
+              <th scope="row"><span title="openrouter-typesafe-jev-1.14">Jev</span> <span class="secondary">· run 3</span></th>
+<td>96</td><td>0.37 s</td><td>0.47 s</td><td>0.48 s</td><td>0</td><td>-</td><td>Apple M1 Pro, macOS 27.3</td><td>2026-12-18 20:25:31 to 20:26:08</td><td>$0.0591</td>            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note detail-note">Only the successful attempt of a Query counts. The table counts retries separately. The first Query is the cold start. The n, p50, and p95 columns exclude it. Load time covers only cached model loads.</p>
+    </details>
+  </section>
 
-<tr><td>openrouter-cohere-rerank-5-pro</td><td>0.729</td><td>$0.0422</td></tr>
-
-<tr><td>openrouter-typesafe-jev-1.14</td><td>0.719</td><td>$0.0591</td></tr>
-
-</tbody>
-</table>
-
-<h2>Latency</h2>
-<table>
-<thead><tr><th>Run</th><th>n</th><th>p50</th><th>p95</th><th>cold start</th><th>retries</th><th>load time</th><th>hardware</th><th>UTC window</th></tr></thead>
-<tbody>
-
-<tr><td>local-baai-bge-reranker-v2-m3</td><td>96</td><td>2.58 s</td><td>3.20 s</td><td>3.42 s</td><td>0</td><td>10.25 s</td><td>Apple M1 Pro, macOS 27.3, mps</td><td>2026-12-18 15:08:24 to 15:12:39</td></tr>
-
-<tr><td>openrouter-cohere-rerank-5-pro</td><td>96</td><td>0.52 s</td><td>0.74 s</td><td>1.21 s</td><td>1</td><td>-</td><td>Apple M1 Pro, macOS 27.3</td><td>2026-12-18 15:12:44 to 15:13:41</td></tr>
-
-<tr><td>openrouter-typesafe-jev-1.14</td><td>96</td><td>0.34 s</td><td>0.46 s</td><td>0.58 s</td><td>0</td><td>-</td><td>Apple M1 Pro, macOS 27.3</td><td>2026-12-18 15:13:43 to 15:14:17</td></tr>
-
-</tbody>
-</table>
-<p>Only the successful attempt of a Query counts. Retries are counted apart. The first Query of the Call log is the cold start; p50 and p95 leave it out, and n counts the other Queries. The load time is apart from the cold start, and is empty when the model was not cached, because a first load includes the download.</p>
-
+  <details class="method-ids">
+    <summary>Full method IDs</summary>
+    <dl>
+      <div><dt>Local BM25</dt><dd><code>local-bm25-pyterrier</code></dd></div>
+      <div><dt>Published BM25</dt><dd><code>published-bm25-pyserini</code></dd></div>
+      <div><dt>BGE reranker</dt><dd><code>local-baai-bge-reranker-v2-m3</code></dd></div>
+      <div><dt>Cohere</dt><dd><code>openrouter-cohere-rerank-5-pro</code></dd></div>
+      <div><dt>Jev</dt><dd><code>openrouter-typesafe-jev-1.14</code></dd></div>
+    </dl>
+  </details>
+</main>
 </body>
 </html>

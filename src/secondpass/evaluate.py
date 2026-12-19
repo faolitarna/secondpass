@@ -2,11 +2,12 @@
 
 import json
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import fmean
 from typing import Any, Self
 
+from secondpass.files import InvalidDataError, replace_file
 from secondpass.runs import Run
 
 # The name of the Metric that the scores and the tables use.
@@ -26,6 +27,14 @@ class _Score:
 
 
 @dataclass(frozen=True)
+class RunDetails:
+    """The Variant and the Run number of a scored Variant Run."""
+
+    variant: str
+    run_number: int
+
+
+@dataclass(frozen=True)
 class Evaluation:
     """The scores of some Runs on the Queries of one subset.
 
@@ -36,6 +45,7 @@ class Evaluation:
     subset: str
     query_ids: tuple[str, ...]
     _scores: tuple[_Score, ...]
+    run_details: Mapping[str, RunDetails] = field(default_factory=dict)
 
     @property
     def run_names(self) -> list[str]:
@@ -63,24 +73,54 @@ class Evaluation:
         return fmean(self.per_query(run_name, metric).values())
 
     def save(self, path: Path) -> None:
-        """Write the subset, the Query IDs and every score as JSON."""
-        data = {
-            "subset": self.subset,
-            "query_ids": list(self.query_ids),
-            "scores": [vars(score) for score in self._scores],
-        }
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(data, indent=2) + "\n")
+        """Write one score array per Run and Metric, in Query order."""
+        grouped: dict[str, dict[str, dict[str, float]]] = {}
+        for score in self._scores:
+            grouped.setdefault(score.run, {}).setdefault(score.metric, {})[
+                score.query_id
+            ] = score.value
+        runs = {}
+        for name, metrics in grouped.items():
+            details = self.run_details.get(name)
+            runs[name] = {
+                **(vars(details) if details else {}),
+                "scores": {
+                    metric: [values[query_id] for query_id in self.query_ids]
+                    for metric, values in metrics.items()
+                },
+            }
+        data = {"subset": self.subset, "query_ids": self.query_ids, "runs": runs}
+        replace_file(path, json.dumps(data, indent=2) + "\n")
 
     @classmethod
     def load(cls, path: Path) -> Self:
-        """Read an Evaluation that `save` wrote."""
+        """Read a grouped export or an earlier export with one record per score."""
         data = json.loads(path.read_text())
-        return cls(
-            subset=data["subset"],
-            query_ids=tuple(data["query_ids"]),
-            _scores=tuple(_Score(**score) for score in data["scores"]),
-        )
+        query_ids = tuple(data["query_ids"])
+        runs = data.get("runs", {})
+        details = {
+            name: RunDetails(run["variant"], run["run_number"])
+            for name, run in runs.items()
+            if "variant" in run
+        }
+        if "scores" in data:
+            scores = tuple(_Score(**score) for score in data["scores"])
+        else:
+            scores = tuple(_load_grouped_scores(path, query_ids, runs))
+        return cls(data["subset"], query_ids, scores, details)
+
+
+def _load_grouped_scores(
+    path: Path, query_ids: tuple[str, ...], runs: Mapping[str, Any]
+) -> Iterable[_Score]:
+    for name, run in runs.items():
+        for metric, values in run["scores"].items():
+            if not isinstance(values, list) or len(values) != len(query_ids):
+                raise InvalidDataError(
+                    f"{path}: Run {name} needs one {metric} score per Query."
+                )
+            for query_id, value in zip(query_ids, values, strict=True):
+                yield _Score(name, query_id, metric, value)
 
 
 def _metrics() -> dict[str, Any]:
@@ -98,6 +138,8 @@ def evaluate(
     qrels: Iterable[tuple[str, str, int]],
     subset: str,
     query_ids: Sequence[str],
+    *,
+    run_details: Mapping[str, RunDetails] | None = None,
 ) -> Evaluation:
     """Score each Run on each Query of the subset, for every Metric."""
     import ir_measures
@@ -141,4 +183,4 @@ def evaluate(
                 _Score(run_name, query_id, metric, values[query_id, metric])
                 for query_id in query_ids
             ]
-    return Evaluation(subset=subset, query_ids=tuple(query_ids), _scores=tuple(scores))
+    return Evaluation(subset, tuple(query_ids), tuple(scores), dict(run_details or {}))

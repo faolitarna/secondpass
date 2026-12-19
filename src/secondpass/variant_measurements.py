@@ -1,7 +1,7 @@
 """What a Variant Run measured about itself: the hardware and the load time.
 
 `make_variant_run` writes the file next to the run file. The latency report
-reads it with `read_variant_measurements`.
+reads it with `VariantMeasurements.load`.
 """
 
 import json
@@ -12,7 +12,6 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Self
 
-from secondpass import paths
 from secondpass.files import InvalidDataError, check_duration, replace_file
 
 # `sysctl` answers at once; a longer wait means that it is stuck.
@@ -90,8 +89,3 @@ def measure_variant(
         torch_device=torch_device() if torch_device else None,
         load_seconds=load_seconds,
     )
-
-
-def read_variant_measurements(subset: str, name: str) -> VariantMeasurements | None:
-    """Read the measurements beside the Call log, if there are any."""
-    return VariantMeasurements.load(paths.variant_measurements_file(subset, name))
