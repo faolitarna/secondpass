@@ -64,9 +64,12 @@ def current_folder(subset: str, variant: VariantName) -> Path:
     return paths.runs_dir(subset) / variant / "current"
 
 
-def uses_passes(subset: str, variant: VariantName) -> bool:
-    """Whether the Variant has switched from the original flat Run layout."""
-    return current_folder(subset, variant).parent.is_dir()
+def _uses_passes(subset: str, variant: VariantName) -> bool:
+    folder = current_folder(subset, variant)
+    for path in (folder.parent, folder):
+        if path.exists() and not path.is_dir():
+            raise InvalidDataError(f"{path} must be a directory.")
+    return folder.parent.is_dir()
 
 
 def current_passes(subset: str, variant: VariantName) -> dict[int, VariantRun]:
@@ -86,10 +89,11 @@ def current_passes(subset: str, variant: VariantName) -> dict[int, VariantRun]:
 
 
 def add_passes(
-    subset: str, variant: VariantName, passes: dict[int, VariantRun], count: int
+    subset: str, variant: VariantName, existing: list[VariantRun], count: int
 ) -> list[VariantRun]:
     """Fill missing pass numbers before making Calls so each Run keeps its ID."""
     folder = current_folder(subset, variant)
+    passes = {run.pass_number: run for run in existing if run.pass_number is not None}
     if max(passes, default=0) > count:
         raise StaleFileError(
             f"{folder} already has a pass numbered above {count}. Move the "
@@ -104,9 +108,23 @@ def add_passes(
     return [passes[number] for number in range(1, count + 1)]
 
 
+def runs_to_resume(
+    subset: str, variant: VariantName, passes: int | None
+) -> tuple[list[VariantRun], int | None]:
+    """Select existing Runs and the size of the current set, if applicable."""
+    grouped = _uses_passes(subset, variant)
+    if not grouped and passes is None:
+        legacy = legacy_run(subset, variant)
+        if legacy.path.is_file() or legacy.call_log.is_file():
+            return [legacy], None
+    existing = current_passes(subset, variant)
+    count = passes if passes is not None else max(existing, default=1)
+    return list(existing.values()), count
+
+
 def completed_runs(subset: str, variant: VariantName) -> list[VariantRun]:
     """Find completed Runs in the current set or the older single Run."""
-    if uses_passes(subset, variant):
+    if _uses_passes(subset, variant):
         runs = current_passes(subset, variant).values()
         return [run for run in runs if run.path.is_file()]
     legacy = legacy_run(subset, variant)

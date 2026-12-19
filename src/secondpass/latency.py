@@ -27,11 +27,10 @@ LATENCY_LAYOUT = (
 LATENCY_COLUMNS = tuple(header for header, _ in LATENCY_LAYOUT)
 
 LATENCY_NOTE = (
-    "Only the successful attempt of a Query counts. Retries are counted apart. "
-    "The first Query of the Call log is the cold start; p50 and p95 leave it out, "
-    "and n counts the other Queries. The load time is apart from the cold start, "
-    "and is empty when the model was not cached, because a first load includes "
-    "the download."
+    "Only the successful attempt of a Query counts. "
+    "The table counts retries separately. "
+    "The first Query is the cold start. The n, p50, and p95 columns exclude it. "
+    "Load time covers only cached model loads."
 )
 
 

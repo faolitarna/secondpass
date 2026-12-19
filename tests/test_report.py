@@ -4,12 +4,11 @@ from bs4 import BeautifulSoup
 
 from secondpass import paths
 from secondpass.call_log import Attempt, Usage, append_attempt
-from secondpass.evaluate import Evaluation, evaluate
+from secondpass.evaluate import Evaluation, RunDetails, evaluate
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
 from secondpass.latency import Latency, LatencyRow, latency_of
 from secondpass.report import render_report, variant_report_data
 from secondpass.runs import ScoredCandidate
-from secondpass.variant_runs import VariantRun
 from secondpass.variants import VariantName
 
 QRELS = [("q1", "d1", 3), ("q1", "d2", 0)]
@@ -38,7 +37,7 @@ def test_report_has_one_row_per_run_with_the_mean_of_each_metric() -> None:
     html = render_report(evaluation, {"perfect": 0.0123, "empty": None}, [])
 
     header, perfect, empty = _rows(html, "quality")
-    assert header[:4] == ["Method", "Runs", "Mean nDCG@10", "Cost (USD)"]
+    assert header[:4] == ["Method", "Runs", "Mean nDCG@10", "Total cost (USD)"]
     assert perfect[:4] == ["perfect", "1", "1.000", "$0.0123"]
     assert empty[:4] == ["empty", "1", "0.000", "unknown"]
     assert "1 query" in html
@@ -154,7 +153,7 @@ def test_variant_report_counts_billed_failures_only_in_cost_and_retries(
     assert rows[1].latency.query_count == 0
 
 
-def test_report_distinguishes_run_ranges_from_per_query_changes() -> None:
+def test_report_distinguishes_run_ranges_from_per_query_changes(tmp_path: Path) -> None:
     relevant = [ScoredCandidate("d1", 1.0)]
     first = {"q1": relevant, "q2": []}
     second = {"q1": [], "q2": relevant}
@@ -168,13 +167,18 @@ def test_report_distinguishes_run_ranges_from_per_query_changes() -> None:
         VariantName.openrouter_typesafe_jev: second,
     }
     evaluation = evaluate(
-        methods, [("q1", "d1", 3), ("q2", "d1", 3)], "development", ["q1", "q2"]
+        methods,
+        [("q1", "d1", 3), ("q2", "d1", 3)],
+        "development",
+        ["q1", "q2"],
+        run_details={"run-a": RunDetails(variant, 1), "run-b": RunDetails(variant, 2)},
     )
-    runs = {
-        name: VariantRun(variant, Path(f"{name}.run")) for name in ("run-a", "run-b")
-    }
+    scores = tmp_path / "scores.json"
+    evaluation.save(scores)
+    loaded = Evaluation.load(scores)
+    assert loaded.run_details == evaluation.run_details
 
-    html = render_report(evaluation, {}, [], runs)
+    html = render_report(loaded, {}, [])
 
     assert ["Cohere", "2", "0.500", "-", "0.500–0.500", "1.000"] in _rows(
         html, "quality"

@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import fmean
 from typing import Any, Self
@@ -26,6 +26,14 @@ class _Score:
 
 
 @dataclass(frozen=True)
+class RunDetails:
+    """The Variant and pass number of a scored Variant Run."""
+
+    variant: str
+    pass_number: int | None
+
+
+@dataclass(frozen=True)
 class Evaluation:
     """The scores of some Runs on the Queries of one subset.
 
@@ -36,6 +44,7 @@ class Evaluation:
     subset: str
     query_ids: tuple[str, ...]
     _scores: tuple[_Score, ...]
+    run_details: Mapping[str, RunDetails] = field(default_factory=dict)
 
     @property
     def run_names(self) -> list[str]:
@@ -67,6 +76,7 @@ class Evaluation:
         data = {
             "subset": self.subset,
             "query_ids": list(self.query_ids),
+            "runs": {name: vars(details) for name, details in self.run_details.items()},
             "scores": [vars(score) for score in self._scores],
         }
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -80,6 +90,10 @@ class Evaluation:
             subset=data["subset"],
             query_ids=tuple(data["query_ids"]),
             _scores=tuple(_Score(**score) for score in data["scores"]),
+            run_details={
+                name: RunDetails(**details)
+                for name, details in data.get("runs", {}).items()
+            },
         )
 
 
@@ -98,6 +112,8 @@ def evaluate(
     qrels: Iterable[tuple[str, str, int]],
     subset: str,
     query_ids: Sequence[str],
+    *,
+    run_details: Mapping[str, RunDetails] | None = None,
 ) -> Evaluation:
     """Score each Run on each Query of the subset, for every Metric."""
     import ir_measures
@@ -141,4 +157,4 @@ def evaluate(
                 _Score(run_name, query_id, metric, values[query_id, metric])
                 for query_id in query_ids
             ]
-    return Evaluation(subset=subset, query_ids=tuple(query_ids), _scores=tuple(scores))
+    return Evaluation(subset, tuple(query_ids), tuple(scores), dict(run_details or {}))

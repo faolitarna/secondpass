@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from statistics import fmean
 
 from secondpass.call_log import read_call_log, run_cost
-from secondpass.comparison import Quality, compare
+from secondpass.comparison import COMPARISON_COUNT, Quality, compare
 from secondpass.evaluate import NDCG, Evaluation
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
 from secondpass.latency import (
@@ -76,11 +76,11 @@ def _format_cost(cost: float | None) -> str:
 def _quality_rows(
     evaluation: Evaluation,
     costs: Mapping[str, float | None],
-    runs: Mapping[str, VariantRun],
 ) -> list[_QualityRow]:
     groups: dict[str, list[str]] = {}
     for name in evaluation.run_names:
-        group = runs[name].variant if name in runs else name
+        details = evaluation.run_details.get(name)
+        group = details.variant if details else name
         groups.setdefault(group, []).append(name)
     return [
         _QualityRow(
@@ -102,7 +102,6 @@ def render_report(
     evaluation: Evaluation,
     costs: Mapping[str, float | None],
     latency_rows: Sequence[LatencyRow],
-    runs: Mapping[str, VariantRun] | None = None,
 ) -> str:
     """Render quality per method, paired comparisons, and latency per Run."""
     from jinja2 import Environment, PackageLoader, select_autoescape
@@ -113,7 +112,7 @@ def render_report(
         trim_blocks=True,
         lstrip_blocks=True,
     )
-    rows = _quality_rows(evaluation, costs, runs or {})
+    rows = _quality_rows(evaluation, costs)
     methods = [
         (row.name, row.quality)
         for row in rows
@@ -140,6 +139,7 @@ def render_report(
             for row in rows
             if row.name in _METHOD_LABELS
         },
+        comparison_count=COMPARISON_COUNT,
         comparison_groups=[
             (title, pairs) for title, pairs in comparison_groups if pairs
         ],

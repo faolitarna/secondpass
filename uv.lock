@@ -1826,6 +1826,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "beautifulsoup4" },
     { name = "prek" },
     { name = "pytest" },
     { name = "pytest-recording" },
@@ -1852,6 +1853,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "beautifulsoup4", specifier = ">=4.15.0" },
     { name = "prek", specifier = ">=0.6.1" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-recording", specifier = ">=0.15.0" },

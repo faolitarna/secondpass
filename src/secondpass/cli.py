@@ -41,10 +41,8 @@ from secondpass.variant_runs import (
     VariantRun,
     add_passes,
     completed_runs,
-    current_passes,
-    legacy_run,
     lock_variant,
-    uses_passes,
+    runs_to_resume,
 )
 from secondpass.variants import VARIANTS, Variant, VariantName, is_variant
 
@@ -219,19 +217,15 @@ def _make_variant_run_with_progress(
 def _prepare_passes(
     subset: Subset, variant: Variant, passes: int | None
 ) -> tuple[list[VariantRun], set[VariantRun]]:
-    existing = current_passes(subset, variant.name)
-    legacy = legacy_run(subset, variant.name)
-    keep_legacy = (
-        passes is None
-        and not uses_passes(subset, variant.name)
-        and (legacy.path.is_file() or legacy.call_log.is_file())
-    )
-    known = [legacy] if keep_legacy else list(existing.values())
-    completed = {run for run in known if variant_run_is_current(subset, variant, run)}
-    if keep_legacy:
+    known, count = runs_to_resume(subset, variant.name, passes)
+    completed = {
+        run
+        for run in known
+        if variant_run_is_current(subset, variant, run, passes=passes)
+    }
+    if count is None:
         return known, completed
-    count = passes if passes is not None else max(existing, default=1)
-    return add_passes(subset, variant.name, existing, count), completed
+    return add_passes(subset, variant.name, known, count), completed
 
 
 @app.command()
@@ -321,6 +315,7 @@ def evaluate(
 ) -> None:
     """Score each run against the qrels and write the HTML report."""
     from secondpass import trec_dl
+    from secondpass.evaluate import RunDetails
     from secondpass.evaluate import evaluate as evaluate_runs
     from secondpass.report import render_report, variant_report_data
 
@@ -342,7 +337,16 @@ def evaluate(
         )
     queries = subset_queries(subset)
     runs = _read_checked_runs(subset, first_stage_paths, variants, queries)
-    evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
+    evaluation = evaluate_runs(
+        runs,
+        trec_dl.qrels(),
+        subset,
+        list(queries),
+        run_details={
+            name: RunDetails(run.variant, run.pass_number)
+            for name, run in variants.items()
+        },
+    )
 
     try:
         costs, latency_rows = variant_report_data(evaluation, variants)
@@ -359,6 +363,6 @@ def evaluate(
     if bm25_verification:
         console.print(difference_table(evaluation, queries))
     report = paths.report_file(subset)
-    report.write_text(render_report(evaluation, costs, latency_rows, variants))
+    report.write_text(render_report(evaluation, costs, latency_rows))
     console.print(f"Wrote {out}.")
     console.print(f"Report: {report.as_uri()}")

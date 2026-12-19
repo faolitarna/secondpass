@@ -141,19 +141,22 @@ summary:focus-visible, a:focus-visible, .table-scroll:focus-visible {
       97 queries</p>
     <nav aria-label="Report sections">
       <a href="#quality">Quality</a>
-<a href="#comparisons">Comparisons</a><a href="#latency">Latency</a>    </nav>
+<a href="#comparisons">Significance</a><a href="#latency">Latency</a>    </nav>
   </header>
 
   <section id="quality" aria-labelledby="quality-heading">
-    <h2 id="quality-heading">Quality and repeatability</h2>
-    <p class="note">Scores and costs use completed Runs. Per-Query change is the mean absolute difference in nDCG@10 across pairs of Runs.</p>
+    <h2 id="quality-heading">Quality and run-to-run variation</h2>
+    <p class="note">
+      The table uses completed Runs. The Run range shows the lowest and highest Run means.
+      Per-Query change averages absolute nDCG@10 differences across Queries and Run pairs.
+    </p>
     <div class="table-scroll" role="region" aria-labelledby="quality-heading" tabindex="0">
       <table>
         <thead>
           <tr>
             <th scope="col">Method</th>
             <th scope="col">Runs</th>
-<th scope="col">Mean nDCG@10</th>            <th scope="col">Cost (USD)</th>
+<th scope="col">Mean nDCG@10</th>            <th scope="col">Total cost (USD)</th>
             <th scope="col">Run range</th>
             <th scope="col">Per-Query change</th>
           </tr>
@@ -200,10 +203,18 @@ summary:focus-visible, a:focus-visible, .table-scroll:focus-visible {
   </section>
 
   <section id="comparisons" aria-labelledby="comparisons-heading">
-    <h2 id="comparisons-heading">Head-to-head comparisons</h2>
+    <h2 id="comparisons-heading">Statistical significance</h2>
     <div class="comparison-guide">
-      <p class="note"><strong>Mean difference.</strong> For each Query, subtract the second method’s score from the first, then average the differences. A positive gap favors the first method. A negative gap favors the second. Wins, ties, and losses are counted per Query from scores averaged across completed Runs.</p>
-      <p class="note"><strong>Holm-adjusted p-value.</strong> Lower values give stronger evidence of a difference. Below 0.05 meets a 5% significance threshold after accounting for all six tests. Use the mean difference to judge whether the gap is large enough to matter. The report shows adjusted values when all six pairs can be tested.</p>
+      <p class="note">
+        <strong>Mean difference.</strong> The report averages each method’s Run scores for each Query.
+        The mean difference is the first method’s score minus the second’s, averaged across Queries.
+        A positive value favors the first method. Wins, ties, and losses are for the first method.
+      </p>
+      <p class="note">
+        <strong>Holm-adjusted p-value.</strong> A lower value gives stronger evidence of a difference.
+        A value below 0.05 meets the 5% significance threshold after adjustment for all 6 tests.
+        The mean difference shows the size of the gap. Adjusted values appear when all 6 tests are available.
+      </p>
     </div>
     <div class="table-scroll" role="region" aria-labelledby="comparisons-heading" tabindex="0">
       <table>
@@ -215,7 +226,7 @@ summary:focus-visible, a:focus-visible, .table-scroll:focus-visible {
             <th scope="col">Wins</th>
             <th scope="col">Ties</th>
             <th scope="col">Losses</th>
-            <th scope="col">Holm-adjusted p</th>
+            <th scope="col">Holm-adjusted p-value</th>
           </tr>
         </thead>
         <tbody>
@@ -322,7 +333,7 @@ summary:focus-visible, a:focus-visible, .table-scroll:focus-visible {
           </tbody>
         </table>
       </div>
-      <p class="note detail-note">Only the successful attempt of a Query counts. Retries are counted apart. The first Query of the Call log is the cold start; p50 and p95 leave it out, and n counts the other Queries. The load time is apart from the cold start, and is empty when the model was not cached, because a first load includes the download.</p>
+      <p class="note detail-note">Only the successful attempt of a Query counts. The table counts retries separately. The first Query is the cold start. The n, p50, and p95 columns exclude it. Load time covers only cached model loads.</p>
     </details>
   </section>
 

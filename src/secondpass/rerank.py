@@ -227,7 +227,11 @@ def _variant_record(subset: str, variant: "Variant") -> dict[str, object]:
 
 
 def check_variant_run(
-    subset: str, variant: "Variant", run: VariantRun | None = None
+    subset: str,
+    variant: "Variant",
+    run: VariantRun | None = None,
+    *,
+    passes: int | None = None,
 ) -> None:
     """Raise `StaleFileError` if the existing Run of `variant` is stale.
 
@@ -244,7 +248,7 @@ def check_variant_run(
         path,
         _variant_record(subset, variant),
         path_to_delete=path,
-        command=rerank_hint(subset, variant),
+        command=rerank_hint(subset, variant, passes),
     )
 
 
@@ -256,7 +260,11 @@ def _check_call_log(run: VariantRun, record: dict[str, object], command: str) ->
 
 
 def variant_run_is_current(
-    subset: str, variant: "Variant", run: VariantRun | None = None
+    subset: str,
+    variant: "Variant",
+    run: VariantRun | None = None,
+    *,
+    passes: int | None = None,
 ) -> bool:
     """Whether a current Run of the Variant exists, so there is nothing to make.
 
@@ -265,9 +273,11 @@ def variant_run_is_current(
     """
     run = run or legacy_run(subset, variant.name)
     if run.path.exists():
-        check_variant_run(subset, variant, run)
+        check_variant_run(subset, variant, run, passes=passes)
         return True
-    _check_call_log(run, _variant_record(subset, variant), rerank_hint(subset, variant))
+    _check_call_log(
+        run, _variant_record(subset, variant), rerank_hint(subset, variant, passes)
+    )
     return False
 
 

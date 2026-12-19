@@ -5,6 +5,8 @@ from dataclasses import dataclass, replace
 from itertools import combinations
 from statistics import fmean
 
+COMPARISON_COUNT = 6
+
 
 @dataclass(frozen=True)
 class Quality:
@@ -47,7 +49,7 @@ class Comparison:
     wins: int
     ties: int
     losses: int
-    p_value: float | None
+    adjusted_p_value: float | None = None
 
 
 def _paired_p_value(differences: Sequence[float]) -> float | None:
@@ -65,36 +67,36 @@ def _paired_p_value(differences: Sequence[float]) -> float | None:
 
 def _paired_comparisons(
     methods: Sequence[tuple[str, tuple[float, ...]]],
-) -> Iterator[Comparison]:
+) -> Iterator[tuple[Comparison, float | None]]:
     for (first, left), (second, right) in combinations(methods, 2):
         differences = [a - b for a, b in zip(left, right, strict=True)]
-        yield Comparison(
-            first=first,
-            second=second,
-            mean_difference=fmean(differences),
-            wins=sum(delta > 0 for delta in differences),
-            ties=differences.count(0.0),
-            losses=sum(delta < 0 for delta in differences),
-            p_value=_paired_p_value(differences),
+        yield (
+            Comparison(
+                first=first,
+                second=second,
+                mean_difference=fmean(differences),
+                wins=sum(delta > 0 for delta in differences),
+                ties=differences.count(0.0),
+                losses=sum(delta < 0 for delta in differences),
+            ),
+            _paired_p_value(differences),
         )
 
 
 def compare(methods: Sequence[tuple[str, Quality]]) -> list[Comparison]:
     """Compare all available method pairs with a Holm correction across the tests."""
-    rows = list(
+    pairs = list(
         _paired_comparisons([(name, quality.per_query) for name, quality in methods])
     )
-    tests = [
-        (index, row.p_value)
-        for index, row in enumerate(rows)
-        if row.p_value is not None
-    ]
-    if len(tests) != 6:
-        return [replace(row, p_value=None) for row in rows]
+    rows = [row for row, _ in pairs]
+    tests = [p_value for _, p_value in pairs if p_value is not None]
+    if len(tests) != COMPARISON_COUNT:
+        return rows
 
     from statsmodels.stats.multitest import multipletests
 
-    adjusted = multipletests([p for _, p in tests], method="holm")[1]
-    for (index, _), p_value in zip(tests, adjusted, strict=True):
-        rows[index] = replace(rows[index], p_value=float(p_value))
-    return rows
+    adjusted = multipletests(tests, method="holm")[1]
+    return [
+        replace(row, adjusted_p_value=float(p_value))
+        for row, p_value in zip(rows, adjusted, strict=True)
+    ]
