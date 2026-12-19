@@ -71,6 +71,32 @@ Repeating paid Calls costs money. A Run without its document text file is
 not complete, so `retrieve` makes it again. `evaluate` writes its output
 again each time.
 
+### Evaluation
+
+`evaluate` saves the scores for each Query in `scores.json`. The terminal and
+`report.html` show the same quality measurements.
+
+- For each Run, nDCG@10 measures how well the ranking puts Documents with high
+  Grades first. Judged@10 shows the fraction of the first ten Documents that
+  have a Grade.
+- For each First stage, Recall@100 shows the fraction of all known relevant
+  Documents in the first 100 Candidates. Grades 2 and 3 count as relevant.
+  Oracle nDCG@10 shows the best score those Candidates can achieve when
+  ordered by Grade.
+- For each Variant, `evaluate` averages the completed Runs for each Query.
+  It reports the mean change in nDCG@10 from local BM25. To calculate the
+  share of headroom closed, it divides the total change by the total gap
+  between local BM25 and its oracle. Losses count even when local BM25
+  matches the oracle. If the total gap is zero, the share is undefined.
+
+The examples show the largest improvement, the largest regression and the
+most remaining headroom across individual Runs. Each example shows how up
+to three Documents changed rank. Only the terminal shows the original
+Query and Document text.
+
+The HTML report also shows run-to-run variation, statistical significance
+and latency for each Run.
+
 ## Known limits
 
 - The peak RAM measurement, and so the index build, works on macOS only.
@@ -78,6 +104,3 @@ again each time.
   recorded value.
 - On a new clone, pytest skips the tests of our BM25 until `retrieve`
   downloads the Java files.
-- `evaluate` gives only nDCG@10.
-- The report shows quality and run-to-run variation, statistical
-  significance, and per-Run latency.
