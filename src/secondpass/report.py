@@ -16,7 +16,7 @@ from secondpass.latency import (
     latency_of,
 )
 from secondpass.variant_measurements import VariantMeasurements
-from secondpass.variant_runs import VariantRun, legacy_run
+from secondpass.variant_runs import VariantRun
 from secondpass.variants import VariantName, is_variant
 
 _METHOD_LABELS = {
@@ -29,15 +29,9 @@ _METHOD_LABELS = {
 
 
 def variant_report_data(
-    evaluation: Evaluation, runs: Mapping[str, VariantRun] | None = None
+    runs: Mapping[str, VariantRun],
 ) -> tuple[dict[str, float | None], list[LatencyRow]]:
-    """Calculate cost and latency from the same attempts in Evaluation order."""
-    if runs is None:
-        runs = {
-            name: legacy_run(evaluation.subset, VariantName(name))
-            for name in evaluation.run_names
-            if is_variant(name)
-        }
+    """Calculate cost and latency of each Variant Run from the same attempts."""
     costs: dict[str, float | None] = {}
     rows = []
     for name, run in runs.items():

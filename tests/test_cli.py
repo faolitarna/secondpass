@@ -13,9 +13,9 @@ from secondpass.cli import app
 from secondpass.document_texts import read_document_texts
 from secondpass.evaluate import Evaluation
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
-from secondpass.rerank import CallFailedError, Scores, Usage, make_variant_run
+from secondpass.rerank import CallFailedError, Scores, Usage
 from secondpass.runs import Run, ScoredCandidate, read_run, write_run
-from secondpass.subset import read_subset, subset_queries
+from secondpass.subset import read_subset
 from secondpass.variants import VARIANTS, VariantName
 
 runner = CliRunner()
@@ -212,8 +212,8 @@ def _variant_folder(variant: VariantName) -> Path:
     return paths.runs_dir("development") / variant / "current"
 
 
-def _pass_file(variant: VariantName, suffix: str) -> Path:
-    return next(_variant_folder(variant).glob(f"pass-0001-*/pass-0001-*{suffix}"))
+def _run_file(variant: VariantName, suffix: str) -> Path:
+    return next(_variant_folder(variant).glob(f"run-0001-*/run-0001-*{suffix}"))
 
 
 def _find_only_ours(
@@ -231,7 +231,7 @@ def test_rerank_reads_the_candidates_of_the_local_run(
     result = runner.invoke(app, ["rerank"])
 
     assert result.exit_code == 0, result.output
-    reranked = read_run(_pass_file(VARIANT, ".run"))
+    reranked = read_run(_run_file(VARIANT, ".run"))
     assert [
         candidate.doc_id for candidate in reranked[_development_query_ids()[0]]
     ] == ["only-ours"]
@@ -251,13 +251,13 @@ def test_a_reranked_run_of_an_older_first_stage_is_stale(
     paths.run_file("development", LOCAL_RUN_NAME).unlink()
     monkeypatch.setattr(FakeLocalBm25, "retrieve", _find_only_ours)
     runner.invoke(app, ["retrieve"])
-    old_run_text = _pass_file(VARIANT, ".run").read_text()
+    old_run_text = _run_file(VARIANT, ".run").read_text()
 
     result = runner.invoke(app, [command])
 
     assert result.exit_code == 1
     assert "first_stage_runchanged" in _one_line(result.output)
-    assert _pass_file(VARIANT, ".run").read_text() == old_run_text
+    assert _run_file(VARIANT, ".run").read_text() == old_run_text
     assert not paths.scores_file("development").exists()
 
 
@@ -384,11 +384,11 @@ def test_a_call_log_of_other_settings_is_stale(
     changed = replace(entry, record=lambda *inputs: {"model": "other"})
     monkeypatch.setitem(VARIANTS, VARIANT, changed)
 
-    result = runner.invoke(app, ["rerank", "--passes", "3"])
+    result = runner.invoke(app, ["rerank", "--runs", "3"])
 
     assert result.exit_code == 1
     assert "calls.jsonl" in _one_line(result.output)
-    assert "--passes3" in _one_line(result.output)
+    assert "--runs3" in _one_line(result.output)
 
 
 def test_evaluate_writes_the_report_and_prints_its_link(pipeline: Path) -> None:
@@ -436,7 +436,7 @@ def test_evaluate_prints_and_reports_the_latency_of_each_variant_run(
     assert "Latency,developmentsubset" in output
     assert "Onlythesuccessfulattemptofa" in output
     html = paths.report_file("development").read_text()
-    assert _report_rows("latency")[0][:2] == ["BGE reranker · pass 1", "9"]
+    assert _report_rows("latency")[0][:2] == ["BGE reranker · run 1", "9"]
     assert "Only the successful attempt of a Query counts" in html
 
 
@@ -486,9 +486,7 @@ def test_evaluate_reads_each_variant_log_once(
     result = runner.invoke(app, ["evaluate"])
 
     assert result.exit_code == 0, result.output
-    assert sorted(reads) == sorted(
-        _pass_file(name, ".calls.jsonl") for name in VARIANTS
-    )
+    assert sorted(reads) == sorted(_run_file(name, ".calls.jsonl") for name in VARIANTS)
 
 
 @pytest.mark.parametrize("command", ["rerank", "evaluate"])
@@ -498,8 +496,8 @@ def test_bad_call_log_stops_command_with_file_and_line(
     assert runner.invoke(app, ["retrieve"]).exit_code == 0
     assert runner.invoke(app, ["rerank"]).exit_code == 0
     if command == "rerank":
-        _pass_file(VARIANT, ".run").unlink()
-    log = _pass_file(VARIANT, ".calls.jsonl")
+        _run_file(VARIANT, ".run").unlink()
+    log = _run_file(VARIANT, ".calls.jsonl")
     log.write_text("{")
 
     result = runner.invoke(app, [command])
@@ -510,25 +508,19 @@ def test_bad_call_log_stops_command_with_file_and_line(
     assert not paths.scores_file("development").exists()
 
 
-def test_rerank_passes_resume_and_evaluate_the_current_set(
+def test_rerank_runs_resume_and_evaluate_the_current_set(
     pipeline: Path, reranker: SameScoreVariant
 ) -> None:
     assert runner.invoke(app, ["retrieve"]).exit_code == 0
-    make_variant_run(
-        "development",
-        VARIANTS[VARIANT],
-        subset_queries("development"),
-        lambda: reranker,
-    )
     assert runner.invoke(app, ["rerank"]).exit_code == 0
     assert len(reranker.queries) == 10
-    command = ["rerank", "--passes", "3"]
+    command = ["rerank", "--runs", "3"]
     result = runner.invoke(app, command)
     assert result.exit_code == 0, result.output
-    assert len(reranker.queries) == 40
+    assert len(reranker.queries) == 30
     result = runner.invoke(app, command)
     assert result.exit_code == 0, result.output
-    assert len(reranker.queries) == 40
+    assert len(reranker.queries) == 30
 
     result = runner.invoke(app, ["evaluate"])
     assert result.exit_code == 0, result.output
@@ -537,14 +529,14 @@ def test_rerank_passes_resume_and_evaluate_the_current_set(
     ]
     assert _report_rows("comparisons")[0][-4:] == ["0", "0", "10", "—"]
 
-    removed = next(_variant_folder(VARIANT).glob("pass-0002-*"))
-    removed.rename(pipeline / "removed-pass")
+    removed = next(_variant_folder(VARIANT).glob("run-0002-*"))
+    removed.rename(pipeline / "removed-run")
     result = runner.invoke(app, command)
     assert result.exit_code == 0, result.output
-    assert len(reranker.queries) == 50
+    assert len(reranker.queries) == 40
     assert runner.invoke(app, ["evaluate"]).exit_code == 0
     details = Evaluation.load(paths.scores_file("development")).run_details
-    assert [run.pass_number for run in details.values()] == [1, 2, 3]
+    assert [run.run_number for run in details.values()] == [1, 2, 3]
     assert removed.name not in details
 
     _variant_folder(VARIANT).rename(pipeline / "archived-set")
@@ -553,17 +545,17 @@ def test_rerank_passes_resume_and_evaluate_the_current_set(
     assert VARIANT not in paths.report_file("development").read_text()
 
 
-def test_rerank_resumes_the_interrupted_pass_and_skips_the_completed_one(
+def test_rerank_resumes_the_interrupted_run_and_skips_the_completed_one(
     pipeline: Path, reranker: SameScoreVariant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert runner.invoke(app, ["retrieve"]).exit_code == 0
-    assert runner.invoke(app, ["rerank", "--passes", "1"]).exit_code == 0
+    assert runner.invoke(app, ["rerank", "--runs", "1"]).exit_code == 0
     stopped = StopsAtSecondQuery()
     _use_variant(monkeypatch, stopped)
-    command = ["rerank", "--passes", "3"]
+    command = ["rerank", "--runs", "3"]
     result = runner.invoke(app, command)
     assert result.exit_code == 1, result.output
-    assert "--passes3" in _one_line(result.output)
+    assert "--runs3" in _one_line(result.output)
     assert len(stopped.queries) == 2
 
     result = runner.invoke(app, ["evaluate"])
@@ -593,3 +585,18 @@ def test_a_regular_file_in_place_of_the_current_folder_stops_the_command(
     assert result.exit_code == 1
     assert "mustbeadirectory" in _one_line(result.output)
     assert str(folder) in _one_line(result.output)
+
+
+@pytest.mark.parametrize("command", ["rerank", "evaluate"])
+def test_a_file_of_the_old_single_run_layout_stops_the_command(
+    pipeline: Path, command: str
+) -> None:
+    assert runner.invoke(app, ["retrieve"]).exit_code == 0
+    old_file = paths.runs_dir("development") / f"{VARIANT}.calls.jsonl"
+    old_file.write_text("")
+
+    result = runner.invoke(app, [command])
+
+    assert result.exit_code == 1
+    assert "oldsingle-Runlayout" in _one_line(result.output)
+    assert old_file.name in _one_line(result.output)

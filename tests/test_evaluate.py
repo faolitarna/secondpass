@@ -83,7 +83,7 @@ def test_a_saved_evaluation_groups_scores_in_query_order(tmp_path: Path) -> None
         "scores": {"nDCG@10": [1.0, pytest.approx(0.796708, abs=1e-6)]}
     }
     assert saved["runs"]["pass-1"]["variant"] == "bge"
-    assert saved["runs"]["pass-1"]["pass_number"] == 1
+    assert saved["runs"]["pass-1"]["run_number"] == 1
     assert "scores" not in saved
     assert Evaluation.load(path) == evaluation
 
@@ -99,7 +99,7 @@ def test_loads_an_earlier_score_export(tmp_path: Path, with_details: bool) -> No
         ],
     }
     if with_details:
-        data["runs"] = {"pass-1": {"variant": "bge", "pass_number": 1}}
+        data["runs"] = {"pass-1": {"variant": "bge", "run_number": 1}}
     path.write_text(json.dumps(data))
 
     evaluation = Evaluation.load(path)

@@ -21,14 +21,7 @@ from secondpass.first_stage import (
     write_first_stage_runs,
 )
 from secondpass.record import StaleFileError, command_hint
-from secondpass.rerank import (
-    VariantAdapter,
-    check_variant_run,
-    has_first_stage_files,
-    make_variant_run,
-    rerank_hint,
-    variant_run_is_current,
-)
+from secondpass.rerank import VariantAdapter, make_variant_run
 from secondpass.runs import Run, read_run
 from secondpass.subset import subset_queries
 from secondpass.tables import (
@@ -39,12 +32,13 @@ from secondpass.tables import (
 )
 from secondpass.variant_runs import (
     VariantRun,
-    add_passes,
     completed_runs,
+    has_first_stage_files,
     lock_variant,
-    runs_to_resume,
+    plan_runs,
+    rerank_hint,
 )
-from secondpass.variants import VARIANTS, Variant, VariantName, is_variant
+from secondpass.variants import VARIANTS, Variant, VariantName
 
 app = typer.Typer(
     help="Measure when reranking pays off: a BM25 first stage and rerankers.",
@@ -187,7 +181,7 @@ def _make_variant_run_with_progress(
     variant: Variant,
     queries: dict[str, str],
     run: VariantRun,
-    passes: int | None,
+    run_count: int | None,
 ) -> float | None:
     """Make the Run of the Variant with a progress bar, and return its cost."""
     from secondpass.config import MissingApiKeyError
@@ -210,35 +204,22 @@ def _make_variant_run_with_progress(
             _stop(
                 f"{err} The Call log {run.call_log} "
                 f"keeps the finished queries. "
-                f"Run {rerank_hint(subset, variant, passes)} again to resume."
+                f"Run {rerank_hint(subset, variant, run_count)} again to resume."
             )
-
-
-def _prepare_passes(
-    subset: Subset, variant: Variant, passes: int | None
-) -> tuple[list[VariantRun], set[VariantRun]]:
-    known, count = runs_to_resume(subset, variant.name, passes)
-    completed = {
-        run
-        for run in known
-        if variant_run_is_current(subset, variant, run, passes=passes)
-    }
-    if count is None:
-        return known, completed
-    return add_passes(subset, variant.name, known, count), completed
 
 
 @app.command()
 def rerank(
     subset: SubsetOption = Subset.development,
     variant_name: VariantOption = VariantName.local_bge,
-    passes: Annotated[
-        int | None, typer.Option(min=1, help="Number of passes in the current set.")
+    run_count: Annotated[
+        int | None,
+        typer.Option("--runs", min=1, help="Number of Runs in the current set."),
     ] = None,
 ) -> None:
     """Reorder the candidates of the first stage with one Variant.
 
-    Run the passes in order. Skip completed Runs and resume stopped ones from
+    Make the Runs in order. Skip completed Runs and resume stopped ones from
     their Call logs. Write each Run file when every Query is done.
     """
     variant = VARIANTS[variant_name]
@@ -248,37 +229,41 @@ def rerank(
     try:
         _check_run(subset, variant.first_stage, queries)
         with lock_variant(subset, variant_name):
-            _run_passes(subset, variant, queries, passes)
+            _make_runs(subset, variant, queries, run_count)
     except (StaleFileError, InvalidDataError) as err:
         _stop(str(err))
 
 
-def _run_passes(
-    subset: Subset, variant: Variant, queries: dict[str, str], passes: int | None
+def _make_runs(
+    subset: Subset, variant: Variant, queries: dict[str, str], run_count: int | None
 ) -> None:
-    runs, completed = _prepare_passes(subset, variant, passes)
-    for run in runs:
-        if run in completed:
+    for planned in plan_runs(subset, variant, run_count):
+        if planned.completed:
             console.print(
-                f"[yellow]Skipped: {run.path} exists. Delete it to redo.[/yellow]"
+                f"[yellow]Skipped: {planned.run.path} exists. "
+                "Delete it to redo.[/yellow]"
             )
             continue
-        cost = _make_variant_run_with_progress(subset, variant, queries, run, passes)
-        console.print(f"Wrote {run.path}. Cost of the run: {_cost_text(cost)}.")
+        cost = _make_variant_run_with_progress(
+            subset, variant, queries, planned.run, run_count
+        )
+        console.print(f"Wrote {planned.run.path}. Cost of the run: {_cost_text(cost)}.")
 
 
 def _evaluation_inputs(subset: Subset) -> tuple[list[Path], dict[str, VariantRun]]:
-    """Find the First stage Runs and each Variant's completed Runs in table order."""
+    """Find the First stage Runs and each Variant's checked, completed Runs."""
     first_stage = [paths.run_file(subset, name) for name in FIRST_STAGE_RUN_NAMES]
     paths_in_order = [path for path in first_stage if path.is_file()]
-    # Keep reporting stray Run files with the existing stale-file message.
+    # A stray Run file stops `evaluate` with the stale-file message.
     paths_in_order.extend(
         path
         for path in sorted(paths.runs_dir(subset).glob("*.run"))
-        if path not in first_stage and not is_variant(path.stem)
+        if path not in first_stage
     )
     variants = {
-        run.id: run for name in sorted(VARIANTS) for run in completed_runs(subset, name)
+        run.id: run
+        for name in sorted(VARIANTS)
+        for run in completed_runs(subset, VARIANTS[name])
     }
     return paths_in_order, variants
 
@@ -293,8 +278,6 @@ def _read_checked_runs(
     try:
         for path in first_stage_paths:
             _check_run(subset, path.stem, queries)
-        for run in variants.values():
-            check_variant_run(subset, VARIANTS[run.variant], run)
     except StaleFileError as err:
         _stop(str(err))
     return {path.stem: read_run(path) for path in first_stage_paths} | {
@@ -321,7 +304,7 @@ def evaluate(
 
     try:
         first_stage_paths, variants = _evaluation_inputs(subset)
-    except InvalidDataError as err:
+    except (StaleFileError, InvalidDataError) as err:
         _stop(str(err))
     if not first_stage_paths and not variants:
         _stop(
@@ -343,13 +326,13 @@ def evaluate(
         subset,
         list(queries),
         run_details={
-            name: RunDetails(run.variant, run.pass_number)
+            name: RunDetails(run.variant, run.run_number)
             for name, run in variants.items()
         },
     )
 
     try:
-        costs, latency_rows = variant_report_data(evaluation, variants)
+        costs, latency_rows = variant_report_data(variants)
     except InvalidDataError as err:
         _stop(str(err))
 

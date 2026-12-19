@@ -28,10 +28,10 @@ class _Score:
 
 @dataclass(frozen=True)
 class RunDetails:
-    """The Variant and pass number of a scored Variant Run."""
+    """The Variant and the Run number of a scored Variant Run."""
 
     variant: str
-    pass_number: int | None
+    run_number: int
 
 
 @dataclass(frozen=True)
@@ -99,7 +99,7 @@ class Evaluation:
         query_ids = tuple(data["query_ids"])
         runs = data.get("runs", {})
         details = {
-            name: RunDetails(run["variant"], run["pass_number"])
+            name: RunDetails(run["variant"], run["run_number"])
             for name, run in runs.items()
             if "variant" in run
         }

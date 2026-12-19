@@ -2,13 +2,13 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from secondpass import paths
 from secondpass.call_log import Attempt, Usage, append_attempt
 from secondpass.evaluate import Evaluation, RunDetails, evaluate
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
 from secondpass.latency import Latency, LatencyRow, latency_of
 from secondpass.report import render_report, variant_report_data
 from secondpass.runs import ScoredCandidate
+from secondpass.variant_runs import VariantRun
 from secondpass.variants import VariantName
 
 QRELS = [("q1", "d1", 3), ("q1", "d2", 0)]
@@ -133,20 +133,18 @@ def test_report_escapes_the_hardware() -> None:
 def test_variant_report_counts_billed_failures_only_in_cost_and_retries(
     data_in: Path,
 ) -> None:
-    name = VariantName.openrouter_cohere
-    missing = VariantName.local_bge
-    run = {"q1": [ScoredCandidate("d1", 1.0)]}
-    evaluation = evaluate(
-        {name: run, missing: run}, QRELS, "development", query_ids=["q1"]
+    cohere = VariantRun(
+        VariantName.openrouter_cohere, data_in / "cohere" / "run-0001-a.run", 1
     )
-    log = paths.call_log_file("development", name)
+    missing = VariantRun(VariantName.local_bge, data_in / "bge" / "run-0001-b.run", 1)
+    log = cohere.call_log
     append_attempt(log, Attempt("q1", 9.0, "timeout", Usage(0.25), None, None))
     append_attempt(log, Attempt("q1", 2.0, "ok", Usage(0.5), {"d1": 1.0}, None))
 
-    costs, rows = variant_report_data(evaluation)
+    costs, rows = variant_report_data({"cohere": cohere, "bge": missing})
 
-    assert costs == {name: 0.75, missing: None}
-    assert [row.run_name for row in rows] == [name, missing]
+    assert costs == {"cohere": 0.75, "bge": None}
+    assert [row.run_name for row in rows] == [cohere.label, missing.label]
     assert rows[0].latency.cold_start_seconds == 2.0
     assert rows[0].latency.retries == 1
     assert rows[0].measurements is None
