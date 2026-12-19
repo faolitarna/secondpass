@@ -7,6 +7,10 @@ Research question: when does reranking pay off, and which Reranker gives the
 best quality per cost and per unit of latency? Sub-question: can a general
 decision model replace a dedicated Reranker?
 
+One person runs the experiments on one machine. Saved output formats can
+change when the outputs can be regenerated. Preserve recorded paid API calls
+unless the owner approves repeating them.
+
 ## Commands
 
 - Checks: `mise exec -- ./run-code-checks` (format, lint, types, tests). The
