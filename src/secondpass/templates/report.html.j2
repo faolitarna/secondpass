@@ -1,46 +1,144 @@
+{%- macro method_label(name) -%}
+  {%- set method, separator, pass_label = name.partition(" / ") -%}
+  {%- if method in method_labels -%}
+    <span title="{{ method }}">{{ method_labels[method] }}</span>
+    {%- if separator %} <span class="secondary">· {{ pass_label }}</span>{% endif -%}
+  {%- else -%}
+    {{ name }}
+  {%- endif -%}
+{%- endmacro -%}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>secondpass: {{ subset }} subset</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>secondpass · {{ subset }} report</title>
+  <style>{% include "report.css" %}</style>
 </head>
 <body>
-<h1>secondpass: {{ subset }} subset</h1>
-<h2>Quality and repeatability</h2>
-<p>Mean scores over {{ query_count }} queries and total cost in USD across the completed Runs.</p>
-<table>
-<thead><tr><th>Method</th><th>Completed Runs</th>{% for metric in metrics %}<th>{{ metric }}</th>{% endfor %}<th>Cost</th><th>Lowest Run</th><th>Highest Run</th><th>Mean absolute change per Query</th></tr></thead>
-<tbody>
-{% for row in rows %}
-{% set range = row.quality.run_range %}
-{% set change = row.quality.query_change %}
-<tr><td>{{ row.name }}</td><td>{{ row.quality.runs | length }}</td>{% for mean in row.means %}<td>{{ "%.3f" | format(mean) }}</td>{% endfor %}<td>{{ row.cost }}</td><td>{{ "%.3f" | format(range[0]) if range else "-" }}</td><td>{{ "%.3f" | format(range[1]) if range else "-" }}</td><td>{{ "%.3f" | format(change) if change is not none else "-" }}</td></tr>
-{% endfor %}
-</tbody>
-</table>
-{% if comparisons %}
-<h2>Head-to-head comparisons</h2>
-<p>All differences and counts are for the first method versus the second. Each Query contributes one nDCG@10 score per method. Adjusted p-values appear when all six pairs can be tested.</p>
-<table>
-<thead><tr><th>First method</th><th>Second method</th><th>Mean difference</th><th>Wins</th><th>Ties</th><th>Losses</th><th>Holm-adjusted p-value</th></tr></thead>
-<tbody>
-{% for pair in comparisons %}
-<tr><td>{{ pair.first }}</td><td>{{ pair.second }}</td><td>{{ "%+.3f" | format(pair.mean_difference) }}</td><td>{{ pair.wins }}</td><td>{{ pair.ties }}</td><td>{{ pair.losses }}</td><td>{{ "%.3g" | format(pair.p_value) if pair.p_value is not none else "-" }}</td></tr>
-{% endfor %}
-</tbody>
-</table>
-{% endif %}
-{% if latency_cells %}
-<h2>Latency</h2>
-<table>
-<thead><tr>{% for column in latency_columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
-<tbody>
-{% for cells in latency_cells %}
-<tr>{% for cell in cells %}<td>{{ cell }}</td>{% endfor %}</tr>
-{% endfor %}
-</tbody>
-</table>
-<p>{{ latency_note }}</p>
-{% endif %}
+<main>
+  <header class="report-header">
+    <h1>secondpass</h1>
+    <p>{{ subset | replace("-", " ") | capitalize }} subset <span aria-hidden="true">·</span>
+      {{ query_count }} {{ "query" if query_count == 1 else "queries" }}</p>
+    {% if comparison_groups or latency_cells %}
+    <nav aria-label="Report sections">
+      <a href="#quality">Quality</a>
+      {% if comparison_groups %}<a href="#comparisons">Comparisons</a>{% endif %}
+      {% if latency_cells %}<a href="#latency">Latency</a>{% endif %}
+    </nav>
+    {% endif %}
+  </header>
+
+  <section id="quality" aria-labelledby="quality-heading">
+    <h2 id="quality-heading">Quality and repeatability</h2>
+    <p class="note">Scores and costs use completed Runs. Per-Query change is the mean absolute difference in nDCG@10 across pairs of Runs.</p>
+    <div class="table-scroll" role="region" aria-labelledby="quality-heading" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Method</th>
+            <th scope="col">Runs</th>
+            {% for metric in metrics %}<th scope="col">Mean {{ metric }}</th>{% endfor %}
+            <th scope="col">Cost (USD)</th>
+            <th scope="col">Run range</th>
+            <th scope="col">Per-Query change</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          {% set bounds = row.quality.run_range %}
+          {% set change = row.quality.query_change %}
+          <tr>
+            <th scope="row">{{ method_label(row.name) }}</th>
+            <td>{{ row.quality.runs | length }}</td>
+            {% for mean in row.means %}<td class="score">{{ "%.3f" | format(mean) }}</td>{% endfor %}
+            <td>{{ row.cost }}</td>
+            <td>{{ "%.3f–%.3f" | format(bounds[0], bounds[1]) if bounds else "—" }}</td>
+            <td>{{ "%.3f" | format(change) if change is not none else "—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if comparison_groups %}
+  <section id="comparisons" aria-labelledby="comparisons-heading">
+    <h2 id="comparisons-heading">Head-to-head comparisons</h2>
+    <div class="comparison-guide">
+      <p class="note"><strong>Mean difference.</strong> For each Query, subtract the second method’s score from the first, then average the differences. A positive gap favors the first method. A negative gap favors the second. Wins, ties, and losses are counted per Query from scores averaged across completed Runs.</p>
+      <p class="note"><strong>Holm-adjusted p-value.</strong> Lower values give stronger evidence of a difference. Below 0.05 meets a 5% significance threshold after accounting for all six tests. Use the mean difference to judge whether the gap is large enough to matter. The report shows adjusted values when all six pairs can be tested.</p>
+    </div>
+    <div class="table-scroll" role="region" aria-labelledby="comparisons-heading" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">First method</th>
+            <th scope="col">Second method</th>
+            <th scope="col">Mean difference</th>
+            <th scope="col">Wins</th>
+            <th scope="col">Ties</th>
+            <th scope="col">Losses</th>
+            <th scope="col">Holm-adjusted p</th>
+          </tr>
+        </thead>
+        {% for title, pairs in comparison_groups %}
+        <tbody>
+          <tr class="comparison-group"><th scope="rowgroup" colspan="7">{{ title }}</th></tr>
+          {% for pair in pairs %}
+          <tr>
+            <th scope="row">{{ method_label(pair.first) }}</th>
+            <td>{{ method_label(pair.second) }}</td>
+            <td class="score">{{ "%+.3f" | format(pair.mean_difference) }}</td>
+            <td>{{ pair.wins }}</td>
+            <td>{{ pair.ties }}</td>
+            <td>{{ pair.losses }}</td>
+            <td>{{ "%.3g" | format(pair.p_value) if pair.p_value is not none else "—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% endfor %}
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if latency_cells %}
+  <section id="latency" aria-labelledby="latency-heading">
+    <h2 id="latency-heading">Latency</h2>
+    <details>
+      <summary>Per-Run timings, hardware, and cost</summary>
+      <div class="table-scroll latency" role="region" aria-labelledby="latency-heading" tabindex="0">
+        <table>
+          <thead>
+            <tr>{% for column in latency_columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr>
+          </thead>
+          <tbody>
+            {% for cells in latency_cells %}
+            <tr>
+              <th scope="row">{{ method_label(cells[0]) }}</th>
+              {% for cell in cells[1:] %}<td>{{ cell }}</td>{% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="note detail-note">{{ latency_note }}</p>
+    </details>
+  </section>
+  {% endif %}
+
+  {% if method_labels %}
+  <details class="method-ids">
+    <summary>Full method IDs</summary>
+    <dl>
+      {% for method, label in method_labels.items() %}
+      <div><dt>{{ label }}</dt><dd><code>{{ method }}</code></dd></div>
+      {% endfor %}
+    </dl>
+  </details>
+  {% endif %}
+</main>
 </body>
 </html>

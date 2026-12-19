@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import override
 
 import pytest
+from bs4 import BeautifulSoup
 from typer.testing import CliRunner
 
 from secondpass import local_bm25, paths, published_run, trec_dl
@@ -391,16 +392,25 @@ def test_evaluate_writes_the_report_and_prints_its_link(pipeline: Path) -> None:
     assert report.as_uri() in _one_line(result.output)
 
 
+def _report_rows(section: str) -> list[list[str]]:
+    html = paths.report_file("development").read_text()
+    return [
+        [cell.get_text(" ", strip=True) for cell in row.select("th, td")]
+        for row in BeautifulSoup(html, "html.parser").select(
+            f"#{section} tbody tr:has(td)"
+        )
+    ]
+
+
 def test_report_shows_the_cost_of_each_variant_run(
     pipeline: Path, reranker: SameScoreVariant
 ) -> None:
     for command in ("retrieve", "rerank", "evaluate"):
         assert runner.invoke(app, [command]).exit_code == 0
 
-    html = paths.report_file("development").read_text()
-
-    assert f"<td>{VARIANT}</td><td>1</td><td>1.000</td><td>$0.0200</td>" in html
-    assert f"<td>{LOCAL_RUN_NAME}</td><td>1</td><td>0.631</td><td>-</td>" in html
+    quality = [row[:4] for row in _report_rows("quality")]
+    assert ["BGE reranker", "1", "1.000", "$0.0200"] in quality
+    assert ["Local BM25", "1", "0.631", "-"] in quality
 
 
 def test_evaluate_prints_and_reports_the_latency_of_each_variant_run(
@@ -416,7 +426,7 @@ def test_evaluate_prints_and_reports_the_latency_of_each_variant_run(
     assert "Latency,developmentsubset" in output
     assert "Onlythesuccessfulattemptofa" in output
     html = paths.report_file("development").read_text()
-    assert f"<tr><td>{VARIANT} / pass 1</td><td>9</td>" in html
+    assert _report_rows("latency")[0][:2] == ["BGE reranker · pass 1", "9"]
     assert "Only the successful attempt of a Query counts" in html
 
 
@@ -518,10 +528,10 @@ def test_rerank_passes_resume_and_evaluate_the_current_set(
 
     result = runner.invoke(app, ["evaluate"])
     assert result.exit_code == 0, result.output
-    html = paths.report_file("development").read_text()
-    assert f"<td>{VARIANT}</td><td>3</td><td>1.000</td>" in html
-    assert "<h2>Head-to-head comparisons</h2>" in html
-    assert "<td>0</td><td>0</td><td>10</td><td>-</td>" in html
+    assert ["BGE reranker", "3", "1.000"] in [
+        row[:3] for row in _report_rows("quality")
+    ]
+    assert _report_rows("comparisons")[0][-4:] == ["0", "0", "10", "—"]
 
     removed = current_passes("development", VARIANT)[2]
     removed.path.parent.rename(pipeline / "removed-pass")
@@ -553,8 +563,9 @@ def test_rerank_resumes_the_interrupted_pass_and_skips_the_completed_one(
 
     result = runner.invoke(app, ["evaluate"])
     assert result.exit_code == 0, result.output
-    html = paths.report_file("development").read_text()
-    assert f"<td>{VARIANT}</td><td>1</td><td>1.000</td>" in html
+    assert ["BGE reranker", "1", "1.000"] in [
+        row[:3] for row in _report_rows("quality")
+    ]
 
     _use_variant(monkeypatch, reranker)
     result = runner.invoke(app, command)

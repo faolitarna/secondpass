@@ -7,7 +7,7 @@ from statistics import fmean
 from secondpass.call_log import read_call_log, run_cost
 from secondpass.comparison import Quality, compare
 from secondpass.evaluate import NDCG, Evaluation
-from secondpass.first_stage import LOCAL_RUN_NAME
+from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
 from secondpass.latency import (
     LATENCY_COLUMNS,
     LATENCY_NOTE,
@@ -18,6 +18,14 @@ from secondpass.latency import (
 from secondpass.variant_measurements import VariantMeasurements
 from secondpass.variant_runs import VariantRun, legacy_run
 from secondpass.variants import VariantName, is_variant
+
+_METHOD_LABELS = {
+    LOCAL_RUN_NAME: "Local BM25",
+    PUBLISHED_RUN_NAME: "Published BM25",
+    VariantName.local_bge: "BGE reranker",
+    VariantName.openrouter_cohere: "Cohere",
+    VariantName.openrouter_typesafe_jev: "Jev",
+}
 
 
 def variant_report_data(
@@ -102,6 +110,8 @@ def render_report(
     env = Environment(
         loader=PackageLoader("secondpass"),
         autoescape=select_autoescape(["html", "j2"]),
+        trim_blocks=True,
+        lstrip_blocks=True,
     )
     rows = _quality_rows(evaluation, costs, runs or {})
     methods = [
@@ -109,12 +119,30 @@ def render_report(
         for row in rows
         if row.name == LOCAL_RUN_NAME or is_variant(row.name)
     ]
+    comparisons = compare(methods)
+    comparison_groups = (
+        (
+            "Local BM25 vs rerankers",
+            [pair for pair in comparisons if pair.first == LOCAL_RUN_NAME],
+        ),
+        (
+            "Reranker vs reranker",
+            [pair for pair in comparisons if pair.first != LOCAL_RUN_NAME],
+        ),
+    )
     return env.get_template("report.html.j2").render(
         subset=evaluation.subset,
         query_count=len(evaluation.query_ids),
         metrics=evaluation.metrics,
         rows=rows,
-        comparisons=compare(methods),
+        method_labels={
+            row.name: _METHOD_LABELS[row.name]
+            for row in rows
+            if row.name in _METHOD_LABELS
+        },
+        comparison_groups=[
+            (title, pairs) for title, pairs in comparison_groups if pairs
+        ],
         latency_columns=(*LATENCY_COLUMNS, "Cost"),
         latency_cells=[
             (*latency_cells(row), _format_cost(row.cost)) for row in latency_rows

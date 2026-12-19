@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from bs4 import BeautifulSoup
+
 from secondpass import paths
 from secondpass.call_log import Attempt, Usage, append_attempt
 from secondpass.evaluate import Evaluation, evaluate
@@ -11,6 +13,15 @@ from secondpass.variant_runs import VariantRun
 from secondpass.variants import VariantName
 
 QRELS = [("q1", "d1", 3), ("q1", "d2", 0)]
+
+
+def _rows(html: str, section: str) -> list[list[str]]:
+    return [
+        [cell.get_text(" ", strip=True) for cell in row.select("th, td")]
+        for row in BeautifulSoup(html, "html.parser").select(
+            f"#{section} tr:not(.comparison-group)"
+        )
+    ]
 
 
 def test_report_has_one_row_per_run_with_the_mean_of_each_metric() -> None:
@@ -26,10 +37,11 @@ def test_report_has_one_row_per_run_with_the_mean_of_each_metric() -> None:
 
     html = render_report(evaluation, {"perfect": 0.0123, "empty": None}, [])
 
-    assert "<th>nDCG@10</th><th>Cost</th>" in html
-    assert "<tr><td>perfect</td><td>1</td><td>1.000</td><td>$0.0123</td>" in html
-    assert "<tr><td>empty</td><td>1</td><td>0.000</td><td>unknown</td>" in html
-    assert "1 queries" in html
+    header, perfect, empty = _rows(html, "quality")
+    assert header[:4] == ["Method", "Runs", "Mean nDCG@10", "Cost (USD)"]
+    assert perfect[:4] == ["perfect", "1", "1.000", "$0.0123"]
+    assert empty[:4] == ["empty", "1", "0.000", "unknown"]
+    assert "1 query" in html
 
 
 def test_report_escapes_run_names() -> None:
@@ -69,15 +81,32 @@ def test_report_shows_the_latency_table_apart_from_the_quality_table() -> None:
     html = render_report(_evaluation(), {}, rows)
 
     assert html.count("<table>") == 2
-    assert (
-        "<th>Run</th><th>n</th><th>p50</th><th>p95</th><th>cold start</th>"
-        "<th>retries</th><th>load time</th><th>hardware</th><th>UTC window</th>"
-    ) in html
-    assert (
-        "<tr><td>perfect</td><td>9</td><td>1.50 s</td><td>2.25 s</td><td>7.00 s</td>"
-        "<td>2</td><td>-</td><td>-</td>"
-        "<td>2026-12-18 10:00:00 to 10:05:00</td><td>$0.0123</td></tr>"
-    ) in html
+    assert BeautifulSoup(html, "html.parser").select_one("#latency details") is not None
+    headers, values = _rows(html, "latency")
+    assert headers == [
+        "Run",
+        "n",
+        "p50",
+        "p95",
+        "cold start",
+        "retries",
+        "load time",
+        "hardware",
+        "UTC window",
+        "Cost",
+    ]
+    assert values == [
+        "perfect",
+        "9",
+        "1.50 s",
+        "2.25 s",
+        "7.00 s",
+        "2",
+        "-",
+        "-",
+        "2026-12-18 10:00:00 to 10:05:00",
+        "$0.0123",
+    ]
     assert "Only the successful attempt of a Query counts" in html
 
 
@@ -147,17 +176,25 @@ def test_report_distinguishes_run_ranges_from_per_query_changes() -> None:
 
     html = render_report(evaluation, {}, [], runs)
 
-    assert (
-        f"<td>{variant}</td><td>2</td><td>0.500</td><td>-</td>"
-        "<td>0.500</td><td>0.500</td><td>1.000</td>"
-    ) in html
-    assert (
-        f"<td>{LOCAL_RUN_NAME}</td><td>{variant}</td><td>+0.000</td>"
-        "<td>1</td><td>0</td><td>1</td><td>1</td>"
-    ) in html
-    comparisons = html.split("<h2>Head-to-head comparisons</h2>")[1]
-    assert comparisons.count("<tr><td>") == 6
-    assert PUBLISHED_RUN_NAME not in comparisons
+    assert ["Cohere", "2", "0.500", "-", "0.500–0.500", "1.000"] in _rows(
+        html, "quality"
+    )
+    comparisons = _rows(html, "comparisons")[1:]
+    assert ["Local BM25", "Cohere", "+0.000", "1", "0", "1", "1"] in comparisons
+    assert len(comparisons) == 6
+    groups = BeautifulSoup(html, "html.parser").select("#comparisons tbody")
+    assert [
+        heading.get_text()
+        for group in groups
+        for heading in group.select("th[scope=rowgroup]")
+    ] == [
+        "Local BM25 vs rerankers",
+        "Reranker vs reranker",
+    ]
+    assert [len(group.select("tr:has(td)")) for group in groups] == [3, 3]
+    assert all("Published BM25" not in row for row in comparisons)
+    method_ids = BeautifulSoup(html, "html.parser").select(".method-ids code")
+    assert variant in [method.get_text() for method in method_ids]
 
 
 def test_report_corrects_the_p_values_across_six_pairs() -> None:
@@ -181,7 +218,6 @@ def test_report_corrects_the_p_values_across_six_pairs() -> None:
 
     # For differences [1, 1, 1, 0], t = 3 with 3 degrees of freedom.
     # Holm multiplies this p-value by 4, after the two zero p-values.
-    assert (
-        f"<td>{VariantName.local_bge}</td><td>{VariantName.openrouter_cohere}</td>"
-        "<td>+0.750</td><td>3</td><td>1</td><td>0</td><td>0.231</td>"
-    ) in html
+    assert ["BGE reranker", "Cohere", "+0.750", "3", "1", "0", "0.231"] in _rows(
+        html, "comparisons"
+    )
