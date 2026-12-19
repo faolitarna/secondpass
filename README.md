@@ -47,9 +47,9 @@ shows its options.
 Each command takes `--subset development` (the default: the 10 queries of
 `subsets/development.txt`) or `--subset all-judged` (the 97 judged queries).
 
-Use `rerank --passes N` to run a Variant N times. Run the same command to
+Use `rerank --runs N` to make N Runs of a Variant. Run the same command to
 resume. To start over, move the Variant’s `current` folder out of
-`local/runs/<subset>/<variant>/`. Keep the parent folder.
+`local/runs/<subset>/<variant>/`.
 
 `results/<subset>/` holds `scores.json`, First stage measurements, and
 `report.html`. Run files, Call logs, and Variant measurements go to

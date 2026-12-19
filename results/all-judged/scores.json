@@ -306,9 +306,9 @@
         ]
       }
     },
-    "pass-0001-e6c9522781684ddca7cb1b2bb89b15c2": {
+    "run-0001-e6c9522781684ddca7cb1b2bb89b15c2": {
       "variant": "local-baai-bge-reranker-v2-m3",
-      "pass_number": 1,
+      "run_number": 1,
       "scores": {
         "nDCG@10": [
           0.932137695095134,
@@ -411,9 +411,9 @@
         ]
       }
     },
-    "pass-0002-cd05c676a15e4cdaa67468cc54461bb9": {
+    "run-0002-cd05c676a15e4cdaa67468cc54461bb9": {
       "variant": "local-baai-bge-reranker-v2-m3",
-      "pass_number": 2,
+      "run_number": 2,
       "scores": {
         "nDCG@10": [
           0.932137695095134,
@@ -516,9 +516,9 @@
         ]
       }
     },
-    "pass-0003-8622e22d9196462192aa7e9e0dabc2fa": {
+    "run-0003-8622e22d9196462192aa7e9e0dabc2fa": {
       "variant": "local-baai-bge-reranker-v2-m3",
-      "pass_number": 3,
+      "run_number": 3,
       "scores": {
         "nDCG@10": [
           0.932137695095134,
@@ -621,9 +621,9 @@
         ]
       }
     },
-    "pass-0001-e63acaf0f6aa427291267e5d1bd91941": {
+    "run-0001-e63acaf0f6aa427291267e5d1bd91941": {
       "variant": "openrouter-cohere-rerank-5-pro",
-      "pass_number": 1,
+      "run_number": 1,
       "scores": {
         "nDCG@10": [
           1.0,
@@ -726,9 +726,9 @@
         ]
       }
     },
-    "pass-0002-529e427721064a83abf1549d530402c2": {
+    "run-0002-529e427721064a83abf1549d530402c2": {
       "variant": "openrouter-cohere-rerank-5-pro",
-      "pass_number": 2,
+      "run_number": 2,
       "scores": {
         "nDCG@10": [
           1.0,
@@ -831,9 +831,9 @@
         ]
       }
     },
-    "pass-0003-f8dad98592c94131852d38cdc7becf43": {
+    "run-0003-f8dad98592c94131852d38cdc7becf43": {
       "variant": "openrouter-cohere-rerank-5-pro",
-      "pass_number": 3,
+      "run_number": 3,
       "scores": {
         "nDCG@10": [
           1.0,
@@ -936,9 +936,9 @@
         ]
       }
     },
-    "pass-0001-08009d6d5a4f4b44bc68dc48260bda77": {
+    "run-0001-08009d6d5a4f4b44bc68dc48260bda77": {
       "variant": "openrouter-typesafe-jev-1.14",
-      "pass_number": 1,
+      "run_number": 1,
       "scores": {
         "nDCG@10": [
           0.9392148330510315,
@@ -1041,9 +1041,9 @@
         ]
       }
     },
-    "pass-0002-848882ed88f6400cb4473a5b8373ef5c": {
+    "run-0002-848882ed88f6400cb4473a5b8373ef5c": {
       "variant": "openrouter-typesafe-jev-1.14",
-      "pass_number": 2,
+      "run_number": 2,
       "scores": {
         "nDCG@10": [
           0.9339091084314125,
@@ -1146,9 +1146,9 @@
         ]
       }
     },
-    "pass-0003-6728b7638e5340669d6bf3463053a478": {
+    "run-0003-6728b7638e5340669d6bf3463053a478": {
       "variant": "openrouter-typesafe-jev-1.14",
-      "pass_number": 3,
+      "run_number": 3,
       "scores": {
         "nDCG@10": [
           0.9392148330510315,
