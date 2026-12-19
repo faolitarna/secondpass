@@ -4,7 +4,7 @@ This note examines how to explain a change in ranking quality for #11 (Full qual
 It separates the effect of Candidate selection from the effect of ordering.
 All examples use invented numbers.
 
-Status: draft.
+Status: reviewed.
 
 ## Research question and experiment constraints
 
