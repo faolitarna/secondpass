@@ -454,6 +454,18 @@ def _fonts() -> str:
     return "\n".join(css)
 
 
+def quality_chart_png(data: ReportData) -> bytes | None:
+    """The report's quality chart on white, so it reads in light and dark themes."""
+    if not data.variants:
+        return None
+    import vl_convert as vlc
+
+    from secondpass.report_charts import chart_specs
+
+    spec = chart_specs(data)["quality"] | {"background": "white"}
+    return vlc.vegalite_to_png(spec, scale=2, allowed_base_urls=[])
+
+
 def render_report(data: ReportData, *, interactive: bool = False) -> str:
     """Render quality per method, paired comparisons, and latency per Run."""
     from jinja2 import Environment, PackageLoader, select_autoescape

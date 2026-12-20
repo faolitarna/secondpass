@@ -298,7 +298,7 @@ def evaluate(
     from secondpass import trec_dl
     from secondpass.evaluate import RunDetails
     from secondpass.evaluate import evaluate as evaluate_runs
-    from secondpass.report import read_report_data, render_report
+    from secondpass.report import quality_chart_png, read_report_data, render_report
 
     try:
         first_stage_paths, variants = _evaluation_inputs(subset)
@@ -343,6 +343,9 @@ def evaluate(
     interactive = paths.interactive_report_file(subset)
     interactive.parent.mkdir(parents=True, exist_ok=True)
     interactive.write_text(render_report(data, interactive=True))
+    chart = quality_chart_png(data)
+    if chart is not None:
+        paths.quality_chart_file(subset).write_bytes(chart)
     console.print(f"Wrote {out}.")
     console.print(f"Report: {report.as_uri()}")
     console.print(f"Interactive: {interactive.as_uri()}")

@@ -433,6 +433,7 @@ def test_evaluate_shows_no_latency_table_without_variant_runs(pipeline: Path) ->
     assert result.exit_code == 0, result.output
     assert "Latency" not in result.output
     assert "Latency" not in paths.report_file("development").read_text()
+    assert not paths.quality_chart_file("development").exists()
 
 
 def test_the_cohere_variant_stops_without_an_api_key(
@@ -621,6 +622,7 @@ def test_reports_show_quality_and_examples_without_any_text(
     assert "text of " not in html + scores + interactive + result.output
     assert _one_line(result.output).startswith("Wrote")
     assert "━" not in result.output
+    assert paths.quality_chart_file(subset).read_bytes().startswith(b"\x89PNG")
     assert "<script" not in html
     assert "data:font/woff2" in html and "data:font/woff2" in interactive
     assert "vegaEmbed" in interactive and "chart-specs" in interactive

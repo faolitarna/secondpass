@@ -8,6 +8,12 @@ This project measures when the second pass pays off. It compares a local
 cross-encoder, a dedicated reranker and a general decision model on existing
 search datasets. The last two go through OpenRouter.
 
+<img src="results/all-judged/quality.png" alt="Mean nDCG@10 on the 97 judged queries: local BM25 0.493, BGE reranker 0.710, Cohere 0.729, Jev 0.726, oracle order of the same candidates 0.887." width="680">
+
+Each reranker reorders the same 100 BM25 candidates. The
+[report](results/all-judged/report.html) adds cost, latency,
+consistency and significance.
+
 Work is tracked in GitHub Issues. Research notes are in `research/`. See
 `AGENTS.md` for the research question, and
 `docs/reranker-comparison-design-and-predictions.md` for the design of the

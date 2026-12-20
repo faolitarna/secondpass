@@ -60,6 +60,11 @@ def report_file(subset: str) -> Path:
     return RESULTS_DIR / subset / "report.html"
 
 
+def quality_chart_file(subset: str) -> Path:
+    """The quality chart as a picture, for the README."""
+    return RESULTS_DIR / subset / "quality.png"
+
+
 def interactive_report_file(subset: str) -> Path:
     return LOCAL_DIR / "reports" / subset / "report.html"
 
