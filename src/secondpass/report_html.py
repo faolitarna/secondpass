@@ -65,7 +65,7 @@ def finding_texts(findings: Findings | None) -> list[tuple[str, str]]:
     """Each key finding as its value and the statement that the data supports."""
     if findings is None:
         return []
-    variant_count = len(findings.changes)
+    variant_count = findings.variant_count
     description = f"change in mean {NDCG} relative to local BM25."
     improved = findings.significant_improvements
     if improved is not None:

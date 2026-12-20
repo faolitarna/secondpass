@@ -1,4 +1,7 @@
-"""Calculate what the report shows: numbers and facts, with no formatted text."""
+"""Calculate what the report shows: numbers, facts and Run labels.
+
+No sentences and no number formats: `report_html` writes those.
+"""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -158,6 +161,7 @@ class Findings:
     `latency` is `None` unless every Variant has a median latency.
     """
 
+    variant_count: int
     changes: tuple[float, ...]
     significant_improvements: int | None
     headroom_shares: tuple[float, ...]
@@ -223,7 +227,7 @@ class ReportData:
     latency_rows: tuple[LatencyRow, ...]
     runs: Mapping[str, Run] = field(default_factory=dict)
 
-    @property
+    @cached_property
     def examples(self) -> tuple[Example | None, ...]:
         return select_examples(self.evaluation, self.runs, self.evaluation.grades)
 
@@ -382,6 +386,7 @@ class ReportData:
             pair for pair in self.bm25_comparisons if pair.adjusted_p_value is not None
         ]
         return Findings(
+            variant_count=len(rows),
             changes=tuple(row.change for row in rows),
             significant_improvements=(
                 self.significant_improvements if len(tested) == len(rows) else None

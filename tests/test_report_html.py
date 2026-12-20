@@ -217,6 +217,7 @@ def test_report_data_is_read_once_from_the_files_of_each_variant_run(
 
 
 _FINDINGS = Findings(
+    variant_count=1,
     changes=(1 / 6,),
     significant_improvements=None,
     headroom_shares=(0.25,),
@@ -224,7 +225,7 @@ _FINDINGS = Findings(
     wins=(1,),
     query_count=3,
 )
-_TWO_VARIANTS = replace(_FINDINGS, changes=(0.1, 0.3), wins=(1, 2))
+_TWO_VARIANTS = replace(_FINDINGS, variant_count=2, changes=(0.1, 0.3), wins=(1, 2))
 
 
 def test_findings_without_tests_or_latency_count_the_improved_queries() -> None:
@@ -272,3 +273,10 @@ def test_findings_compare_the_fastest_reranker_with_a_cheaper_api() -> None:
 
 def test_no_findings_without_variants() -> None:
     assert finding_texts(None) == []
+
+
+def test_findings_without_headroom_or_a_known_cost() -> None:
+    lead = LatencyLead(2.5, (RunLabel(VariantName.local_bge),), None, None)
+    texts = finding_texts(replace(_FINDINGS, headroom_shares=(), latency=lead))
+    assert texts[1] == ("No headroom", "Local BM25 already matches the oracle.")
+    assert texts[2] == ("2.500 s", "median latency.")

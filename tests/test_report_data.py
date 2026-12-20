@@ -80,6 +80,7 @@ def test_findings_omit_missing_measurements_and_unavailable_tests() -> None:
     assert findings.headroom_shares == pytest.approx((0.25,))
     assert findings.latency is None
     assert (findings.wins, findings.query_count) == ((1,), 3)
+    assert findings.variant_count == 1
 
 
 def test_findings_count_only_significant_improvements_over_baseline() -> None:
@@ -205,3 +206,45 @@ def test_headroom_counts_losses_even_when_local_bm25_matches_the_oracle() -> Non
     assert round(result.change, 6) == -0.092268
     assert result.share is not None
     assert round(result.share, 6) == -0.5
+
+
+def test_local_bm25_means_are_missing_without_its_run() -> None:
+    data = ReportData(_evaluation(), ())
+    assert data.local_bm25_mean("nDCG@10") == pytest.approx(1 / 3)
+    other = evaluate(
+        {"other": {"a": [ScoredCandidate("d", 1.0)]}},
+        [("a", "d", 3)],
+        "development",
+        ["a"],
+    )
+    assert ReportData(other, ()).local_bm25_mean("nDCG@10") is None
+
+
+def test_significance_counts_split_bm25_and_reranker_comparisons() -> None:
+    query_ids = [f"q{number}" for number in range(8)]
+    hit = {query: [ScoredCandidate("d1", 1.0)] for query in query_ids}
+    miss = {query: [] for query in query_ids}
+    evaluation = evaluate(
+        {
+            LOCAL_RUN_NAME: miss,
+            VariantName.local_bge: hit,
+            VariantName.openrouter_cohere: hit,
+            VariantName.openrouter_typesafe_jev: miss,
+        },
+        [(query, "d1", 3) for query in query_ids],
+        "development",
+        query_ids,
+    )
+    data = ReportData(evaluation, ())
+    assert len(data.bm25_comparisons) == 3
+    assert len(data.reranker_comparisons) == 3
+    assert data.has_adjusted_p_values
+    # Identical scores give no p-value, so only the hit-against-miss pairs count.
+    assert data.significant_improvements == 2
+    assert data.significant_reranker_differences == 2
+
+
+def test_format_cost_marks_an_unknown_cost() -> None:
+    from secondpass.call_log import format_cost
+
+    assert (format_cost(0.0123), format_cost(None)) == ("$0.0123", "unknown")

@@ -1,8 +1,9 @@
 """Exploratory examples in the report."""
 
 from secondpass.evaluate import RunDetails, evaluate
+from secondpass.examples import TITLES
 from secondpass.first_stage import LOCAL_RUN_NAME
-from secondpass.report_data import ReportData
+from secondpass.report_data import RankMove, ReportData
 from secondpass.runs import Run, ScoredCandidate
 
 
@@ -57,3 +58,13 @@ def test_zero_headroom_keeps_the_loss_but_has_no_percentage() -> None:
     assert result.share is None
     gain, loss, gap = report.examples
     assert gain is None and loss and gap
+
+
+def test_one_query_and_run_form_one_group_with_its_largest_moves() -> None:
+    report = _report("bacd", "abcd", "dcba")
+    groups = report.example_groups
+    assert [[title for title, _ in group] for group in groups] == [
+        [TITLES[0]],
+        [TITLES[1], TITLES[2]],
+    ]
+    assert report.largest_moves == (RankMove(True, 2, 1), RankMove(False, 1, 3))
