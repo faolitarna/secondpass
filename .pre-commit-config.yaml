@@ -12,7 +12,7 @@ repos:
       - id: code-checks
         name: code checks
         language: system
-        entry: ./run-code-checks
+        entry: mise exec -- ./run-code-checks
         pass_filenames: false
         always_run: true
       - id: audit
