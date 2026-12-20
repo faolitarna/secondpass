@@ -139,6 +139,14 @@ change touches no hypothesis.
   is read as USD; this is an inference from the credit docs of OpenRouter. If
   a response has no cost, the report shows the cost as unknown. The local
   Variant counts as $0, with its run time.
+- Variant comparisons (2026-12-20). For #16 (Report: charts and export),
+  the owner chose pooled percentiles (“approved”). Remove the cold
+  start from each Run before pooling successful Call times by Variant.
+  Calculate p50 and p95 from the pooled times. Keep per-Run values in the
+  appendix. For the API cost per 1,000 Query executions, sum the unrounded
+  charges across completed Runs, including billed retries. Divide by the
+  number of Query executions across those Runs. Multiply the result by 1,000.
+  Retries do not increase the denominator.
 - Run-to-run noise (2026-12-20). Each Variant runs three times in the full
   experiment. This includes the local BGE Variant. The owner clarified
   during the grilling of #11 (Full quality metrics), “BGE runs 3 times too”.
@@ -154,7 +162,7 @@ owner: "Yes I want to merge them." (2026-12-13)
 - The report is HTML from a Jinja2 template, with Altair charts. The owner:
   "html file as output … good practices for data visualisation"; on Altair:
   "let's us altair, nice".
-- #11 (Full quality metrics) extends the single HTML report (2026-12-20).
+- Both reports retain the examples from #11 (Full quality metrics) (2026-12-20).
   The report includes up to three exploratory examples across all completed Runs.
   They illustrate the largest improvement, the largest regression and the
   most remaining headroom. Each example shows one actual Run and at most
@@ -167,6 +175,14 @@ owner: "Yes I want to merge them." (2026-12-13)
   Git ignores the local interactive file with Vega embedded. An exported file
   with SVG charts via vl-convert is committed. Run files and document text
   are not committed. The owner (2026-12-12): "I don't want them on git."
+- Report layout (2026-12-20). The owner chose the three findings from
+  prototype B and the side-by-side layout from C (“I want to go with that
+  combination.”). Both offline reports use one architecture diagram and
+  four charts. The first chart compares mean quality with local BM25 and
+  its oracle. Two scatter plots compare quality with API cost and median
+  latency. The fourth chart shows the change from local BM25 for each
+  Query. The local report links the highlights across related charts.
+  Only the terminal shows original Query and Document text.
 
 ## Hypotheses and predictions
 

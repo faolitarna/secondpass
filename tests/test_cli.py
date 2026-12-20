@@ -399,6 +399,9 @@ def test_evaluate_writes_the_report_and_prints_its_link(pipeline: Path) -> None:
     report = paths.report_file("development")
     assert report.exists()
     assert report.as_uri() in _one_line(result.output)
+    interactive = paths.LOCAL_DIR / "reports/development/report.html"
+    assert interactive.is_file()
+    assert interactive.as_uri() in _one_line(result.output)
 
 
 def _report_rows(section: str) -> list[list[str]]:
@@ -633,7 +636,14 @@ def test_quality_and_examples_match_without_exporting_text(
         assert value in html and value in result.output
     assert "text of relevant" in result.output
     assert f"text of {min(_development_query_ids())}" in result.output
-    assert "text of " not in html + scores
+    interactive = paths.interactive_report_file(subset).read_text()
+    assert "text of " not in html + scores + interactive
+    assert "<script" not in html
+    assert "data:font/woff2" in html and "data:font/woff2" in interactive
+    assert "vegaEmbed" in interactive and "chart-specs" in interactive
+    assert "+0.369" in interactive
+    assert runner.invoke(app, ["evaluate", "--subset", subset]).exit_code == 0
+    assert paths.report_file(subset).read_text() == html
 
 
 def test_evaluate_rejects_a_variant_that_changed_the_candidates(

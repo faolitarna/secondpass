@@ -1,0 +1,58 @@
+from bs4 import BeautifulSoup
+
+from secondpass.call_log import Attempt, Usage
+from secondpass.evaluate import RunDetails, evaluate
+from secondpass.first_stage import LOCAL_RUN_NAME
+from secondpass.latency import LatencyRow, latency_of
+from secondpass.report import ReportData, render_report
+from secondpass.runs import ScoredCandidate
+from secondpass.variants import VariantName
+
+
+def _report(cost: float | None = 0.003) -> ReportData:
+    relevant = [ScoredCandidate("d1", 1.0)]
+    evaluation = evaluate(
+        {
+            LOCAL_RUN_NAME: {"a": relevant, "b": [], "c": []},
+            "first": {"a": [], "b": relevant, "c": relevant},
+        },
+        [(q, "d1", 3) for q in "abc"],
+        "development",
+        list("abc"),
+        run_details={"first": RunDetails(VariantName.openrouter_cohere, 1)},
+    )
+    latency = latency_of(
+        [
+            Attempt(q, t, "ok", Usage(0.001), {}, None)
+            for q, t in zip("abc", (99.0, 0.3, 0.7), strict=True)
+        ]
+    )
+    return ReportData(evaluation, (LatencyRow("first", latency, None, cost),))
+
+
+def test_quality_chart_labels_score_and_gain() -> None:
+    html = BeautifulSoup(render_report(_report()), "html.parser")
+    chart = html.select_one("#chart-quality svg")
+    assert chart is not None
+    assert "0.667" in chart.get_text()
+    assert "+0.333" in chart.get_text()
+    assert "BM25  0.333" in chart.get_text()
+
+
+def test_efficiency_charts_show_actual_rates_and_skip_unknown_costs() -> None:
+    html = BeautifulSoup(render_report(_report()), "html.parser")
+    for name, value in (("cost", ": $1;"), ("latency", ": 0.5;")):
+        point = html.select_one(f'#chart-{name} svg [aria-label*="Method: Cohere"]')
+        assert point is not None
+        assert value in str(point["aria-label"])
+    unknown = BeautifulSoup(render_report(_report(None)), "html.parser")
+    assert not unknown.select("#chart-cost svg")
+
+
+def test_distribution_preserves_one_signed_difference_per_query() -> None:
+    html = BeautifulSoup(render_report(_report()), "html.parser")
+    marks = html.select('#chart-distribution svg [aria-label*="Query:"]')
+    assert len(marks) == 3
+    labels = [str(mark["aria-label"]) for mark in marks]
+    assert any("Query: a" in label and "−1.000" in label for label in labels)
+    assert any("Query: c" in label and "+1.000" in label for label in labels)

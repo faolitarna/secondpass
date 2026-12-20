@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import cached_property
 from math import fsum
 from statistics import fmean
 from typing import override
@@ -21,6 +22,7 @@ from secondpass.latency import (
     LatencyRow,
     latency_cells,
     latency_of,
+    percentiles,
 )
 from secondpass.runs import Run
 from secondpass.variant_measurements import VariantMeasurements
@@ -92,16 +94,21 @@ class QualityRow:
     label: RunLabel
     quality: Quality
     mean: float
-    cost: str
+    total_cost: float | None
+    has_cost_data: bool
+
+    @property
+    def cost(self) -> str:
+        return format_cost(self.total_cost) if self.has_cost_data else "-"
 
 
-def _total_cost(names: Sequence[str], costs: Mapping[str, float | None]) -> str:
-    billed = [costs[name] for name in names if name in costs]
-    if not billed:
-        return "-"
-    if any(cost is None for cost in billed):
-        return "unknown"
-    return format_cost(sum(cost for cost in billed if cost is not None))
+def _total_cost(
+    names: Sequence[str], costs: Mapping[str, float | None]
+) -> float | None:
+    charges = [costs.get(name) for name in names]
+    if None in charges:
+        return None
+    return fsum(cost for cost in charges if cost is not None)
 
 
 def _quality_rows(
@@ -116,16 +123,34 @@ def _quality_rows(
             ),
             fmean(evaluation.mean(run, NDCG) for run in names),
             _total_cost(names, costs),
+            any(name in costs for name in names),
         )
         for method, names in _methods(evaluation).items()
     ]
 
 
+def _span(values: Sequence[float], spec: str) -> str:
+    low = format(min(values), spec)
+    high = format(max(values), spec)
+    return low if low == high else f"{low} to {high}"
+
+
 @dataclass(frozen=True)
-class Improvement:
+class VariantSummary:
+    """Compare one Variant with local BM25 over all completed Runs."""
+
     label: RunLabel
     change: float
     share: float | None
+    mean: float
+    cost_per_1000: float | None
+    p50: float | None
+    p95: float | None
+    per_query: tuple[float, ...]
+    run_means: tuple[float, ...]
+    wins: int
+    ties: int
+    losses: int
 
 
 @dataclass(frozen=True)
@@ -150,14 +175,19 @@ class ReportData:
         """The cost of each Variant Run in USD, `None` when it is unknown."""
         return {row.run_name: row.cost for row in self.latency_rows}
 
-    @property
+    @cached_property
     def quality_rows(self) -> list[QualityRow]:
         """The quality and the total cost of each method, in Evaluation order."""
         return _quality_rows(self.evaluation, self.costs)
 
     @property
-    def improvements(self) -> list[Improvement]:
-        """Average completed Runs within each Query before comparing to local BM25."""
+    def improvements(self) -> list[VariantSummary]:
+        """Rows used in the terminal improvement table."""
+        return self.variants
+
+    @cached_property
+    def variants(self) -> list[VariantSummary]:
+        """Average quality per Query. Pool warm calls but bill cold starts too."""
         evaluation = self.evaluation
         if not evaluation.run_details or LOCAL_RUN_NAME not in evaluation.run_names:
             return []
@@ -165,25 +195,89 @@ class ReportData:
         oracle = evaluation.per_query(LOCAL_RUN_NAME, ORACLE)
         headroom = fsum(oracle[q] - score for q, score in baseline.items())
         variants = {details.variant for details in evaluation.run_details.values()}
+        methods = _methods(evaluation)
         results = []
         for row in self.quality_rows:
-            if row.label.method in variants:
-                change = fsum(
-                    score - local
-                    for score, local in zip(
-                        row.quality.per_query, baseline.values(), strict=True
-                    )
+            if row.label.method not in variants:
+                continue
+            names = methods[row.label.method]
+            scores = row.quality.per_query
+            changes = [
+                score - base
+                for score, base in zip(scores, baseline.values(), strict=True)
+            ]
+            change = fsum(changes)
+            times = [
+                seconds
+                for run in self.latency_rows
+                if run.run_name in names
+                for seconds in run.latency.warm_seconds
+            ]
+            p50, p95 = percentiles(times)
+            rate = None
+            if row.total_cost is not None:
+                rate = 1000 * row.total_cost / (len(names) * len(scores))
+            results.append(
+                VariantSummary(
+                    row.label,
+                    change / len(scores),
+                    change / headroom if headroom else None,
+                    row.mean,
+                    rate,
+                    p50,
+                    p95,
+                    scores,
+                    tuple(map(fmean, row.quality.runs)),
+                    wins=sum(d > 0 for d in changes),
+                    ties=changes.count(0),
+                    losses=sum(d < 0 for d in changes),
                 )
-                results.append(
-                    Improvement(
-                        row.label,
-                        change / len(baseline),
-                        change / headroom if headroom else None,
-                    )
-                )
+            )
         return results
 
     @property
+    def findings(self) -> list[tuple[str, str]]:
+        """Pair each numerical lead with a statement supported by the available data."""
+        rows = self.variants
+        if not rows:
+            return []
+        description = f"change in mean {NDCG} relative to local BM25."
+        tests = [
+            (p.mean_difference, p.adjusted_p_value)
+            for p in self.comparisons
+            if p.first == LOCAL_RUN_NAME and p.adjusted_p_value is not None
+        ]
+        if len(tests) == len(rows):
+            better = sum(delta < 0 and p < 0.05 for delta, p in tests)
+            description += f" {better} of {len(rows)} rerankers improved significantly."
+        findings = [(_span([r.change for r in rows], "+.3f"), description)]
+        shares = [r.share for r in rows if r.share is not None]
+        if shares:
+            findings.append(
+                (_span(shares, ".1%"), "of the gap to the local oracle closed.")
+            )
+        else:
+            findings.append(("No headroom", "Local BM25 already matches the oracle."))
+        medians = [r.p50 for r in rows if r.p50 is not None]
+        rates = [r.cost_per_1000 for r in rows if r.cost_per_1000 is not None]
+        if len(medians) == len(rows):
+            description = "median latency."
+            if len(rates) == len(rows):
+                description += (
+                    f" API charges per 1,000 queries were ${_span(rates, '.2f')}."
+                )
+            findings.append((f"{_span(medians, '.3f')} s", description))
+        else:
+            wins = _span([r.wins for r in rows], ".0f")
+            findings.append(
+                (
+                    f"{wins} of {len(self.evaluation.query_ids)}",
+                    "queries improved over local BM25.",
+                )
+            )
+        return findings
+
+    @cached_property
     def comparisons(self) -> list[Comparison]:
         """The paired comparisons of Local BM25 and the Variants."""
         return compare(
@@ -286,7 +380,23 @@ def example_tables(data: ReportData) -> list[tuple[str, Example | None, str]]:
     return result
 
 
-def render_report(data: ReportData) -> str:
+def _fonts() -> str:
+    from base64 import b64encode
+    from importlib.resources import files
+
+    fonts = files("secondpass").joinpath("templates", "fonts")
+    css = ["/*" + fonts.joinpath("OFL.txt").read_text() + "*/"]
+    for family in ("Source Serif 4", "Source Sans 3"):
+        name = family.lower().replace(" ", "-")
+        encoded = b64encode(fonts.joinpath(f"{name}.woff2").read_bytes()).decode()
+        css.append(
+            f"@font-face{{font-family:'{family}';font-weight:200 900;"
+            f"src:url(data:font/woff2;base64,{encoded}) format('woff2')}}"
+        )
+    return "\n".join(css)
+
+
+def render_report(data: ReportData, *, interactive: bool = False) -> str:
     """Render quality per method, paired comparisons, and latency per Run."""
     from jinja2 import Environment, PackageLoader, select_autoescape
 
@@ -311,7 +421,29 @@ def render_report(data: ReportData) -> str:
             [row for row in comparisons if row[2].first != LOCAL_RUN_NAME],
         ),
     )
+    charts = {}
+    scripts = ""
+    if data.variants:
+        import vl_convert as vlc
+
+        from secondpass.report_charts import chart_specs
+
+        specs = chart_specs(data)
+        for key, spec in specs.items():
+            svg = "" if interactive else vlc.vegalite_to_svg(spec, allowed_base_urls=[])
+            charts[key] = f'<div class="chart" id="chart-{key}">{svg}</div>'
+        if interactive:
+            scripts = env.get_template("charts.js.j2").render(
+                specs=specs,
+                bundle=vlc.javascript_bundle("window.vegaEmbed = vegaEmbed;"),
+            )
     return env.get_template("report.html.j2").render(
+        charts=charts,
+        scripts=scripts,
+        fonts=_fonts(),
+        interactive=interactive,
+        variants=data.variants,
+        findings=data.findings,
         ndcg=NDCG,
         subset=evaluation.subset,
         query_count=len(evaluation.query_ids),
