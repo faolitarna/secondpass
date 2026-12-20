@@ -366,10 +366,8 @@ def run_scores(evaluation: Evaluation) -> ScoreTable:
     )
 
 
-def quality_tables(
-    data: ReportData, *, recall_percent: bool = False
-) -> list[ScoreTable]:
-    """Build the same score tables for the terminal and report."""
+def quality_tables(data: ReportData) -> list[ScoreTable]:
+    """The Run means and, when First stage Runs exist, their Candidate coverage."""
     evaluation = data.evaluation
     candidates = ScoreTable(
         "Candidate coverage and ranking ceiling",
@@ -377,48 +375,14 @@ def quality_tables(
         [
             (
                 str(run_label(evaluation, name)),
-                format(
-                    evaluation.mean(name, RECALL),
-                    ".1%" if recall_percent else ".3f",
-                ),
+                f"{evaluation.mean(name, RECALL):.1%}",
                 f"{evaluation.mean(name, ORACLE):.3f}",
             )
             for name in FIRST_STAGE_RUN_NAMES
             if name in evaluation.run_names
         ],
     )
-    improvements = ScoreTable(
-        "Improvement over local BM25",
-        ("Variant", f"Change in {NDCG}", "Headroom closed"),
-        [
-            (
-                str(row.label),
-                f"{row.change:+.3f}",
-                "undefined" if row.share is None else f"{row.share:.1%}",
-            )
-            for row in data.variants
-        ],
-    )
-    return [
-        table
-        for table in (run_scores(evaluation), candidates, improvements)
-        if table.rows
-    ]
-
-
-def example_tables(data: ReportData) -> list[tuple[str, Example | None, str]]:
-    result = []
-    for title, example in zip(TITLES, data.examples, strict=True):
-        summary = "No qualifying example."
-        if example:
-            label = run_label(data.evaluation, example.run_name)
-            summary = (
-                f"Query {example.query_id} · {label} · "
-                f"BM25 {example.baseline:.3f} · Run {example.score:.3f} · "
-                f"Oracle {example.oracle:.3f} · Change {example.improvement:+.3f}"
-            )
-        result.append((title, example, summary))
-    return result
+    return [table for table in (run_scores(evaluation), candidates) if table.rows]
 
 
 @dataclass(frozen=True)
@@ -455,9 +419,9 @@ def report_examples(data: ReportData) -> list[ReportExample]:
     return result
 
 
-def _example_answer(examples: Sequence[tuple[str, Example | None, str]]) -> str:
+def _example_answer(examples: Sequence[Example | None]) -> str:
     movements = []
-    for (_, example, _), direction in zip(examples[:2], (1, -1), strict=True):
+    for example, direction in zip(examples[:2], (1, -1), strict=True):
         if example is None:
             continue
         moved = max(
@@ -504,8 +468,8 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
     )
     evaluation = data.evaluation
     rows = data.quality_rows
-    score_tables = quality_tables(data, recall_percent=True)
-    examples = example_tables(data) if data.runs else []
+    score_tables = quality_tables(data)
+    examples = data.examples if data.runs else ()
     significant = [
         pair
         for pair in data.comparisons

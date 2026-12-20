@@ -331,20 +331,6 @@ def test_evaluate_asks_for_a_missing_first_stage_run_and_keeps_the_reranked_one(
     assert "Delete" not in result.output
 
 
-def test_evaluate_asks_for_retrieve_when_the_document_texts_are_missing(
-    pipeline: Path, reranker: SameScoreVariant
-) -> None:
-    runner.invoke(app, ["retrieve"])
-    runner.invoke(app, ["rerank"])
-    paths.document_texts_file("development", LOCAL_RUN_NAME).unlink()
-
-    result = runner.invoke(app, ["evaluate"])
-
-    assert result.exit_code == 1
-    assert "retrieve--subsetdevelopment" in _one_line(result.output)
-    assert "Delete" not in result.output
-
-
 class StopsAtSecondQuery(SameScoreVariant):
     """A fake Variant whose second Call fails with an error that no retry fixes."""
 
@@ -425,7 +411,7 @@ def test_report_shows_the_cost_of_each_variant_run(
     assert ["Local BM25", "1", "0.631", "-"] in quality
 
 
-def test_evaluate_prints_and_reports_the_latency_of_each_variant_run(
+def test_evaluate_reports_the_latency_of_each_variant_run(
     pipeline: Path, reranker: SameScoreVariant
 ) -> None:
     for command in ("retrieve", "rerank"):
@@ -434,9 +420,6 @@ def test_evaluate_prints_and_reports_the_latency_of_each_variant_run(
     result = runner.invoke(app, ["evaluate"])
 
     assert result.exit_code == 0, result.output
-    output = _one_line(result.output)
-    assert "Latency,developmentsubset" in output
-    assert "Onlythesuccessfulattemptofa" in output
     html = paths.report_file("development").read_text()
     assert _report_rows("latency")[0][:2] == ["BGE reranker · run 1", "9"]
     assert "Only the successful attempt of a Query counts" in html
@@ -602,7 +585,7 @@ def test_a_file_of_the_old_single_run_layout_stops_the_command(
 
 
 @pytest.mark.parametrize("subset", ["development", "all-judged"])
-def test_quality_and_examples_match_without_exporting_text(
+def test_reports_show_quality_and_examples_without_any_text(
     pipeline: Path,
     subset: str,
     monkeypatch: pytest.MonkeyPatch,
@@ -633,11 +616,11 @@ def test_quality_and_examples_match_without_exporting_text(
         "No qualifying example",
         "relevant",
     ):
-        assert value in html and value in result.output
-    assert "text of relevant" in result.output
-    assert f"text of {min(_development_query_ids())}" in result.output
+        assert value in html
     interactive = paths.interactive_report_file(subset).read_text()
-    assert "text of " not in html + scores + interactive
+    assert "text of " not in html + scores + interactive + result.output
+    assert _one_line(result.output).startswith("Wrote")
+    assert "━" not in result.output
     assert "<script" not in html
     assert "data:font/woff2" in html and "data:font/woff2" in interactive
     assert "vegaEmbed" in interactive and "chart-specs" in interactive

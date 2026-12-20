@@ -169,9 +169,8 @@ owner: "Yes I want to merge them." (2026-12-13)
   three Documents. The examples illustrate individual outcomes. The aggregate
   comparison uses the mean across Runs.
 
-  The HTML report shows numerical results and rank movements. The terminal
-  also shows the original Query and Document text. Evaluation uses
-  deterministic calculations and selection rules.
+  The HTML report shows numerical results and rank movements. Evaluation
+  uses deterministic calculations and selection rules.
 - #16 (Report: charts and export) introduces two files.
   Git ignores the local interactive file with Vega embedded. An exported file
   with SVG charts via vl-convert is committed. Run files and document text
@@ -184,12 +183,15 @@ owner: "Yes I want to merge them." (2026-12-13)
   its oracle. Two scatter plots compare quality with API cost and median
   latency. The fourth chart shows the change from local BM25 for each
   Query. The local report links the highlights across related charts.
-  Only the terminal shows original Query and Document text.
 - Reading order (2026-12-20). Each section answers its question beside its
   evidence. Limits answers in prose with the oracle ceiling. An Example that
   fills two titles appears once. Six collapsed appendix parts hold the
   definitions, Run measurements, coverage, full comparisons, per-Run cost
   and latency, and model IDs. The owner: "Approve the plan".
+- Terminal output (2026-12-20). `evaluate` prints only the files it wrote.
+  No output contains original Query or Document text; #25 (Interactive
+  exploration of individual Queries) covers its local inspection. The
+  owner: "Why repeating in terminal what ends up in the report?"
 
 ## Hypotheses and predictions
 

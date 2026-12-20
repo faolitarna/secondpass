@@ -25,12 +25,7 @@ from secondpass.report import format_cost
 from secondpass.rerank import VariantAdapter, make_variant_run
 from secondpass.runs import Run, read_run
 from secondpass.subset import subset_queries
-from secondpass.tables import (
-    difference_table,
-    first_stage_table,
-    latency_table,
-    print_quality,
-)
+from secondpass.tables import difference_table, first_stage_table
 from secondpass.variant_runs import (
     VariantRun,
     completed_runs,
@@ -299,9 +294,8 @@ def evaluate(
         ),
     ] = False,
 ) -> None:
-    """Score each run against the qrels and write the HTML report."""
+    """Score each run against the qrels and write the HTML reports."""
     from secondpass import trec_dl
-    from secondpass.document_texts import read_document_texts
     from secondpass.evaluate import RunDetails
     from secondpass.evaluate import evaluate as evaluate_runs
     from secondpass.report import read_report_data, render_report
@@ -342,14 +336,6 @@ def evaluate(
 
     out = paths.scores_file(subset)
     evaluation.save(out)
-    texts = (
-        read_document_texts(paths.document_texts_file(subset, LOCAL_RUN_NAME))
-        if variants
-        else {}
-    )
-    print_quality(console, data, queries, texts)
-    if data.latency_rows:
-        console.print(latency_table(data))
     if bm25_verification:
         console.print(difference_table(evaluation, queries))
     report = paths.report_file(subset)

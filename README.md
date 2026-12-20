@@ -80,8 +80,8 @@ again each time.
 
 ### Evaluation
 
-`evaluate` saves the scores for each Query in `scores.json`. The terminal and
-both reports show the same quality measurements.
+`evaluate` saves the scores for each Query in `scores.json`. Both reports
+show the same quality measurements. `evaluate` prints the paths it wrote.
 
 - For each Run, nDCG@10 measures how well the ranking puts Documents with high
   Grades first. Judged@10 shows the fraction of the first ten Documents that
@@ -100,7 +100,7 @@ The examples show the largest improvement, the largest regression and the
 most remaining headroom across individual Runs. Each example shows how up
 to three Documents changed rank. When one Query and Run is an example for
 two titles, the report shows it once, with one Document table for each
-title. Only the terminal shows the original Query and Document text.
+title.
 
 The main report shows the paired differences from local BM25 and between
 rerankers, with Holm-adjusted p-values. The appendix shows Run variation,
