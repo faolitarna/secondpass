@@ -69,7 +69,7 @@ def test_findings_omit_missing_measurements_and_unavailable_tests() -> None:
     assert (row.cost_per_1000, row.p50, row.p95) == (None, None, None)
     assert data.findings == [
         ("+0.167", "change in mean nDCG@10 relative to local BM25."),
-        ("25.0%", "of the gap to the local oracle closed."),
+        ("25.0%", "of the gap to the best possible order was closed."),
         ("1 of 3", "queries improved over local BM25."),
     ]
 
@@ -88,7 +88,7 @@ def test_findings_count_only_significant_improvements_over_baseline() -> None:
         run_details={name: RunDetails(name, 1) for name in VariantName},
     )
     data = read_report_data(evaluation, {})
-    assert "3 of 3" in data.findings[0][1]
+    assert "Every reranker improved significantly." in data.findings[0][1]
     assert len(data.findings) == 3
 
 

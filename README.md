@@ -58,9 +58,10 @@ resume. To start over, move the Variant’s `current` folder out of
 
 - Open `results/<subset>/report.html` to share the results. Its SVG charts
   work without JavaScript.
-- Open `local/reports/<subset>/report.html` with JavaScript enabled to
-  highlight a method across the cost and latency charts. Point to a Query
-  to compare it across the distributions.
+- Open `local/reports/<subset>/report.html` with JavaScript enabled. Point
+  to a method in the quality chart to see its Run scores. Point to a method
+  in a cost or latency chart to highlight it in both. Point to a Query to
+  compare it across the rerankers.
 
 The first `retrieve` downloads MS MARCO (about 1 GB, 3.8 GB unpacked), the
 Published run and Terrier's Java files (113 MB) into `local/`. Then it builds
@@ -97,12 +98,14 @@ both reports show the same quality measurements.
 
 The examples show the largest improvement, the largest regression and the
 most remaining headroom across individual Runs. Each example shows how up
-to three Documents changed rank. Only the terminal shows the original
-Query and Document text.
+to three Documents changed rank. When one Query and Run is an example for
+two titles, the report shows it once, with one Document table for each
+title. Only the terminal shows the original Query and Document text.
 
-Both reports show Run variation and statistical significance for paired
-comparisons. The overview gives
-API charges in USD per 1,000 Query executions. Billed retries add cost.
+The main report shows the paired differences from local BM25 and between
+rerankers, with Holm-adjusted p-values. The appendix shows Run variation,
+the full comparisons and the test method. The cost section gives API
+charges in USD per 1,000 Query executions. Billed retries add cost.
 Local computation incurs no API charge.
 
 For each Variant, the report pools successful Call times across completed

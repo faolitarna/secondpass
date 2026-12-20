@@ -4,7 +4,7 @@
   {%- else -%}
     {{ run_label.method }}
   {%- endif -%}
-  {%- if run_label.run_number is not none %} <span class="secondary">· run {{ run_label.run_number }}</span>{% endif -%}
+  {%- if run_label.run_number is not none %} · run {{ run_label.run_number }}{% endif -%}
 {%- endmacro -%}
 {% macro score_table(table) %}
     <h3>{{ table.title }}</h3>
@@ -19,6 +19,20 @@
       </table>
     </div>
 {% endmacro %}
+{% macro run_context(variant, local_methods) -%}
+  {{ "Local" if variant.label.method in local_methods else "API" }}
+  · {{ variant.run_means|length }} {{ "run" if variant.run_means|length == 1 else "runs" }}
+{%- endmacro %}
+{% macro adjusted_p(value) -%}
+  {%- if value is none -%}—
+  {%- else -%}
+    {%- set formatted = "%.3g"|format(value) -%}
+    {%- if "e" in formatted -%}
+      {{ formatted.split("e")[0] }} × 10<sup>{{ (formatted.split("e")[1]|int|string)|replace("-", "−") }}</sup>
+    {%- else -%}{{ formatted }}
+    {%- endif -%}
+  {%- endif -%}
+{%- endmacro %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -45,7 +59,7 @@
     &nbsp; / &nbsp; {{ query_count }} {{ "query" if query_count == 1 else "queries" }}</p>
   <h1>When does reranking pay off?</h1>
   {% if variants %}
-  <p class="lead">After a second pass over the same 100 search results, how much better are the top ten, and what does that improvement cost?</p>
+  <p class="lead">We measure top-ten quality, latency and API cost after reranking the same 100 search results.</p>
   <nav aria-label="Report sections">
     <a href="#gain">Quality</a><a href="#cost">Cost &amp; latency</a>
     <a href="#consistency">Consistency</a><a href="#reliability">Reliability</a>
@@ -59,35 +73,83 @@
     {% endfor %}
   </ul>
 
-  <section class="spread setup">
+  <section class="spread setup" aria-labelledby="setup-heading">
     <div>
-      <h2>Experimental setup</h2>
-      <p>Local BM25 retrieves 100 documents per query from MS MARCO.
-        We compare the original order with each reranker’s order across completed runs.</p>
+      <h2 id="setup-heading">Experimental setup</h2>
+      <p>For each TREC query, local BM25 searches MS MARCO. We score the original
+        ranking and each reranked version against the same relevance grades.</p>
     </div>
-    <div class="pipeline">
-      <div>BM25<br>Top 100</div>
-      <div>
-        {% for v in variants %}
-        <div>{{ v.label.method_text }} · {{ "local" if v.label.method in local_methods else "API" }}
-          · {{ v.run_means|length }} {{ "run" if v.run_means|length == 1 else "runs" }}</div>
+    {% set row_height = 44 %}
+    {% set diagram_height = (variants|length + 1) * row_height + 12 %}
+    {% set midpoint = diagram_height / 2 %}
+    <figure class="pipeline">
+      <svg class="pipeline-diagram" viewBox="0 0 760 {{ diagram_height }}"
+           role="img" aria-labelledby="pipeline-title" aria-describedby="pipeline-description">
+        <title id="pipeline-title">From search to evaluation</title>
+        <desc id="pipeline-description">Local BM25 retrieves 100 candidates.
+          We keep the original order as the baseline and give the same candidates to
+          {% for v in variants %}{{ model_labels.get(v.label.method, v.label.method_text) }} ({{ run_context(v, local_methods) }}){{ ", " if not loop.last else "." }}{% endfor %}
+          We evaluate the top ten in each ranking with {{ ndcg }}.</desc>
+        <g class="pipeline-paths">
+        {% for branch in range(variants|length + 1) %}
+          {% set y = 28 + branch * row_height %}
+          <path {% if branch == 0 %}class="pipeline-baseline" {% endif %}d="M 132 {{ midpoint }} C 186 {{ midpoint }} 193 {{ y }} 268 {{ y }}
+            M 492 {{ y }} C 567 {{ y }} 570 {{ midpoint }} 615 {{ midpoint }}" />
         {% endfor %}
+          <path d="M 615 {{ midpoint }} h 15 m -6 -5 l 6 5 -6 5" />
+        </g>
+        <g text-anchor="middle" aria-hidden="true">
+          <text x="64" y="{{ midpoint - 3 }}">Local BM25</text>
+          <text class="pipeline-detail" x="64" y="{{ midpoint + 14 }}">100 candidates</text>
+          <text x="380" y="25">Original order</text>
+          <text class="pipeline-detail" x="380" y="42">Baseline</text>
+          {% for v in variants %}
+          {% set y = 28 + loop.index * row_height %}
+          <text x="380" y="{{ y - 3 }}">{{ model_labels.get(v.label.method, v.label.method_text) }}</text>
+          <text class="pipeline-detail" x="380" y="{{ y + 14 }}">{{ run_context(v, local_methods) }}</text>
+          {% endfor %}
+          <text x="698" y="{{ midpoint - 3 }}">Evaluate</text>
+          <text class="pipeline-detail" x="698" y="{{ midpoint + 14 }}">Top 10 · {{ ndcg }}</text>
+        </g>
+      </svg>
+      <div class="pipeline-compact">
+        <div><strong>Local BM25</strong><span>100 candidates</span></div>
+        <div class="pipeline-down" aria-hidden="true">↓</div>
+        <ul class="pipeline-rankings" aria-label="Rankings of the same candidates">
+          <li><strong>Original order</strong><span>Baseline</span></li>
+          {% for v in variants %}
+          <li><strong>{{ model_labels.get(v.label.method, v.label.method_text) }}</strong><span>{{ run_context(v, local_methods) }}</span></li>
+          {% endfor %}
+        </ul>
+        <div class="pipeline-down" aria-hidden="true">↓</div>
+        <div><strong>Evaluate</strong><span>Top 10 · {{ ndcg }}</span></div>
       </div>
-      <div>Evaluate<br>Top 10</div>
-    </div>
+    </figure>
   </section>
 
   <section id="gain" class="spread">
     <div>
       <p class="tag">01 &nbsp; Quality</p>
       <h2>How much does reranking improve retrieval quality?</h2>
-      <p>{{ ndcg }} rewards putting highly relevant documents near the top.
-        The oracle orders the same candidates by grade to give the highest possible score.</p>
+      {% set improved = variants|selectattr("change", "gt", 0)|list|length %}
+      {% if improved == variants|length and variants|length > 1 %}
+      {% set gains = variants|map(attribute="change")|list %}
+      <p>Every reranker improved mean ranking quality over local BM25.
+        {% if (gains|max) - (gains|min) < gains|min %}
+        The gap between rerankers was smaller than the smallest gain over BM25.
+        {% endif %}</p>
+      {% elif variants|length == 1 %}
+      <p>{{ variants[0].label.method_text }} scored {{ "%.3f"|format(variants[0].mean) }} on average, compared with {{ "%.3f"|format(baseline_mean) }} for BM25.</p>
+      {% else %}
+      <p>{{ improved }} of {{ variants|length }} rerankers scored above local BM25 on average.</p>
+      {% endif %}
     </div>
     <figure>
+      <p class="chart-scroll-hint">Scroll sideways to see the full chart.</p>
       <div class="wide-plot" tabindex="0">{{ charts.quality|safe }}</div>
-      <figcaption>Mean {{ ndcg }} across runs. Changes refer to local BM25.
-        {% if interactive %}Point to a method for its individual scores.{% endif %}</figcaption>
+      <figcaption>{{ ndcg }} rewards placing relevant documents near the top.
+        The oracle shows the best order of the same candidates using the available grades.
+        {% if interactive %}Point to a method to see its run scores.{% endif %}</figcaption>
     </figure>
   </section>
 
@@ -95,24 +157,37 @@
     <div>
       <p class="tag">02 &nbsp; Efficiency</p>
       <h2>What does that improvement cost?</h2>
-      <p>API charges include billed retries. Local execution uses hardware but incurs no API charges.</p>
-      <p>We pool successful calls across runs, excluding each cold start, model loading and retry delays.</p>
+      {% set timed = variants|rejectattr("p50", "none")|sort(attribute="p50") %}
+      {% set local = variants|selectattr("label.method", "in", local_methods)|list %}
+      {% if timed %}
+      {% set quickest = timed|selectattr("p50", "equalto", timed[0].p50)|list %}
+      <p>{% if quickest|length == 1 %}{{ timed[0].label.method_text }} had the lowest measured median latency.{% else %}{{ quickest|length }} rerankers shared the lowest measured median latency.{% endif %}
+        {% if local %}{{ " " }}{{ local[0].label.method_text }} ran locally with zero API charges.{% endif %}</p>
+      {% elif local %}
+      <p>{{ local[0].label.method_text }} ran locally with zero API charges. Warm timings are unavailable.</p>
+      {% elif charts.cost %}
+      <p>API charges are available for {{ variants|rejectattr("cost_per_1000", "none")|list|length }} of {{ variants|length }} rerankers. Warm timings are unavailable.</p>
+      {% else %}
+      <p>API charges and warm timings are unavailable for these runs.</p>
+      {% endif %}
     </div>
     <div>
       <div class="pair">
         <figure>
-          <h3>API cost per 1,000 queries</h3>
+          <h3>API cost</h3>
           {% if charts.cost %}{{ charts.cost|safe }}{% else %}<p>No cost data available.</p>{% endif %}
         </figure>
         <figure>
-          <h3>Median latency per query</h3>
+          <h3>Median latency</h3>
           {% if charts.latency %}{{ charts.latency|safe }}{% else %}<p>No warm timings available.</p>{% endif %}
         </figure>
       </div>
       {% if charts.cost or charts.latency %}
-      <p class="note">Higher means better ranking quality. Further left means lower cost or latency.
-        Only methods with a measurement appear in each plot.</p>
+      {% set incomplete = variants|selectattr("cost_per_1000", "none")|list or variants|selectattr("p50", "none")|list %}
+      <p class="note evidence-caption">The plots share a zoomed quality scale.{% if incomplete %} Methods appear where measurements are available.{% endif %}</p>
       {% endif %}
+      <details class="evidence-details">
+      <summary>Exact cost and latency, including p95</summary>
       <div class="table-scroll" tabindex="0">
         <table>
           <thead><tr><th>Method</th><th>{{ ndcg }}</th><th>USD / 1,000</th><th>p50 (s)</th><th>p95 (s)</th></tr></thead>
@@ -131,6 +206,7 @@
         </table>
       </div>
       <p class="note">p50 is the median. About 95% of calls finished within the p95 time.</p>
+      </details>
     </div>
   </section>
 
@@ -138,24 +214,25 @@
     <div>
       <p class="tag">03 &nbsp; Consistency</p>
       <h2>How consistently does reranking help?</h2>
-      <p>Each dot compares the mean score across runs for one query with its original BM25 score.
-        Dots left of zero indicate a loss.</p>
+      {% set fewest = variants|map(attribute="wins")|min %}
+      {% set most = variants|map(attribute="wins")|max %}
+      {% set queries = "query" if query_count == 1 else "queries" %}
+      {% if variants|length == 1 %}
+      <p>{{ variants[0].label.method_text }} improved {{ fewest }} of {{ query_count }} {{ queries }} compared with BM25.</p>
+      {% elif fewest == most %}
+      <p>Each reranker improved {{ fewest }} of {{ query_count }} {{ queries }} compared with BM25.</p>
+      {% elif fewest == 0 %}
+      <p>Rerankers improved between 0 and {{ most }} of {{ query_count }} {{ queries }} compared with BM25.</p>
+      {% else %}
+      <p>Each reranker improved at least {{ fewest }} of {{ query_count }} {{ queries }} compared with BM25.</p>
+      {% endif %}
     </div>
-    <div>
-      <figure>
-        <div class="wide-plot" tabindex="0">{{ charts.distribution|safe }}</div>
-        <figcaption>Change in {{ ndcg }}. Vertical spacing separates nearby points.
-          {% if interactive %}Point to a query to follow it across methods.{% endif %}</figcaption>
-      </figure>
-      <table>
-        <thead><tr><th>vs local BM25</th><th>Wins</th><th>Ties</th><th>Losses</th></tr></thead>
-        <tbody>
-          {% for v in variants %}
-          <tr><th scope="row">{{ label(v.label) }}</th><td>{{ v.wins }}</td><td>{{ v.ties }}</td><td>{{ v.losses }}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
+    <figure aria-labelledby="consistency-caption">
+      <p class="chart-scroll-hint">Scroll sideways to see the full chart.</p>
+      <div class="wide-plot" tabindex="0">{{ charts.distribution|safe }}</div>
+      <figcaption id="consistency-caption">Each dot is one query. Scores are averaged across runs.
+        {% if interactive %}Point to a dot to compare rerankers for that query.{% endif %}</figcaption>
+    </figure>
   </section>
 
   <section id="reliability" class="spread">
@@ -163,32 +240,31 @@
       <p class="tag">04 &nbsp; Reliability</p>
       <h2>How reliable are the differences?</h2>
       {% if adjusted %}
-      <p>Holm correction accounts for all {{ comparison_count }} comparisons.
-        An adjusted p-value below {{ threshold }} meets the significance threshold.
-        A larger value does not establish equal quality.</p>
+      <p>{% if baseline_wins == variants|length %}Every reranker beat BM25 at the 5% significance threshold.{% else %}{{ baseline_wins }} of {{ variants|length }} rerankers beat BM25 at the 5% significance threshold.{% endif %}
+        {{ " " }}{% if variant_differences %}The tests found a difference in {{ variant_differences }} of the comparisons between rerankers.{% else %}Differences between rerankers remain unresolved.{% endif %}</p>
       {% else %}
       <p>Holm correction requires all {{ comparison_count }} tests. Adjusted p-values are unavailable
         until local BM25 and all three rerankers have scores for at least two queries.</p>
       {% endif %}
-      <p class="note">The <a href="#quality">run table</a> shows how much each method varies across repetitions.</p>
     </div>
-    <div class="table-scroll" tabindex="0">
-      <table>
-        <thead><tr><th>First minus second</th><th>Mean difference</th><th>Adjusted p</th></tr></thead>
+    <div>
+      <div class="table-scroll" tabindex="0">
+      <table class="reliability-table">
+        <thead><tr><th scope="col">Comparison</th><th scope="col">Mean {{ ndcg }} difference</th><th scope="col"><span>Holm-adjusted</span> <span>p-value</span></th></tr></thead>
         {% for title, pairs in comparison_groups %}
-        <tbody>
-          <tr class="comparison-group"><th scope="rowgroup" colspan="3">{{ title }}</th></tr>
+        {% set baseline_group = pairs[0][0].method == baseline_method %}
+        <tbody aria-label="{{ 'Rerankers vs local BM25' if baseline_group else title }}">
           {% for first, second, pair in pairs %}
           <tr>
-            <th scope="row">{{ label(first) }} − {{ label(second) }}</th>
-            <td>{{ "%+.3f"|format(pair.mean_difference) }}</td>
-            <td>{{ "%.3g"|format(pair.adjusted_p_value) if pair.adjusted_p_value is not none else "—" }}</td>
+            <th scope="row">{% if baseline_group %}{{ label(second) }} − {{ label(first) }}{% else %}{{ label(first) }} − {{ label(second) }}{% endif %}</th>
+            <td>{{ "%+.3f"|format(0.0 - pair.mean_difference if baseline_group else pair.mean_difference) }}</td>
+            <td>{{ adjusted_p(pair.adjusted_p_value) }}</td>
           </tr>
           {% endfor %}
         </tbody>
         {% endfor %}
       </table>
-      <p class="note">A positive value favours the first method. A dash means the measurement is unavailable.</p>
+      </div>
     </div>
   </section>
   {% else %}
@@ -200,15 +276,19 @@
     <div>
       <p class="tag">05 &nbsp; Limits</p>
       <h2>What limits further improvement?</h2>
-      <p>A reranker cannot recover missing documents. Recall@100 measures the fraction of known relevant documents (grades 2 and 3) in the candidates.
-        Only local BM25 supplies candidates for reranking.</p>
-      <p>Missing grades contribute zero gain even though relevance is unknown.
-        <a href="#scores">Judged@10</a> shows the fraction of top-ten positions with grades.</p>
+      {% if local_recall is not none %}
+      <p>Local BM25 retrieved {{ "%.1f"|format(local_recall * 100) }}% of known relevant documents on average. Reranking can improve the order of the candidates BM25 found.</p>
+      {% else %}
+      <p>Reranking can improve the order of the candidates in a first-stage ranking. Local BM25 coverage is unavailable.</p>
+      {% endif %}
     </div>
     <div>
-      {% for table in quality_tables[1:] %}
-      {{ score_table(table) }}
-      {% endfor %}
+      {% if local_oracle is not none %}
+      <p>The best possible order of these candidates scores {{ "%.3f"|format(local_oracle) }} {{ ndcg }}.
+        No reranker of the same candidates can score higher. To go further, the first stage must find more relevant documents.</p>
+      {% endif %}
+      <p class="note">Recall@100 counts grades 2 and 3 as relevant. Missing grades contribute zero gain, so unjudged documents can hide real improvements.
+        <a href="#coverage">Appendix A3</a> compares both BM25 sources and the share of possible gain each reranker closed.</p>
     </div>
   </section>
   {% endif %}
@@ -218,25 +298,37 @@
     <div>
       <p class="tag">06 &nbsp; Examples</p>
       <h2>What happens to individual documents?</h2>
-      <p>Each example shows a single run and up to three documents that contribute most to the change or remaining gap.
-        The same query can illustrate several outcomes.</p>
+      {% if example_answer %}<p>{{ example_answer }}</p>
+      {% else %}<p>These examples show scores and ranks for individual runs.</p>{% endif %}
       <p class="note">↑ means the document moved up. ↓ means it moved down.
         A missing grade means the relevance is unknown. Grade 0 means irrelevant.</p>
     </div>
-    <div class="examples">
-    {% for title, example, summary in examples %}
-    <h3>{{ title }}</h3>
-    <p>{{ summary }}</p>
-    {% if example %}
-    <div class="table-scroll" tabindex="0">
-      <table>
-        <thead><tr><th>Document ID</th><th>Grade</th><th>BM25 rank</th><th>Run rank</th></tr></thead>
-        <tbody>
-        {% for doc in example.documents %}
-          <tr><th scope="row">{{ doc.doc_id }}</th><td>{{ doc.grade if doc.grade is not none else "missing" }}</td><td>{{ doc.baseline_rank }}</td><td>{{ doc.run_rank }}{% if doc.run_rank != doc.baseline_rank %} {{ "↑" if doc.run_rank < doc.baseline_rank else "↓" }}{{ (doc.run_rank - doc.baseline_rank)|abs }}{% endif %}</td></tr>
-        {% endfor %}
-        </tbody>
-      </table>
+    <div>
+    {% for entry in examples %}
+    {% if entry.tables %}
+    <details class="example">
+      <summary>
+        <span>{{ entry.title }}</span>
+        <span class="example-summary">{{ entry.summary }}</span>
+      </summary>
+      {% for table_title, example in entry.tables %}
+      {% if entry.tables|length > 1 %}<h3 class="example-table-title">{{ table_title }}</h3>{% endif %}
+      <div class="table-scroll" tabindex="0">
+        <table>
+          <thead><tr><th>Document ID</th><th>Grade</th><th>BM25 rank</th><th>Run rank</th></tr></thead>
+          <tbody>
+          {% for doc in example.documents %}
+            <tr><th scope="row">{{ doc.doc_id }}</th><td>{{ doc.grade if doc.grade is not none else "missing" }}</td><td>{{ doc.baseline_rank }}</td><td>{{ doc.run_rank }}{% if doc.run_rank != doc.baseline_rank %} <span class="rank-move">{{ "↑" if doc.run_rank < doc.baseline_rank else "↓" }}{{ (doc.run_rank - doc.baseline_rank)|abs }}</span>{% endif %}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endfor %}
+    </details>
+    {% else %}
+    <div class="example example-unavailable">
+      <h3>{{ entry.title }}</h3>
+      <p class="example-summary">{{ entry.summary }}</p>
     </div>
     {% endif %}
     {% endfor %}
@@ -244,54 +336,101 @@
   </section>
   {% endif %}
 
-  <footer id="appendix">
+  <footer id="appendix" class="appendix" aria-labelledby="appendix-heading">
     <p class="tag">Appendix</p>
-    <h2>Measurements and methods</h2>
+    <h2 id="appendix-heading">Evidence for independent checking</h2>
+    {# A1 and A2 always appear, so the coverage part is always A3. #}
+    {% set part = namespace(number=0) %}
+    <p class="note appendix-lead">The main report does not depend on these details.
+      They give the definitions and the measurements behind each number.</p>
+
+    <section id="definitions" class="appendix-part">
+    <details>
+    <summary>{% set part.number = part.number + 1 %}A{{ part.number }} &nbsp; Metric definitions and measurement rules</summary>
     <p class="note">For {{ ndcg }}, we divide each grade in the first ten positions by log₂(rank + 1).
       We sum these gains and divide by the best possible sum across all graded documents for that query.
       A query with no positive gain in the ideal ranking scores zero.</p>
     <p class="note">We divide the sum of changes from BM25 by the sum of gaps from BM25 to the oracle.
       This share of headroom closed is undefined when the total gap is zero.</p>
-    <section id="scores">{{ score_table(quality_tables[0]) }}</section>
-  <section id="quality" aria-labelledby="quality-heading">
-    <h2 id="quality-heading">Quality and run-to-run variation</h2>
-    <p class="note">
-      The table uses completed Runs. The Run range shows the lowest and highest Run means.
-      Per-Query change averages absolute {{ ndcg }} differences across Queries and Run pairs.
-    </p>
-    <div class="table-scroll" role="region" aria-labelledby="quality-heading" tabindex="0">
+    {% if latency_rows %}
+    <p class="note">API cost per 1,000 queries includes billed retries and uses completed query executions.
+      We pool successful call times across completed runs for p50 and p95.
+      The timing excludes the first call of each run, retry delays and model loading.</p>
+    {% endif %}
+    </details>
+    </section>
+
+    <section id="runs" class="appendix-part">
+    <details>
+    <summary>{% set part.number = part.number + 1 %}A{{ part.number }} &nbsp; Run measurements and run-to-run variation</summary>
+    <div id="scores">{{ score_table(quality_tables[0]) }}</div>
+    <div id="quality">
+      <h3 id="quality-heading">Run-to-run variation</h3>
+      <p class="note">
+        The table uses completed Runs. The Run range shows the lowest and highest Run means.
+        Per-Query change averages absolute {{ ndcg }} differences across Queries and Run pairs.
+      </p>
+      <div class="table-scroll" role="region" aria-labelledby="quality-heading" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Method</th>
+              <th scope="col">Runs</th>
+              <th scope="col">Mean {{ ndcg }}</th>
+              <th scope="col">Total cost (USD)</th>
+              <th scope="col">Run range</th>
+              <th scope="col">Per-Query change</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            {% set bounds = row.quality.run_range %}
+            {% set change = row.quality.query_change %}
+            <tr>
+              <th scope="row">{{ label(row.label) }}</th>
+              <td>{{ row.quality.runs | length }}</td>
+              <td>{{ "%.3f" | format(row.mean) }}</td>
+              <td>{{ row.cost }}</td>
+              <td>{{ "%.3f–%.3f" | format(bounds[0], bounds[1]) if bounds else "—" }}</td>
+              <td>{{ "%.3f" | format(change) if change is not none else "—" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    </details>
+    </section>
+
+    {% if quality_tables[1:] %}
+    <section id="coverage" class="appendix-part">
+    <details>
+    <summary>{% set part.number = part.number + 1 %}A{{ part.number }} &nbsp; Candidate coverage and share of possible gain</summary>
+    {% if candidate_table %}{{ score_table(candidate_table) }}{% endif %}
+    <p class="note">Recall@100 counts grades 2 and 3 as relevant. Missing grades contribute zero gain.
+      Judged@10 in A2 shows how many top-ten positions have grades.</p>
+    {% if variants %}
+    <h3>Share of possible gain by reranker</h3>
+    <div class="table-scroll" tabindex="0">
       <table>
-        <thead>
-          <tr>
-            <th scope="col">Method</th>
-            <th scope="col">Runs</th>
-            <th scope="col">Mean {{ ndcg }}</th>
-            <th scope="col">Total cost (USD)</th>
-            <th scope="col">Run range</th>
-            <th scope="col">Per-Query change</th>
-          </tr>
-        </thead>
+        <thead><tr><th scope="col">Reranker</th><th scope="col">Gap closed</th></tr></thead>
         <tbody>
-          {% for row in rows %}
-          {% set bounds = row.quality.run_range %}
-          {% set change = row.quality.query_change %}
-          <tr>
-            <th scope="row">{{ label(row.label) }}</th>
-            <td>{{ row.quality.runs | length }}</td>
-            <td class="score">{{ "%.3f" | format(row.mean) }}</td>
-            <td>{{ row.cost }}</td>
-            <td>{{ "%.3f–%.3f" | format(bounds[0], bounds[1]) if bounds else "—" }}</td>
-            <td>{{ "%.3f" | format(change) if change is not none else "—" }}</td>
-          </tr>
-          {% endfor %}
+        {% for v in variants %}
+          <tr><th scope="row">{{ label(v.label) }}</th><td>{{ "%.1f%%"|format(v.share * 100) if v.share is not none else "undefined" }}</td></tr>
+        {% endfor %}
         </tbody>
       </table>
     </div>
-  </section>
-  {% if comparison_groups %}
-  <section id="comparisons" aria-labelledby="comparisons-heading">
-    <h2 id="comparisons-heading">Statistical significance</h2>
-    <div class="comparison-guide">
+    {% endif %}
+    </details>
+    </section>
+    {% endif %}
+
+    {% if comparison_groups %}
+    <section id="comparisons" class="appendix-part" aria-labelledby="comparisons-heading">
+    <details>
+    <summary id="comparisons-heading">{% set part.number = part.number + 1 %}A{{ part.number }} &nbsp; Paired comparisons and test method</summary>
+    <div>
       <p class="note">
         <strong>Mean difference.</strong> The report averages each method’s Run scores for each Query.
         The mean difference is the first method’s score minus the second’s, averaged across Queries.
@@ -323,7 +462,7 @@
           <tr>
             <th scope="row">{{ label(first) }}</th>
             <td>{{ label(second) }}</td>
-            <td class="score">{{ "%+.3f" | format(pair.mean_difference) }}</td>
+            <td>{{ "%+.3f" | format(pair.mean_difference) }}</td>
             <td>{{ pair.wins }}</td>
             <td>{{ pair.ties }}</td>
             <td>{{ pair.losses }}</td>
@@ -334,15 +473,15 @@
         {% endfor %}
       </table>
     </div>
-  </section>
-  {% endif %}
+    </details>
+    </section>
+    {% endif %}
 
-  {% if latency_rows %}
-  <section id="latency" aria-labelledby="latency-heading">
-    <h2 id="latency-heading">Latency</h2>
+    {% if latency_rows %}
+    <section id="latency" class="appendix-part" aria-labelledby="latency-heading">
     <details>
-      <summary>Per-Run timings, hardware, and cost</summary>
-      <div class="table-scroll latency" role="region" aria-labelledby="latency-heading" tabindex="0">
+      <summary id="latency-heading">{% set part.number = part.number + 1 %}A{{ part.number }} &nbsp; Per-run cost, latency and hardware</summary>
+      <div class="table-scroll" role="region" aria-labelledby="latency-heading" tabindex="0">
         <table>
           <thead>
             <tr>{% for column in latency_columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr>
@@ -357,21 +496,23 @@
           </tbody>
         </table>
       </div>
-      <p class="note detail-note">{{ latency_note }}</p>
+      <p class="note">{{ latency_note }}</p>
     </details>
-  </section>
-  {% endif %}
+    </section>
+    {% endif %}
 
-  {% if known_methods %}
-  <details class="method-ids">
-    <summary>Full method IDs</summary>
-    <dl>
-      {% for known in known_methods %}
-      <div><dt>{{ known.method_text }}</dt><dd><code>{{ known.method }}</code>{% if known.method in model_ids %} · <code>{{ model_ids[known.method] }}</code>{% endif %}</dd></div>
-      {% endfor %}
-    </dl>
-  </details>
-  {% endif %}
+    {% if known_methods %}
+    <section id="models" class="appendix-part">
+    <details class="method-ids">
+      <summary>{% set part.number = part.number + 1 %}A{{ part.number }} &nbsp; Full model IDs</summary>
+      <dl>
+        {% for known in known_methods %}
+        <div><dt>{{ known.method_text }}</dt><dd><code>{{ known.method }}</code>{% if known.method in model_ids %} · <code>{{ model_ids[known.method] }}</code>{% endif %}</dd></div>
+        {% endfor %}
+      </dl>
+    </details>
+    </section>
+    {% endif %}
   </footer>
 </main>
 {{ scripts|safe }}

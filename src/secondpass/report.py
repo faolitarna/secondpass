@@ -27,7 +27,7 @@ from secondpass.latency import (
 from secondpass.runs import Run
 from secondpass.variant_measurements import VariantMeasurements
 from secondpass.variant_runs import VariantRun
-from secondpass.variants import VariantName, is_variant
+from secondpass.variants import VARIANTS, VariantName, is_variant
 
 SIGNIFICANCE_THRESHOLD = 0.05
 
@@ -37,6 +37,11 @@ _METHOD_LABELS = {
     VariantName.local_bge: "BGE reranker",
     VariantName.openrouter_cohere: "Cohere",
     VariantName.openrouter_typesafe_jev: "Jev",
+}
+_MODEL_LABELS = {
+    VariantName.local_bge: "BGE Reranker v2 M3",
+    VariantName.openrouter_cohere: "Cohere Rerank 5 Pro",
+    VariantName.openrouter_typesafe_jev: "TypeSafe Jev 1.14",
 }
 
 
@@ -156,6 +161,40 @@ class VariantSummary:
     losses: int
 
 
+def _latency_finding(rows: Sequence[VariantSummary]) -> tuple[str, str] | None:
+    timings = [(row.p50, row) for row in rows if row.p50 is not None]
+    if len(timings) != len(rows):
+        return None
+
+    median = min(seconds for seconds, _ in timings)
+    fastest = [row for seconds, row in timings if seconds == median]
+    if len(fastest) > 1:
+        return f"{median:.3f} s", f"{len(fastest)} rerankers shared the fastest median."
+    (first,) = fastest
+    title = first.label.method_text
+    if len(rows) == 1:
+        cost = first.cost_per_1000
+        description = "median latency."
+        if cost is not None:
+            description += f" API charges per 1,000 queries were ${cost:.2f}."
+        return f"{median:.3f} s", description
+
+    description = f"{title} had the fastest median latency."
+    api_methods = {
+        name for name, variant in VARIANTS.items() if not variant.torch_device
+    }
+    api_prices = {
+        row.label.method_text: row.cost_per_1000
+        for row in rows
+        if row.label.method in api_methods and row.cost_per_1000 is not None
+    }
+    if title in api_prices:
+        cheapest = min(api_prices, key=api_prices.__getitem__)
+        if api_prices[cheapest] < api_prices[title]:
+            description += f" {cheapest} had lower API charges than {title}."
+    return f"{median:.3f} s", description
+
+
 @dataclass(frozen=True)
 class ReportData:
     """What `evaluate` prints and writes, with each Variant Run's files read once.
@@ -248,24 +287,22 @@ class ReportData:
         ]
         if len(tests) == len(rows):
             better = sum(delta < 0 and p < SIGNIFICANCE_THRESHOLD for delta, p in tests)
-            description += f" {better} of {len(rows)} rerankers improved significantly."
+            if better == len(rows):
+                description += " Every reranker improved significantly."
+            else:
+                description += (
+                    f" {better} of {len(rows)} rerankers improved significantly."
+                )
         findings = [(_span([r.change for r in rows], "+.3f"), description)]
         shares = [r.share for r in rows if r.share is not None]
         if shares:
-            findings.append(
-                (_span(shares, ".1%"), "of the gap to the local oracle closed.")
-            )
+            description = "of the gap to the best possible order was closed."
+            findings.append((_span(shares, ".1%"), description))
         else:
             findings.append(("No headroom", "Local BM25 already matches the oracle."))
-        medians = [r.p50 for r in rows if r.p50 is not None]
-        rates = [r.cost_per_1000 for r in rows if r.cost_per_1000 is not None]
-        if len(medians) == len(rows):
-            description = "median latency."
-            if len(rates) == len(rows):
-                description += (
-                    f" API charges per 1,000 queries were ${_span(rates, '.2f')}."
-                )
-            findings.append((f"{_span(medians, '.3f')} s", description))
+        latency = _latency_finding(rows)
+        if latency is not None:
+            findings.append(latency)
         else:
             wins = _span([r.wins for r in rows], ".0f")
             findings.append(
@@ -329,8 +366,10 @@ def run_scores(evaluation: Evaluation) -> ScoreTable:
     )
 
 
-def quality_tables(data: ReportData) -> list[ScoreTable]:
-    """The terminal and HTML report use the same scores and rounding."""
+def quality_tables(
+    data: ReportData, *, recall_percent: bool = False
+) -> list[ScoreTable]:
+    """Build the same score tables for the terminal and report."""
     evaluation = data.evaluation
     candidates = ScoreTable(
         "Candidate coverage and ranking ceiling",
@@ -338,7 +377,10 @@ def quality_tables(data: ReportData) -> list[ScoreTable]:
         [
             (
                 str(run_label(evaluation, name)),
-                f"{evaluation.mean(name, RECALL):.3f}",
+                format(
+                    evaluation.mean(name, RECALL),
+                    ".1%" if recall_percent else ".3f",
+                ),
                 f"{evaluation.mean(name, ORACLE):.3f}",
             )
             for name in FIRST_STAGE_RUN_NAMES
@@ -379,6 +421,59 @@ def example_tables(data: ReportData) -> list[tuple[str, Example | None, str]]:
     return result
 
 
+@dataclass(frozen=True)
+class ReportExample:
+    """One Query and Run in the report, with a table for each title it fills."""
+
+    title: str
+    summary: str
+    tables: tuple[tuple[str, Example], ...]
+
+
+def report_examples(data: ReportData) -> list[ReportExample]:
+    """Show an Example once when the same Query and Run fill several titles."""
+    merged: dict[tuple[str, str] | str, list[tuple[str, Example | None]]] = {}
+    for title, example in zip(TITLES, data.examples, strict=True):
+        key = (example.query_id, example.run_name) if example else title
+        merged.setdefault(key, []).append((title, example))
+    result = []
+    for entries in merged.values():
+        title = ", also ".join(
+            [entries[0][0], *(name.lower() for name, _ in entries[1:])]
+        )
+        example = entries[0][1]
+        if example is None:
+            result.append(ReportExample(title, "No qualifying example.", ()))
+            continue
+        label = run_label(data.evaluation, example.run_name)
+        summary = (
+            f"Query {example.query_id} · {label} · BM25 {example.baseline:.3f}"
+            f" → {example.score:.3f} · oracle {example.oracle:.3f}"
+        )
+        tables = tuple((name, found) for name, found in entries if found)
+        result.append(ReportExample(title, summary, tables))
+    return result
+
+
+def _example_answer(examples: Sequence[tuple[str, Example | None, str]]) -> str:
+    movements = []
+    for (_, example, _), direction in zip(examples[:2], (1, -1), strict=True):
+        if example is None:
+            continue
+        moved = max(
+            example.documents,
+            key=lambda doc: (doc.baseline_rank - doc.run_rank) * direction,
+            default=None,
+        )
+        if moved and (moved.baseline_rank - moved.run_rank) * direction > 0:
+            verb = "rose" if direction > 0 else "fell"
+            movements.append(
+                f"One document {verb} from rank {moved.baseline_rank} "
+                f"to {moved.run_rank}."
+            )
+    return " ".join(movements)
+
+
 def _fonts() -> str:
     from base64 import b64encode
     from importlib.resources import files
@@ -400,7 +495,6 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
     from jinja2 import Environment, PackageLoader, select_autoescape
 
     from secondpass import bge, cohere, jev
-    from secondpass.variants import VARIANTS
 
     env = Environment(
         loader=PackageLoader("secondpass"),
@@ -410,6 +504,14 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
     )
     evaluation = data.evaluation
     rows = data.quality_rows
+    score_tables = quality_tables(data, recall_percent=True)
+    examples = example_tables(data) if data.runs else []
+    significant = [
+        pair
+        for pair in data.comparisons
+        if pair.adjusted_p_value is not None
+        and pair.adjusted_p_value < SIGNIFICANCE_THRESHOLD
+    ]
     comparisons = [
         (RunLabel(pair.first), RunLabel(pair.second), pair) for pair in data.comparisons
     ]
@@ -426,14 +528,22 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
     charts = {}
     scripts = ""
     if data.variants:
+        from html import escape
+
         import vl_convert as vlc
 
-        from secondpass.report_charts import chart_specs
+        from secondpass.report_charts import chart_descriptions, chart_specs
 
         specs = chart_specs(data)
+        descriptions = chart_descriptions(data)
         for key, spec in specs.items():
             svg = "" if interactive else vlc.vegalite_to_svg(spec, allowed_base_urls=[])
-            charts[key] = f'<div class="chart" id="chart-{key}">{svg}</div>'
+            # The label sits outside the chart, because vega-embed rewrites the
+            # role and label of the element that it draws into.
+            charts[key] = (
+                f'<div role="img" aria-label="{escape(descriptions[key])}">'
+                f'<div class="chart" id="chart-{key}">{svg}</div></div>'
+            )
         if interactive:
             scripts = env.get_template("charts.js.j2").render(
                 specs=specs,
@@ -445,6 +555,7 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
             VariantName.openrouter_cohere: cohere.MODEL,
             VariantName.openrouter_typesafe_jev: jev.MODEL,
         },
+        model_labels=_MODEL_LABELS,
         local_methods={name for name, v in VARIANTS.items() if v.torch_device},
         charts=charts,
         scripts=scripts,
@@ -453,15 +564,40 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
         variants=data.variants,
         findings=data.findings,
         ndcg=NDCG,
+        baseline_mean=(
+            evaluation.mean(LOCAL_RUN_NAME, NDCG)
+            if LOCAL_RUN_NAME in evaluation.run_names
+            else None
+        ),
+        baseline_method=LOCAL_RUN_NAME,
+        local_recall=(
+            evaluation.mean(LOCAL_RUN_NAME, RECALL)
+            if LOCAL_RUN_NAME in evaluation.run_names
+            else None
+        ),
+        local_oracle=(
+            evaluation.mean(LOCAL_RUN_NAME, ORACLE)
+            if LOCAL_RUN_NAME in evaluation.run_names
+            else None
+        ),
         subset=evaluation.subset,
         query_count=len(evaluation.query_ids),
-        quality_tables=quality_tables(data),
-        examples=example_tables(data) if data.runs else [],
+        quality_tables=score_tables,
+        candidate_table=next(
+            (table for table in score_tables if RECALL in table.columns), None
+        ),
+        examples=report_examples(data) if examples else [],
+        example_answer=_example_answer(examples) if examples else "",
         rows=rows,
         known_methods=[row.label for row in rows if row.label.has_short_name],
         comparison_count=COMPARISON_COUNT,
         threshold=SIGNIFICANCE_THRESHOLD,
         adjusted=any(p.adjusted_p_value is not None for p in data.comparisons),
+        baseline_wins=sum(
+            pair.first == LOCAL_RUN_NAME and pair.mean_difference < 0
+            for pair in significant
+        ),
+        variant_differences=sum(pair.first != LOCAL_RUN_NAME for pair in significant),
         comparison_groups=[
             (title, pairs) for title, pairs in comparison_groups if pairs
         ],

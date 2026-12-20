@@ -56,3 +56,17 @@ def test_distribution_preserves_one_signed_difference_per_query() -> None:
     labels = [str(mark["aria-label"]) for mark in marks]
     assert any("Query: a" in label and "−1.000" in label for label in labels)
     assert any("Query: c" in label and "+1.000" in label for label in labels)
+
+
+def test_each_chart_is_one_image_named_by_its_values() -> None:
+    html = BeautifulSoup(render_report(_report()), "html.parser")
+    charts = html.select(".chart")
+    assert charts
+    labels = {}
+    for chart in charts:
+        image = chart.parent
+        assert image is not None
+        assert image.get("role") == "img"
+        labels[str(chart["id"])] = str(image["aria-label"])
+    assert labels["chart-quality"].startswith("Mean nDCG@10 per reranker: Cohere")
+    assert "at $1.00" in labels["chart-cost"]

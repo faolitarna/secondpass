@@ -185,6 +185,11 @@ owner: "Yes I want to merge them." (2026-12-13)
   latency. The fourth chart shows the change from local BM25 for each
   Query. The local report links the highlights across related charts.
   Only the terminal shows original Query and Document text.
+- Reading order (2026-12-20). Each section answers its question beside its
+  evidence. Limits answers in prose with the oracle ceiling. An Example that
+  fills two titles appears once. Six collapsed appendix parts hold the
+  definitions, Run measurements, coverage, full comparisons, per-Run cost
+  and latency, and model IDs. The owner: "Approve the plan".
 
 ## Hypotheses and predictions
 

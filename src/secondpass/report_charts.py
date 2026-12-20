@@ -24,17 +24,20 @@ _INK = "#182f39"
 def _quality(
     rows: list[dict[str, Any]], baseline: float, oracle: float
 ) -> alt.LayerChart:
-    width = 405
+    width = 470
     height = len(rows) * 51
     selected = alt.selection_point(
         name="activeMethod", fields=["method"], on="pointerover", clear="pointerout"
     )
-    scale = alt.Scale(domain=[0, 1])
+    values = [baseline, oracle, *(row["quality"] for row in rows)]
+    low, high = min(values), max(values)
+    padding = max((high - low) * 0.14, 0.025)
+    scale = alt.Scale(domain=[low - padding, high + padding], nice=False, zero=False)
     chart = alt.Chart(alt.Data(values=rows)).encode(
         y=alt.Y(
             "method:N",
             sort=None,
-            axis=alt.Axis(title=None, ticks=False, labelPadding=12),
+            axis=alt.Axis(title=None, ticks=False, labelPadding=12, labelFontSize=14),
         ),
         color=alt.Color("color:N", scale=None),
         opacity=alt.condition(selected, alt.value(1), alt.value(0.35)),
@@ -47,16 +50,29 @@ def _quality(
         ],
     )
     point = chart.encode(x=alt.X("quality:Q", scale=scale, axis=None))
-    point.mark = alt.MarkDef(type="circle", size=115)
+    point.mark = alt.MarkDef(type="circle", size=85)
     gain = chart.encode(x=alt.X("quality:Q", scale=scale, axis=None), x2="baseline:Q")
-    gain.mark = alt.MarkDef(type="rule", strokeWidth=4)
+    gain.mark = alt.MarkDef(type="rule", strokeWidth=3, strokeCap="round")
+    guide = alt.Chart(alt.Data(values=rows)).encode(
+        x=alt.XDatum(low, scale=scale, axis=None),
+        x2=alt.X2Datum(high),
+        y=chart.encoding.y,
+    )
+    guide.mark = alt.MarkDef(type="rule", color="#dbe4e6")
     label = chart.encode(x=alt.value(width + 10), text="annotation:N")
-    label.mark = alt.MarkDef(type="text", align="left", fontSize=14)
+    label.mark = alt.MarkDef(type="text", align="left", fontSize=14, fontWeight=600)
+    oracle_label_y = (
+        -15 if oracle - baseline > (high - low + 2 * padding) * 0.30 else height + 15
+    )
     references = alt.Chart(
         alt.Data(
             values=[
                 {"score": baseline, "name": f"BM25  {baseline:.3f}", "pos": -15},
-                {"score": oracle, "name": f"Oracle  {oracle:.3f}", "pos": height + 15},
+                {
+                    "score": oracle,
+                    "name": f"Oracle  {oracle:.3f}",
+                    "pos": oracle_label_y,
+                },
             ]
         )
     ).encode(x=alt.X("score:Q", scale=scale, axis=None))
@@ -65,7 +81,7 @@ def _quality(
     labels = references.encode(text="name:N", y=alt.Y("pos:Q", scale=None, axis=None))
     labels.mark = alt.MarkDef(type="text", fontSize=13, color=_INK)
     return alt.LayerChart(
-        layer=[rules, labels, gain, point.add_params(selected), label],
+        layer=[guide, rules, labels, gain, point.add_params(selected), label],
         width=width,
         height=height,
     )
@@ -75,19 +91,21 @@ def _scatter(
     rows: list[dict[str, Any]], field: str, domain: list[float]
 ) -> alt.LayerChart:
     cost = field == "cost"
-    title = "API USD per 1,000 queries" if cost else "Median latency (s)"
+    title = "USD per 1,000 queries" if cost else "Seconds per query"
     highlight = alt.param(name="highlight", value="")
     chart = alt.Chart(alt.Data(values=rows)).encode(
         x=alt.X(
             f"{field}:Q",
             title=title,
-            axis=alt.Axis(format="$~g" if cost else "~g", tickCount=5),
+            axis=alt.Axis(
+                format="$~g" if cost else "~g", tickCount=5, gridColor="#e9eef0"
+            ),
         ),
         y=alt.Y(
             "quality:Q",
             title=NDCG,
             scale=alt.Scale(domain=domain, zero=False),
-            axis=alt.Axis(format=".3f", tickCount=5),
+            axis=alt.Axis(format=".3f", tickCount=5, gridColor="#e9eef0"),
         ),
         color=alt.Color("color:N", scale=None),
         opacity=alt.condition(
@@ -98,7 +116,11 @@ def _scatter(
         tooltip=[
             alt.Tooltip("method:N", title="Method"),
             alt.Tooltip("quality:Q", title=NDCG, format=".4f"),
-            alt.Tooltip(f"{field}:Q", title=title, format="$.2f" if cost else ".3f"),
+            alt.Tooltip(
+                f"{field}:Q",
+                title=title if cost else "Median latency (s)",
+                format="$.2f" if cost else ".3f",
+            ),
         ],
     )
     label = chart.encode(text="method:N")
@@ -140,10 +162,8 @@ def _distribution(data: ReportData, rows: list[dict[str, Any]]) -> alt.LayerChar
     selection = alt.selection_point(
         name="activeQuery", fields=["query"], on="pointerover", clear="pointerout"
     )
-    width = 415
-    y = alt.Y(
-        "method:N", sort=None, axis=alt.Axis(title=None, ticks=False, labelPadding=10)
-    )
+    width = 630
+    y = alt.Y("method:N", sort=None, axis=None)
     dots = (
         alt.Chart(alt.Data(values=points), mark=alt.MarkDef(type="circle", size=48))
         .encode(
@@ -151,7 +171,12 @@ def _distribution(data: ReportData, rows: list[dict[str, Any]]) -> alt.LayerChar
                 "delta:Q",
                 title=f"Change in {NDCG} from local BM25",
                 scale=alt.Scale(domain=[-1, 1]),
-                axis=alt.Axis(tickCount=5, format="+.1f"),
+                axis=alt.Axis(
+                    values=[-1, -0.5, 0, 0.5, 1],
+                    labelExpr="datum.value === 0 ? '0' : format(datum.value, '+.1f')",
+                    gridColor="#e9eef0",
+                    titlePadding=10,
+                ),
             ),
             y=y,
             yOffset=alt.YOffset("offset:Q", scale=alt.Scale(domain=[-34, 34])),
@@ -173,12 +198,19 @@ def _distribution(data: ReportData, rows: list[dict[str, Any]]) -> alt.LayerChar
         )
         .add_params(selection)
     )
-    zero = alt.Chart(alt.Data(values=[{"zero": 0}]), mark="rule").encode(x="zero:Q")
-    counts = alt.Chart(
-        alt.Data(values=rows), mark=alt.MarkDef(type="text", align="left", fontSize=13)
-    ).encode(y=y, x=alt.value(width + 8), text="counts:N")
+    zero = alt.Chart(alt.Data(values=[{"zero": 0}])).encode(x="zero:Q")
+    zero.mark = alt.MarkDef(type="rule", color="#657b84", strokeDash=[4, 4])
+    annotations = alt.Chart(alt.Data(values=rows)).encode(y=y, x=alt.value(-110))
+    labels = annotations.encode(text="method:N")
+    labels.mark = alt.MarkDef(
+        type="text", align="left", dy=-8, fontSize=14, fontWeight=600, color=_INK
+    )
+    regressions = annotations.encode(text="regressions:N")
+    regressions.mark = alt.MarkDef(
+        type="text", align="left", dy=10, fontSize=12, color="#49606b"
+    )
     return alt.LayerChart(
-        layer=[zero, dots, counts], width=width, height=88 * len(rows)
+        layer=[zero, dots, labels, regressions], width=width, height=80 * len(rows)
     )
 
 
@@ -191,7 +223,7 @@ def chart_specs(data: ReportData) -> dict[str, dict[str, Any]]:
     rows = [
         {
             "method": row.label.method_text,
-            "counts": f"{row.wins} W   {row.ties} T   {row.losses} L",
+            "regressions": f"{row.losses} regressed",
             "color": _COLORS.get(row.label.method, _INK),
             "quality": row.mean,
             "cost": row.cost_per_1000,
@@ -225,3 +257,49 @@ def chart_specs(data: ReportData) -> dict[str, dict[str, Any]]:
             ),
         )
     return {name: chart.to_dict() for name, chart in charts.items()}
+
+
+def chart_descriptions(data: ReportData) -> dict[str, str]:
+    """One sentence per figure, so that a screen reader gets the chart's content.
+
+    The report marks each figure as one image with this text. Vega's own labels
+    name every mark, which gives a screen reader hundreds of items per chart.
+    """
+    variants = data.variants
+    if not variants:
+        return {}
+    baseline = data.evaluation.mean(LOCAL_RUN_NAME, NDCG)
+    oracle = data.evaluation.mean(LOCAL_RUN_NAME, ORACLE)
+    quality = ", ".join(f"{v.label.method_text} {v.mean:.3f}" for v in variants)
+    descriptions = {
+        "quality": (
+            f"Mean {NDCG} per reranker: {quality}. Local BM25 scores "
+            f"{baseline:.3f}, and the oracle order scores {oracle:.3f}."
+        ),
+        "distribution": "Change in {} from local BM25 for each query. {}.".format(
+            NDCG,
+            "; ".join(
+                f"{v.label.method_text}: {v.wins} improved, {v.ties} unchanged, "
+                f"{v.losses} regressed"
+                for v in variants
+            ),
+        ),
+    }
+    cost = [v for v in variants if v.cost_per_1000 is not None]
+    if cost:
+        descriptions["cost"] = f"Mean {NDCG} against API cost per 1,000 queries: " + (
+            ", ".join(
+                f"{v.label.method_text} {v.mean:.3f} at ${v.cost_per_1000:.2f}"
+                for v in cost
+            )
+            + "."
+        )
+    timed = [v for v in variants if v.p50 is not None]
+    if timed:
+        descriptions["latency"] = f"Mean {NDCG} against median latency: " + (
+            ", ".join(
+                f"{v.label.method_text} {v.mean:.3f} at {v.p50:.3f} s" for v in timed
+            )
+            + "."
+        )
+    return descriptions
