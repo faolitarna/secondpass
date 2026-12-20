@@ -22,6 +22,8 @@ from secondpass.runs import Run, read_run, write_run
 # The names of the two adapters and of their Runs.
 LOCAL_RUN_NAME = "local-bm25-pyterrier"
 PUBLISHED_RUN_NAME = "published-bm25-pyserini"
+# The First stage Runs come first in every table, ours before the Published run.
+FIRST_STAGE_RUN_NAMES = (LOCAL_RUN_NAME, PUBLISHED_RUN_NAME)
 
 
 @dataclass(frozen=True)

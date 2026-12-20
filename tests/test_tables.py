@@ -4,13 +4,13 @@ from rich.table import Table
 from secondpass.evaluate import Evaluation, RunDetails, evaluate
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
 from secondpass.latency import LatencyRow, latency_cells, latency_of
-from secondpass.report import ReportData
+from secondpass.report import ReportData, run_scores
 from secondpass.runs import ScoredCandidate
 from secondpass.tables import (
     difference_table,
     first_stage_table,
     latency_table,
-    means_table,
+    score_table,
 )
 from secondpass.variants import VariantName
 
@@ -65,14 +65,18 @@ def test_means_table_labels_each_variant_run_with_its_run_number() -> None:
         run_details={"run-a": RunDetails(VariantName.local_bge, 1)},
     )
 
-    assert "BGE reranker · run 1" in _render(means_table(evaluation))
+    assert "BGE reranker · run 1" in _render(score_table(run_scores(evaluation)))
 
 
 def test_means_table_has_a_column_for_each_metric() -> None:
-    table = means_table(_evaluation())
+    table = score_table(run_scores(_evaluation()))
 
     assert table.title == "Means, development subset, 1 queries"
-    assert [column.header for column in table.columns] == ["Run", "nDCG@10"]
+    assert [column.header for column in table.columns] == [
+        "Run",
+        "nDCG@10",
+        "Judged@10",
+    ]
     assert table.row_count == 2
     assert "1.000" in _render(table)
 

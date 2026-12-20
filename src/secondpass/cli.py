@@ -12,8 +12,8 @@ from rich.progress import Progress
 from secondpass import paths
 from secondpass.files import InvalidDataError
 from secondpass.first_stage import (
+    FIRST_STAGE_RUN_NAMES,
     LOCAL_RUN_NAME,
-    PUBLISHED_RUN_NAME,
     FirstStage,
     FirstStageError,
     check_first_stage_run,
@@ -29,7 +29,7 @@ from secondpass.tables import (
     difference_table,
     first_stage_table,
     latency_table,
-    means_table,
+    print_quality,
 )
 from secondpass.variant_runs import (
     VariantRun,
@@ -51,8 +51,6 @@ errors = Console(stderr=True)
 # See docs/reranker-comparison-design-and-predictions.md,
 # section "Pipeline": each Reranker reorders the top 100 Candidates.
 CANDIDATE_COUNT = 100
-# The First stage Runs come first in every table, ours before the Published run.
-FIRST_STAGE_RUN_NAMES = (LOCAL_RUN_NAME, PUBLISHED_RUN_NAME)
 
 
 class Subset(StrEnum):
@@ -279,9 +277,15 @@ def _read_checked_runs(
             _check_run(subset, path.stem, queries)
     except StaleFileError as err:
         _stop(str(err))
-    return {path.stem: read_run(path) for path in first_stage_paths} | {
-        name: read_run(run.path) for name, run in variants.items()
-    }
+    runs = {path.stem: read_run(path) for path in first_stage_paths}
+    for name, variant in variants.items():
+        runs[name] = read_run(variant.path)
+        for query in queries:
+            local = sorted(doc.doc_id for doc in runs[LOCAL_RUN_NAME].get(query, []))
+            actual = sorted(doc.doc_id for doc in runs[name].get(query, []))
+            if actual != local:
+                _stop(f"Run {name}, Query {query}: Candidates differ from local BM25.")
+    return runs
 
 
 @app.command()
@@ -297,6 +301,7 @@ def evaluate(
 ) -> None:
     """Score each run against the qrels and write the HTML report."""
     from secondpass import trec_dl
+    from secondpass.document_texts import read_document_texts
     from secondpass.evaluate import RunDetails
     from secondpass.evaluate import evaluate as evaluate_runs
     from secondpass.report import read_report_data, render_report
@@ -331,13 +336,18 @@ def evaluate(
     )
 
     try:
-        data = read_report_data(evaluation, variants)
+        data = read_report_data(evaluation, variants, rankings=runs)
     except InvalidDataError as err:
         _stop(str(err))
 
     out = paths.scores_file(subset)
     evaluation.save(out)
-    console.print(means_table(evaluation))
+    texts = (
+        read_document_texts(paths.document_texts_file(subset, LOCAL_RUN_NAME))
+        if variants
+        else {}
+    )
+    print_quality(console, data, queries, texts)
     if data.latency_rows:
         console.print(latency_table(data))
     if bm25_verification:
