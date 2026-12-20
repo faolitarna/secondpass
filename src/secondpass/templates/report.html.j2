@@ -390,7 +390,7 @@
               <th scope="row">{{ label(row.label) }}</th>
               <td>{{ row.quality.runs | length }}</td>
               <td>{{ "%.3f" | format(row.mean) }}</td>
-              <td>{{ row.cost }}</td>
+              <td>{{ quality_cost(row) }}</td>
               <td>{{ "%.3f–%.3f" | format(bounds[0], bounds[1]) if bounds else "—" }}</td>
               <td>{{ "%.3f" | format(change) if change is not none else "—" }}</td>
             </tr>

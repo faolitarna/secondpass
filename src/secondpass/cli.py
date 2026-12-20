@@ -10,6 +10,7 @@ from rich.console import Console
 from rich.progress import Progress
 
 from secondpass import paths
+from secondpass.call_log import format_cost
 from secondpass.files import InvalidDataError
 from secondpass.first_stage import (
     FIRST_STAGE_RUN_NAMES,
@@ -21,7 +22,6 @@ from secondpass.first_stage import (
     write_first_stage_runs,
 )
 from secondpass.record import StaleFileError, command_hint
-from secondpass.report import format_cost
 from secondpass.rerank import VariantAdapter, make_variant_run
 from secondpass.runs import Run, read_run
 from secondpass.subset import subset_queries
@@ -298,7 +298,9 @@ def evaluate(
     from secondpass import trec_dl
     from secondpass.evaluate import RunDetails
     from secondpass.evaluate import evaluate as evaluate_runs
-    from secondpass.report import quality_chart_png, read_report_data, render_report
+    from secondpass.report_charts import quality_chart_png
+    from secondpass.report_data import read_report_data
+    from secondpass.report_html import render_report
 
     try:
         first_stage_paths, variants = _evaluation_inputs(subset)

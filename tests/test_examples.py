@@ -2,7 +2,7 @@
 
 from secondpass.evaluate import RunDetails, evaluate
 from secondpass.first_stage import LOCAL_RUN_NAME
-from secondpass.report import ReportData
+from secondpass.report_data import ReportData
 from secondpass.runs import Run, ScoredCandidate
 
 

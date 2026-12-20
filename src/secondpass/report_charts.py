@@ -11,7 +11,7 @@ from secondpass.first_stage import LOCAL_RUN_NAME
 from secondpass.variants import VariantName
 
 if TYPE_CHECKING:
-    from secondpass.report import ReportData
+    from secondpass.report_data import ReportData
 
 _COLORS = {
     VariantName.local_bge: "#255ca7",
@@ -303,3 +303,13 @@ def chart_descriptions(data: ReportData) -> dict[str, str]:
             + "."
         )
     return descriptions
+
+
+def quality_chart_png(data: ReportData) -> bytes | None:
+    """The report's quality chart on white, so it reads in light and dark themes."""
+    if not data.variants:
+        return None
+    import vl_convert as vlc
+
+    spec = chart_specs(data)["quality"] | {"background": "white"}
+    return vlc.vegalite_to_png(spec, scale=2, allowed_base_urls=[])

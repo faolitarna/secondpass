@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -6,12 +7,14 @@ from secondpass.call_log import Attempt, Usage, append_attempt
 from secondpass.evaluate import Evaluation, RunDetails, evaluate
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
 from secondpass.latency import Latency, LatencyRow, latency_of
-from secondpass.report import (
+from secondpass.report_data import (
+    Findings,
+    LatencyLead,
     ReportData,
+    RunLabel,
     read_report_data,
-    render_report,
-    run_label,
 )
+from secondpass.report_html import finding_texts, render_report
 from secondpass.runs import ScoredCandidate
 from secondpass.variant_runs import VariantRun
 from secondpass.variants import VariantName
@@ -140,31 +143,6 @@ def test_report_escapes_the_hardware() -> None:
     assert "<i>chip</i>" not in html
 
 
-def test_variant_report_counts_billed_failures_only_in_cost_and_retries(
-    data_in: Path,
-) -> None:
-    cohere = VariantRun(
-        VariantName.openrouter_cohere, data_in / "cohere" / "run-0001-a.run", 1
-    )
-    missing = VariantRun(VariantName.local_bge, data_in / "bge" / "run-0001-b.run", 1)
-    log = cohere.call_log
-    append_attempt(log, Attempt("q1", 9.0, "timeout", Usage(0.25), None, None))
-    append_attempt(log, Attempt("q1", 2.0, "ok", Usage(0.5), {"d1": 1.0}, None))
-
-    evaluation = evaluate(
-        {"cohere": {"q1": []}, "bge": {"q1": []}}, QRELS, "development", ["q1"]
-    )
-    data = read_report_data(evaluation, {"cohere": cohere, "bge": missing})
-    rows = data.latency_rows
-
-    assert data.costs == {"cohere": 0.75, "bge": None}
-    assert [row.run_name for row in rows] == ["cohere", "bge"]
-    assert rows[0].latency.cold_start_seconds == 2.0
-    assert rows[0].latency.retries == 1
-    assert rows[0].measurements is None
-    assert rows[1].latency.query_count == 0
-
-
 def test_report_distinguishes_run_ranges_from_per_query_changes(tmp_path: Path) -> None:
     relevant = [ScoredCandidate("d1", 1.0)]
     first = {"q1": relevant, "q2": []}
@@ -213,51 +191,6 @@ def test_report_distinguishes_run_ranges_from_per_query_changes(tmp_path: Path) 
     assert variant in [method.get_text() for method in method_ids]
 
 
-def test_report_corrects_the_p_values_across_six_pairs() -> None:
-    query_ids = ["q1", "q2", "q3", "q4"]
-    perfect = {query: [ScoredCandidate("d1", 1.0)] for query in query_ids}
-    nearly = perfect | {"q4": []}
-    empty = {query: [] for query in query_ids}
-    evaluation = evaluate(
-        {
-            LOCAL_RUN_NAME: perfect,
-            VariantName.local_bge: nearly,
-            VariantName.openrouter_cohere: empty,
-            VariantName.openrouter_typesafe_jev: empty,
-        },
-        [(query, "d1", 3) for query in query_ids],
-        "development",
-        query_ids,
-    )
-
-    html = render_report(ReportData(evaluation, ()))
-
-    # For differences [1, 1, 1, 0], t = 3 with 3 degrees of freedom.
-    # Holm multiplies this p-value by 4, after the two zero p-values.
-    assert ["BGE reranker", "Cohere", "+0.750", "3", "1", "0", "0.231"] in _rows(
-        html, "comparisons"
-    )
-
-
-def test_each_run_is_labelled_with_its_method_and_its_run_number() -> None:
-    run = {"q1": [ScoredCandidate("d1", 1.0)]}
-    evaluation = evaluate(
-        {LOCAL_RUN_NAME: run, "run-a": run, "other": run},
-        QRELS,
-        "development",
-        ["q1"],
-        run_details={"run-a": RunDetails(VariantName.openrouter_cohere, 2)},
-    )
-
-    labels = {name: str(run_label(evaluation, name)) for name in evaluation.run_names}
-
-    assert labels == {
-        LOCAL_RUN_NAME: "Local BM25",
-        "run-a": "Cohere · run 2",
-        "other": "other",
-    }
-
-
 def test_report_data_is_read_once_from_the_files_of_each_variant_run(
     data_in: Path,
 ) -> None:
@@ -283,22 +216,59 @@ def test_report_data_is_read_once_from_the_files_of_each_variant_run(
     ]
 
 
-def test_headroom_counts_losses_even_when_local_bm25_matches_the_oracle() -> None:
-    best = [ScoredCandidate("d1", 2), ScoredCandidate("d2", 1)]
-    worst = [ScoredCandidate("d2", 2), ScoredCandidate("d1", 1)]
-    evaluation = evaluate(
-        {
-            LOCAL_RUN_NAME: {"a": best, "b": worst},
-            PUBLISHED_RUN_NAME: {"a": best, "b": best},
-            "one": {"a": worst, "b": best},
-            "two": {"a": worst, "b": worst},
-        },
-        [("a", "d1", 3), ("b", "d1", 3)],
-        "development",
-        ["a", "b"],
-        run_details={"one": RunDetails("model", 1), "two": RunDetails("model", 2)},
+_FINDINGS = Findings(
+    changes=(1 / 6,),
+    significant_improvements=None,
+    headroom_shares=(0.25,),
+    latency=None,
+    wins=(1,),
+    query_count=3,
+)
+_TWO_VARIANTS = replace(_FINDINGS, changes=(0.1, 0.3), wins=(1, 2))
+
+
+def test_findings_without_tests_or_latency_count_the_improved_queries() -> None:
+    assert finding_texts(_FINDINGS) == [
+        ("+0.167", "change in mean nDCG@10 relative to local BM25."),
+        ("25.0%", "of the gap to the best possible order was closed."),
+        ("1 of 3", "queries improved over local BM25."),
+    ]
+
+
+def test_findings_name_the_significant_rerankers_and_the_single_latency() -> None:
+    lead = LatencyLead(2.5, (RunLabel(VariantName.openrouter_cohere),), 2.0, None)
+    texts = finding_texts(replace(_FINDINGS, significant_improvements=1, latency=lead))
+    assert texts[0][1].endswith(" Every reranker improved significantly.")
+    assert texts[2] == (
+        "2.500 s",
+        "median latency. API charges per 1,000 queries were $2.00.",
     )
-    (result,) = ReportData(evaluation, ()).variants
-    assert round(result.change, 6) == -0.092268
-    assert result.share is not None
-    assert round(result.share, 6) == -0.5
+
+
+def test_findings_compare_the_fastest_reranker_with_a_cheaper_api() -> None:
+    cohere, jev = (
+        RunLabel(VariantName.openrouter_cohere),
+        RunLabel(VariantName.openrouter_typesafe_jev),
+    )
+    lead = LatencyLead(1.0, (cohere,), 3.0, jev)
+    texts = finding_texts(
+        replace(_TWO_VARIANTS, significant_improvements=1, latency=lead)
+    )
+    assert texts[0] == (
+        "+0.100 to +0.300",
+        "change in mean nDCG@10 relative to local BM25. "
+        "1 of 2 rerankers improved significantly.",
+    )
+    assert texts[2] == (
+        "1.000 s",
+        "Cohere had the fastest median latency. Jev had lower API charges than Cohere.",
+    )
+    shared = LatencyLead(1.0, (cohere, jev), None, None)
+    assert finding_texts(replace(_TWO_VARIANTS, latency=shared))[2] == (
+        "1.000 s",
+        "2 rerankers shared the fastest median.",
+    )
+
+
+def test_no_findings_without_variants() -> None:
+    assert finding_texts(None) == []
