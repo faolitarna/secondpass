@@ -60,6 +60,15 @@ def report_file(subset: str) -> Path:
     return RESULTS_DIR / subset / "report.html"
 
 
+def quality_chart_file(subset: str) -> Path:
+    """The quality chart as a picture, for the README."""
+    return RESULTS_DIR / subset / "quality.png"
+
+
+def interactive_report_file(subset: str) -> Path:
+    return LOCAL_DIR / "reports" / subset / "report.html"
+
+
 def document_texts_file(subset: str, run_name: str) -> Path:
     """The text of the Candidates of one Run. Document text stays out of git."""
     return LOCAL_DIR / "document_texts" / subset / f"{run_name}.jsonl"

@@ -8,6 +8,12 @@ This project measures when the second pass pays off. It compares a local
 cross-encoder, a dedicated reranker and a general decision model on existing
 search datasets. The last two go through OpenRouter.
 
+<img src="results/all-judged/quality.png" alt="Mean nDCG@10 on the 97 judged queries: local BM25 0.493, BGE reranker 0.710, Cohere 0.729, Jev 0.726, oracle order of the same candidates 0.887." width="680">
+
+Each reranker reorders the same 100 BM25 candidates. The
+[report](results/all-judged/report.html) adds cost, latency,
+consistency and significance.
+
 Work is tracked in GitHub Issues. Research notes are in `research/`. See
 `AGENTS.md` for the research question, and
 `docs/reranker-comparison-design-and-predictions.md` for the design of the
@@ -54,7 +60,14 @@ resume. To start over, move the Variant’s `current` folder out of
 `results/<subset>/` holds `scores.json`, First stage measurements, and
 `report.html`. Run files, Call logs, and Variant measurements go to
 `local/runs/<subset>/`. Git ignores `local/` and `results/development/`.
-`evaluate` prints a link to the report.
+`evaluate` prints links to two self-contained reports. Both work offline.
+
+- Open `results/<subset>/report.html` to share the results. Its SVG charts
+  work without JavaScript.
+- Open `local/reports/<subset>/report.html` with JavaScript enabled. Point
+  to a method in the quality chart to see its Run scores. Point to a method
+  in a cost or latency chart to highlight it in both. Point to a Query to
+  compare it across the rerankers.
 
 The first `retrieve` downloads MS MARCO (about 1 GB, 3.8 GB unpacked), the
 Published run and Terrier's Java files (113 MB) into `local/`. Then it builds
@@ -73,8 +86,8 @@ again each time.
 
 ### Evaluation
 
-`evaluate` saves the scores for each Query in `scores.json`. The terminal and
-`report.html` show the same quality measurements.
+`evaluate` saves the scores for each Query in `scores.json`. Both reports
+show the same quality measurements. `evaluate` prints the paths it wrote.
 
 - For each Run, nDCG@10 measures how well the ranking puts Documents with high
   Grades first. Judged@10 shows the fraction of the first ten Documents that
@@ -91,11 +104,20 @@ again each time.
 
 The examples show the largest improvement, the largest regression and the
 most remaining headroom across individual Runs. Each example shows how up
-to three Documents changed rank. Only the terminal shows the original
-Query and Document text.
+to three Documents changed rank. When one Query and Run is an example for
+two titles, the report shows it once, with one Document table for each
+title.
 
-The HTML report also shows run-to-run variation, statistical significance
-and latency for each Run.
+The main report shows the paired differences from local BM25 and between
+rerankers, with Holm-adjusted p-values. The appendix shows Run variation,
+the full comparisons and the test method. The cost section gives API
+charges in USD per 1,000 Query executions. Billed retries add cost.
+Local computation incurs no API charge.
+
+For each Variant, the report pools successful Call times across completed
+Runs. It excludes the first Query of each Run, failed attempts and retry
+delays. The median (p50) and the 95th percentile (p95) describe these
+pooled times. The appendix gives the measurements for each Run.
 
 ## Known limits
 

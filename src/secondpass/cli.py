@@ -10,6 +10,7 @@ from rich.console import Console
 from rich.progress import Progress
 
 from secondpass import paths
+from secondpass.call_log import format_cost
 from secondpass.files import InvalidDataError
 from secondpass.first_stage import (
     FIRST_STAGE_RUN_NAMES,
@@ -21,16 +22,10 @@ from secondpass.first_stage import (
     write_first_stage_runs,
 )
 from secondpass.record import StaleFileError, command_hint
-from secondpass.report import format_cost
 from secondpass.rerank import VariantAdapter, make_variant_run
 from secondpass.runs import Run, read_run
 from secondpass.subset import subset_queries
-from secondpass.tables import (
-    difference_table,
-    first_stage_table,
-    latency_table,
-    print_quality,
-)
+from secondpass.tables import difference_table, first_stage_table
 from secondpass.variant_runs import (
     VariantRun,
     completed_runs,
@@ -299,12 +294,13 @@ def evaluate(
         ),
     ] = False,
 ) -> None:
-    """Score each run against the qrels and write the HTML report."""
+    """Score each run against the qrels and write the HTML reports."""
     from secondpass import trec_dl
-    from secondpass.document_texts import read_document_texts
     from secondpass.evaluate import RunDetails
     from secondpass.evaluate import evaluate as evaluate_runs
-    from secondpass.report import read_report_data, render_report
+    from secondpass.report_charts import quality_chart_png
+    from secondpass.report_data import read_report_data
+    from secondpass.report_html import render_report
 
     try:
         first_stage_paths, variants = _evaluation_inputs(subset)
@@ -342,17 +338,16 @@ def evaluate(
 
     out = paths.scores_file(subset)
     evaluation.save(out)
-    texts = (
-        read_document_texts(paths.document_texts_file(subset, LOCAL_RUN_NAME))
-        if variants
-        else {}
-    )
-    print_quality(console, data, queries, texts)
-    if data.latency_rows:
-        console.print(latency_table(data))
     if bm25_verification:
         console.print(difference_table(evaluation, queries))
     report = paths.report_file(subset)
     report.write_text(render_report(data))
+    interactive = paths.interactive_report_file(subset)
+    interactive.parent.mkdir(parents=True, exist_ok=True)
+    interactive.write_text(render_report(data, interactive=True))
+    chart = quality_chart_png(data)
+    if chart is not None:
+        paths.quality_chart_file(subset).write_bytes(chart)
     console.print(f"Wrote {out}.")
     console.print(f"Report: {report.as_uri()}")
+    console.print(f"Interactive: {interactive.as_uri()}")

@@ -51,9 +51,10 @@ class Latency:
     retries: int
     first_started_at: str | None
     last_started_at: str | None
+    warm_seconds: tuple[float, ...] = ()
 
 
-def _percentiles(values: list[float]) -> tuple[float | None, float | None]:
+def percentiles(values: list[float]) -> tuple[float | None, float | None]:
     """p50 and p95 by the inclusive method.
 
     `statistics.quantiles` needs two values. One value is both percentiles, and no
@@ -75,11 +76,12 @@ def latency_of(attempts: list[Attempt]) -> Latency:
             seconds_by_query.setdefault(attempt.query_id, attempt.seconds)
     cold_start_query = attempts[0].query_id if attempts else None
     cold_start = seconds_by_query.pop(cold_start_query, None)
-    p50, p95 = _percentiles(list(seconds_by_query.values()))
+    p50, p95 = percentiles(list(seconds_by_query.values()))
     start_times = [
         attempt.started_at for attempt in attempts if attempt.started_at is not None
     ]
     return Latency(
+        warm_seconds=tuple(seconds_by_query.values()),
         query_count=len(seconds_by_query),
         p50=p50,
         p95=p95,

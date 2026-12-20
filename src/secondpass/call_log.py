@@ -111,6 +111,11 @@ def scores_by_query(attempts: list[Attempt]) -> dict[str, dict[str, float]]:
     }
 
 
+def format_cost(cost: float | None) -> str:
+    """A cost in USD as the report and the command line show it."""
+    return "unknown" if cost is None else f"${cost:.4f}"
+
+
 def run_cost(attempts: list[Attempt]) -> float | None:
     """The cost of a Run: the sum over its attempts. `None` if a cost is unknown.
 
