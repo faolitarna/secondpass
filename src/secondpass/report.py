@@ -29,6 +29,8 @@ from secondpass.variant_measurements import VariantMeasurements
 from secondpass.variant_runs import VariantRun
 from secondpass.variants import VariantName, is_variant
 
+SIGNIFICANCE_THRESHOLD = 0.05
+
 _METHOD_LABELS = {
     LOCAL_RUN_NAME: "Local BM25",
     PUBLISHED_RUN_NAME: "Published BM25",
@@ -147,6 +149,7 @@ class VariantSummary:
     p50: float | None
     p95: float | None
     per_query: tuple[float, ...]
+    changes: tuple[float, ...]
     run_means: tuple[float, ...]
     wins: int
     ties: int
@@ -180,11 +183,6 @@ class ReportData:
         """The quality and the total cost of each method, in Evaluation order."""
         return _quality_rows(self.evaluation, self.costs)
 
-    @property
-    def improvements(self) -> list[VariantSummary]:
-        """Rows used in the terminal improvement table."""
-        return self.variants
-
     @cached_property
     def variants(self) -> list[VariantSummary]:
         """Average quality per Query. Pool warm calls but bill cold starts too."""
@@ -202,10 +200,10 @@ class ReportData:
                 continue
             names = methods[row.label.method]
             scores = row.quality.per_query
-            changes = [
+            changes = tuple(
                 score - base
                 for score, base in zip(scores, baseline.values(), strict=True)
-            ]
+            )
             change = fsum(changes)
             times = [
                 seconds
@@ -227,6 +225,7 @@ class ReportData:
                     p50,
                     p95,
                     scores,
+                    changes,
                     tuple(map(fmean, row.quality.runs)),
                     wins=sum(d > 0 for d in changes),
                     ties=changes.count(0),
@@ -248,7 +247,7 @@ class ReportData:
             if p.first == LOCAL_RUN_NAME and p.adjusted_p_value is not None
         ]
         if len(tests) == len(rows):
-            better = sum(delta < 0 and p < 0.05 for delta, p in tests)
+            better = sum(delta < 0 and p < SIGNIFICANCE_THRESHOLD for delta, p in tests)
             description += f" {better} of {len(rows)} rerankers improved significantly."
         findings = [(_span([r.change for r in rows], "+.3f"), description)]
         shares = [r.share for r in rows if r.share is not None]
@@ -355,7 +354,7 @@ def quality_tables(data: ReportData) -> list[ScoreTable]:
                 f"{row.change:+.3f}",
                 "undefined" if row.share is None else f"{row.share:.1%}",
             )
-            for row in data.improvements
+            for row in data.variants
         ],
     )
     return [
@@ -400,6 +399,9 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
     """Render quality per method, paired comparisons, and latency per Run."""
     from jinja2 import Environment, PackageLoader, select_autoescape
 
+    from secondpass import bge, cohere, jev
+    from secondpass.variants import VARIANTS
+
     env = Environment(
         loader=PackageLoader("secondpass"),
         autoescape=select_autoescape(["html", "j2"]),
@@ -438,6 +440,12 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
                 bundle=vlc.javascript_bundle("window.vegaEmbed = vegaEmbed;"),
             )
     return env.get_template("report.html.j2").render(
+        model_ids={
+            VariantName.local_bge: bge.MODEL,
+            VariantName.openrouter_cohere: cohere.MODEL,
+            VariantName.openrouter_typesafe_jev: jev.MODEL,
+        },
+        local_methods={name for name, v in VARIANTS.items() if v.torch_device},
         charts=charts,
         scripts=scripts,
         fonts=_fonts(),
@@ -452,6 +460,8 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
         rows=rows,
         known_methods=[row.label for row in rows if row.label.has_short_name],
         comparison_count=COMPARISON_COUNT,
+        threshold=SIGNIFICANCE_THRESHOLD,
+        adjusted=any(p.adjusted_p_value is not None for p in data.comparisons),
         comparison_groups=[
             (title, pairs) for title, pairs in comparison_groups if pairs
         ],

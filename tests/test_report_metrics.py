@@ -54,6 +54,7 @@ def test_pool_successes_after_each_cold_start_and_bill_all_attempts(
     assert row.p95 == pytest.approx(8.95)
     assert row.cost_per_1000 == pytest.approx(2)
     assert row.per_query == (0.5, 1, 0)
+    assert row.changes == (-0.5, 1, 0)
     assert row.run_means == (1 / 3, 2 / 3)
     assert (row.wins, row.ties, row.losses) == (1, 1, 1)
     assert (

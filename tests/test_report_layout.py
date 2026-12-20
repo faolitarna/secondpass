@@ -19,6 +19,9 @@ def test_query_outcomes_without_cost_or_latency() -> None:
         run_details={"run": RunDetails(VariantName.openrouter_cohere, 1)},
     )
     page = BeautifulSoup(render_report(ReportData(evaluation, ())), "html.parser")
+    assert "cohere/rerank-5-pro" in page.get_text()
+    assert "Holm correction requires all 6 tests" in page.get_text()
+    assert "paired t-test" in page.get_text()
     assert [
         cell.get_text(strip=True) for cell in page.select("#consistency tbody tr > *")
     ] == ["Cohere", "1", "1", "0"]

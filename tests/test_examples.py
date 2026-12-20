@@ -52,7 +52,7 @@ def test_saved_scores_alone_cannot_show_actual_rankings() -> None:
 
 def test_zero_headroom_keeps_the_loss_but_has_no_percentage() -> None:
     report = _report("abcd", "bacd")
-    (result,) = report.improvements
+    (result,) = report.variants
     assert result.change < 0
     assert result.share is None
     gain, loss, gap = report.examples

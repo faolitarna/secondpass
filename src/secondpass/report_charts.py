@@ -123,17 +123,16 @@ def _distribution(data: ReportData, rows: list[dict[str, Any]]) -> alt.LayerChar
     points = []
     for i, query in enumerate(data.evaluation.query_ids):
         scores = {v.label.method_text: v.per_query[i] for v in variants}
-        for row in rows:
-            method = row["method"]
+        for row, variant in zip(rows, variants, strict=True):
             points.append(
                 {
                     **scores,
-                    "method": method,
+                    "method": row["method"],
                     "color": row["color"],
                     "query": query,
                     "baseline": base[query],
                     "oracle": oracle[query],
-                    "delta": scores[method] - base[query],
+                    "delta": variant.changes[i],
                     # Keep each Query at the same offset across rows.
                     "offset": (i * 37 % 53) - 26,
                 }

@@ -62,14 +62,14 @@
   <section class="spread setup">
     <div>
       <h2>Experimental setup</h2>
-      <p>Local BM25 retrieves 100 passages per query from MS MARCO.
+      <p>Local BM25 retrieves 100 documents per query from MS MARCO.
         We compare the original order with each reranker’s order across completed runs.</p>
     </div>
     <div class="pipeline">
       <div>BM25<br>Top 100</div>
       <div>
         {% for v in variants %}
-        <div>{{ v.label.method_text }} · {{ "local" if v.label.method.startswith("local-") else "API" }}
+        <div>{{ v.label.method_text }} · {{ "local" if v.label.method in local_methods else "API" }}
           · {{ v.run_means|length }} {{ "run" if v.run_means|length == 1 else "runs" }}</div>
         {% endfor %}
       </div>
@@ -81,7 +81,7 @@
     <div>
       <p class="tag">01 &nbsp; Quality</p>
       <h2>How much does reranking improve retrieval quality?</h2>
-      <p>{{ ndcg }} rewards putting highly relevant passages near the top.
+      <p>{{ ndcg }} rewards putting highly relevant documents near the top.
         The oracle orders the same candidates by grade to give the highest possible score.</p>
     </div>
     <figure>
@@ -162,9 +162,14 @@
     <div>
       <p class="tag">04 &nbsp; Reliability</p>
       <h2>How reliable are the differences?</h2>
+      {% if adjusted %}
       <p>Holm correction accounts for all {{ comparison_count }} comparisons.
-        An adjusted p-value below 0.05 meets the significance threshold.
+        An adjusted p-value below {{ threshold }} meets the significance threshold.
         A larger value does not establish equal quality.</p>
+      {% else %}
+      <p>Holm correction requires all {{ comparison_count }} tests. Adjusted p-values are unavailable
+        until local BM25 and all three rerankers have scores for at least two queries.</p>
+      {% endif %}
       <p class="note">The <a href="#quality">run table</a> shows how much each method varies across repetitions.</p>
     </div>
     <div class="table-scroll" tabindex="0">
@@ -195,7 +200,7 @@
     <div>
       <p class="tag">05 &nbsp; Limits</p>
       <h2>What limits further improvement?</h2>
-      <p>A reranker cannot recover missing passages. Recall@100 measures the fraction of known relevant passages (grades 2 and 3) in the candidates.
+      <p>A reranker cannot recover missing documents. Recall@100 measures the fraction of known relevant documents (grades 2 and 3) in the candidates.
         Only local BM25 supplies candidates for reranking.</p>
       <p>Missing grades contribute zero gain even though relevance is unknown.
         <a href="#scores">Judged@10</a> shows the fraction of top-ten positions with grades.</p>
@@ -213,10 +218,10 @@
     <div>
       <p class="tag">06 &nbsp; Examples</p>
       <h2>What happens to individual documents?</h2>
-      <p>Each example shows a single run and up to three passages that contribute most to the change or remaining gap.
+      <p>Each example shows a single run and up to three documents that contribute most to the change or remaining gap.
         The same query can illustrate several outcomes.</p>
-      <p class="note">↑ means the passage moved up. ↓ means it moved down.
-        A missing grade means no judgment. Grade 0 means irrelevant.</p>
+      <p class="note">↑ means the document moved up. ↓ means it moved down.
+        A missing grade means the relevance is unknown. Grade 0 means irrelevant.</p>
     </div>
     <div class="examples">
     {% for title, example, summary in examples %}
@@ -242,6 +247,9 @@
   <footer id="appendix">
     <p class="tag">Appendix</p>
     <h2>Measurements and methods</h2>
+    <p class="note">For {{ ndcg }}, we divide each grade in the first ten positions by log₂(rank + 1).
+      We sum these gains and divide by the best possible sum across all graded documents for that query.
+      A query with no positive gain in the ideal ranking scores zero.</p>
     <p class="note">We divide the sum of changes from BM25 by the sum of gaps from BM25 to the oracle.
       This share of headroom closed is undefined when the total gap is zero.</p>
     <section id="scores">{{ score_table(quality_tables[0]) }}</section>
@@ -290,8 +298,8 @@
         A positive value favors the first method. Wins, ties, and losses are for the first method.
       </p>
       <p class="note">
-        <strong>Holm-adjusted p-value.</strong> A lower value gives stronger evidence of a difference.
-        A value below 0.05 meets the 5% significance threshold after adjustment for all {{ comparison_count }} tests.
+        <strong>Holm-adjusted p-value.</strong> A paired t-test uses the differences between methods across queries. A lower value gives stronger evidence of a difference.
+        A value below {{ threshold }} meets the {{ "%.0f"|format(threshold * 100) }}% significance threshold after adjustment for all {{ comparison_count }} tests.
         The mean difference shows the size of the gap. Adjusted values appear when all {{ comparison_count }} tests are available.
       </p>
     </div>
@@ -359,7 +367,7 @@
     <summary>Full method IDs</summary>
     <dl>
       {% for known in known_methods %}
-      <div><dt>{{ known.method_text }}</dt><dd><code>{{ known.method }}</code></dd></div>
+      <div><dt>{{ known.method_text }}</dt><dd><code>{{ known.method }}</code>{% if known.method in model_ids %} · <code>{{ model_ids[known.method] }}</code>{% endif %}</dd></div>
       {% endfor %}
     </dl>
   </details>

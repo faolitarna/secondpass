@@ -291,7 +291,7 @@ dd { margin: 0 0 12px; overflow-wrap: anywhere; }
   <section class="spread setup">
     <div>
       <h2>Experimental setup</h2>
-      <p>Local BM25 retrieves 100 passages per query from MS MARCO.
+      <p>Local BM25 retrieves 100 documents per query from MS MARCO.
         We compare the original order with each reranker’s order across completed runs.</p>
     </div>
     <div class="pipeline">
@@ -312,7 +312,7 @@ dd { margin: 0 0 12px; overflow-wrap: anywhere; }
     <div>
       <p class="tag">01 &nbsp; Quality</p>
       <h2>How much does reranking improve retrieval quality?</h2>
-      <p>nDCG@10 rewards putting highly relevant passages near the top.
+      <p>nDCG@10 rewards putting highly relevant documents near the top.
         The oracle orders the same candidates by grade to give the highest possible score.</p>
     </div>
     <figure>
@@ -453,7 +453,7 @@ dd { margin: 0 0 12px; overflow-wrap: anywhere; }
     <div>
       <p class="tag">05 &nbsp; Limits</p>
       <h2>What limits further improvement?</h2>
-      <p>A reranker cannot recover missing passages. Recall@100 measures the fraction of known relevant passages (grades 2 and 3) in the candidates.
+      <p>A reranker cannot recover missing documents. Recall@100 measures the fraction of known relevant documents (grades 2 and 3) in the candidates.
         Only local BM25 supplies candidates for reranking.</p>
       <p>Missing grades contribute zero gain even though relevance is unknown.
         <a href="#scores">Judged@10</a> shows the fraction of top-ten positions with grades.</p>
@@ -489,10 +489,10 @@ dd { margin: 0 0 12px; overflow-wrap: anywhere; }
     <div>
       <p class="tag">06 &nbsp; Examples</p>
       <h2>What happens to individual documents?</h2>
-      <p>Each example shows a single run and up to three passages that contribute most to the change or remaining gap.
+      <p>Each example shows a single run and up to three documents that contribute most to the change or remaining gap.
         The same query can illustrate several outcomes.</p>
-      <p class="note">↑ means the passage moved up. ↓ means it moved down.
-        A missing grade means no judgment. Grade 0 means irrelevant.</p>
+      <p class="note">↑ means the document moved up. ↓ means it moved down.
+        A missing grade means the relevance is unknown. Grade 0 means irrelevant.</p>
     </div>
     <div class="examples">
     <h3>Largest improvement</h3>
@@ -537,6 +537,9 @@ dd { margin: 0 0 12px; overflow-wrap: anywhere; }
   <footer id="appendix">
     <p class="tag">Appendix</p>
     <h2>Measurements and methods</h2>
+    <p class="note">For nDCG@10, we divide each grade in the first ten positions by log₂(rank + 1).
+      We sum these gains and divide by the best possible sum across all graded documents for that query.
+      A query with no positive gain in the ideal ranking scores zero.</p>
     <p class="note">We divide the sum of changes from BM25 by the sum of gaps from BM25 to the oracle.
       This share of headroom closed is undefined when the total gap is zero.</p>
     <section id="scores">    <h3>Means, all-judged subset, 97 queries</h3>
@@ -631,7 +634,7 @@ dd { margin: 0 0 12px; overflow-wrap: anywhere; }
         A positive value favors the first method. Wins, ties, and losses are for the first method.
       </p>
       <p class="note">
-        <strong>Holm-adjusted p-value.</strong> A lower value gives stronger evidence of a difference.
+        <strong>Holm-adjusted p-value.</strong> A paired t-test uses the differences between methods across queries. A lower value gives stronger evidence of a difference.
         A value below 0.05 meets the 5% significance threshold after adjustment for all 6 tests.
         The mean difference shows the size of the gap. Adjusted values appear when all 6 tests are available.
       </p>
@@ -762,9 +765,9 @@ dd { margin: 0 0 12px; overflow-wrap: anywhere; }
     <dl>
       <div><dt>Local BM25</dt><dd><code>local-bm25-pyterrier</code></dd></div>
       <div><dt>Published BM25</dt><dd><code>published-bm25-pyserini</code></dd></div>
-      <div><dt>BGE reranker</dt><dd><code>local-baai-bge-reranker-v2-m3</code></dd></div>
-      <div><dt>Cohere</dt><dd><code>openrouter-cohere-rerank-5-pro</code></dd></div>
-      <div><dt>Jev</dt><dd><code>openrouter-typesafe-jev-1.14</code></dd></div>
+      <div><dt>BGE reranker</dt><dd><code>local-baai-bge-reranker-v2-m3</code> · <code>BAAI/bge-reranker-v2-m3</code></dd></div>
+      <div><dt>Cohere</dt><dd><code>openrouter-cohere-rerank-5-pro</code> · <code>cohere/rerank-5-pro</code></dd></div>
+      <div><dt>Jev</dt><dd><code>openrouter-typesafe-jev-1.14</code> · <code>typesafe/jev-1.14</code></dd></div>
     </dl>
   </details>
   </footer>

@@ -139,14 +139,14 @@ change touches no hypothesis.
   is read as USD; this is an inference from the credit docs of OpenRouter. If
   a response has no cost, the report shows the cost as unknown. The local
   Variant counts as $0, with its run time.
-- Variant comparisons (2026-12-20). For #16 (Report: charts and export),
-  the owner chose pooled percentiles (“approved”). Remove the cold
-  start from each Run before pooling successful Call times by Variant.
-  Calculate p50 and p95 from the pooled times. Keep per-Run values in the
-  appendix. For the API cost per 1,000 Query executions, sum the unrounded
-  charges across completed Runs, including billed retries. Divide by the
-  number of Query executions across those Runs. Multiply the result by 1,000.
-  Retries do not increase the denominator.
+- Latency by Variant (2026-12-20). For #16 (Report: charts and export),
+  the owner chose pooled percentiles (“approved”). The report excludes
+  the cold start of each Run. It pools successful Call times by Variant
+  to calculate p50 and p95. The appendix retains the per-Run values.
+- Cost by Variant (2026-12-20). The report sums unrounded API charges
+  across completed Runs, including billed retries. It divides this total
+  by the number of Query executions across those Runs. It multiplies the
+  result by 1,000. Retries do not increase the denominator.
 - Run-to-run noise (2026-12-20). Each Variant runs three times in the full
   experiment. This includes the local BGE Variant. The owner clarified
   during the grilling of #11 (Full quality metrics), “BGE runs 3 times too”.
@@ -168,6 +168,7 @@ owner: "Yes I want to merge them." (2026-12-13)
   most remaining headroom. Each example shows one actual Run and at most
   three Documents. The examples illustrate individual outcomes. The aggregate
   comparison uses the mean across Runs.
+
   The HTML report shows numerical results and rank movements. The terminal
   also shows the original Query and Document text. Evaluation uses
   deterministic calculations and selection rules.
@@ -178,7 +179,8 @@ owner: "Yes I want to merge them." (2026-12-13)
 - Report layout (2026-12-20). The owner chose the three findings from
   prototype B and the side-by-side layout from C (“I want to go with that
   combination.”). Both offline reports use one architecture diagram and
-  four charts. The first chart compares mean quality with local BM25 and
+  four charts.
+- Charts (2026-12-20). The first chart compares mean quality with local BM25 and
   its oracle. Two scatter plots compare quality with API cost and median
   latency. The fourth chart shows the change from local BM25 for each
   Query. The local report links the highlights across related charts.

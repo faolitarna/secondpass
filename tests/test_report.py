@@ -298,7 +298,7 @@ def test_headroom_counts_losses_even_when_local_bm25_matches_the_oracle() -> Non
         ["a", "b"],
         run_details={"one": RunDetails("model", 1), "two": RunDetails("model", 2)},
     )
-    (result,) = ReportData(evaluation, ()).improvements
+    (result,) = ReportData(evaluation, ()).variants
     assert round(result.change, 6) == -0.092268
     assert result.share is not None
     assert round(result.share, 6) == -0.5
