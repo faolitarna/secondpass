@@ -40,16 +40,6 @@ def run_file(subset: str, name: str) -> Path:
     return runs_dir(subset) / f"{name}.run"
 
 
-def call_log_for(run_path: Path) -> Path:
-    """The Call log next to a Variant Run file."""
-    return run_path.with_suffix(".calls.jsonl")
-
-
-def variant_measurements_for(run_path: Path) -> Path:
-    """The measurements next to a Variant Run file."""
-    return run_path.with_suffix(".measurements.json")
-
-
 def scores_file(subset: str) -> Path:
     """The scores that `evaluate` writes, next to the report."""
     return RESULTS_DIR / subset / "scores.json"

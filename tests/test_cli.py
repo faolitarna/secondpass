@@ -570,21 +570,6 @@ def test_a_regular_file_in_place_of_the_current_folder_stops_the_command(
     assert str(folder) in _one_line(result.output)
 
 
-@pytest.mark.parametrize("command", ["rerank", "evaluate"])
-def test_a_file_of_the_old_single_run_layout_stops_the_command(
-    pipeline: Path, command: str
-) -> None:
-    assert runner.invoke(app, ["retrieve"]).exit_code == 0
-    old_file = paths.runs_dir("development") / f"{VARIANT}.calls.jsonl"
-    old_file.write_text("")
-
-    result = runner.invoke(app, [command])
-
-    assert result.exit_code == 1
-    assert "oldsingle-Runlayout" in _one_line(result.output)
-    assert old_file.name in _one_line(result.output)
-
-
 @pytest.mark.parametrize("subset", ["development", "all-judged"])
 def test_reports_show_quality_and_examples_without_any_text(
     pipeline: Path,

@@ -37,7 +37,6 @@ from secondpass.runs import (
 )
 from secondpass.variant_runs import (
     VariantRun,
-    check_call_log,
     first_stage_files,
     rerank_hint,
     variant_record,
@@ -249,18 +248,18 @@ def make_variant_run(
 ) -> float | None:
     """Make one Run of a Variant over its First stage Run, and return its cost.
 
-    The cost is `None` when it is unknown. The Call log is checked before any slow
-    work. A fresh Call log starts without any previous measurements. If this
+    The cost is `None` when it is unknown. The Run is checked before any slow work.
+    A fresh Call log starts without any previous measurements. If this
     invocation loads the Variant, it saves measurements before making Calls.
     The run file is last, after its record. `after_query` is called after each
     Query. `clock` times the load of the Variant.
 
-    Raise `StaleFileError` for a Call log of other settings. Raise
+    Raise `StaleFileError` for a Run of other settings. Raise
     `CallFailedError` or `MissingApiKeyError` when a Call cannot be made. The Call
     log keeps the finished Queries then.
     """
     record = variant_record(subset, variant)
-    check_call_log(run, record, rerank_hint(subset, variant))
+    run.check_fresh(record, rerank_hint(subset, variant))
     call_log = run.call_log
     measurements_path = run.measurements
     if not call_log.exists():

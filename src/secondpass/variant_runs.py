@@ -11,7 +11,7 @@ before any slow work and stop on a stale one
 from __future__ import annotations
 
 import re
-from collections.abc import Generator
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -47,12 +47,23 @@ class VariantRun:
     @property
     def call_log(self) -> Path:
         """The Call log next to the Run file."""
-        return paths.call_log_for(self.path)
+        return self.path.with_suffix(".calls.jsonl")
 
     @property
     def measurements(self) -> Path:
         """The measurements next to the Call log."""
-        return paths.variant_measurements_for(self.path)
+        return self.path.with_suffix(".measurements.json")
+
+    def check_fresh(self, record: Mapping[str, object], command: str) -> None:
+        """Raise `StaleFileError` if this Run was made with another `record`.
+
+        A finished Run is checked by its Run file, and a stopped one by its Call
+        log. A Run with neither file is fresh. The message names `command`, which
+        makes the Run again.
+        """
+        saved_file = self.path if self.path.exists() else self.call_log
+        if saved_file.exists():
+            check_record(saved_file, record, path_to_delete=saved_file, command=command)
 
 
 @dataclass(frozen=True)
@@ -88,12 +99,6 @@ def variant_record(subset: str, variant: Variant) -> dict[str, object]:
     return variant.record(*first_stage_files(subset, variant))
 
 
-def check_call_log(run: VariantRun, record: dict[str, object], command: str) -> None:
-    """Raise `StaleFileError` if the Call log of a stopped Run has other settings."""
-    if run.call_log.exists():
-        check_record(run.call_log, record, path_to_delete=run.call_log, command=command)
-
-
 def current_folder(subset: str, variant: VariantName) -> Path:
     """The folder that holds the current Runs of a Variant."""
     return paths.runs_dir(subset) / variant / "current"
@@ -115,17 +120,15 @@ def plan_runs(subset: str, variant: Variant, run_count: int | None) -> list[Plan
             f"set of {count}."
         )
     hint = rerank_hint(subset, variant, run_count)
-    completed = {
-        number: _is_completed(subset, variant, run, hint)
-        for number, run in existing.items()
-    }
+    for run in existing.values():
+        _check_run(subset, variant, run, hint)
     runs = existing | {
         number: _new_run(subset, variant.name, number)
         for number in range(1, count + 1)
         if number not in existing
     }
     return [
-        PlannedRun(runs[number], completed.get(number, False))
+        PlannedRun(runs[number], completed=runs[number].path.exists())
         for number in range(1, count + 1)
     ]
 
@@ -138,34 +141,19 @@ def completed_runs(subset: str, variant: Variant) -> list[VariantRun]:
         if run.path.is_file()
     ]
     for run in runs:
-        _check_finished_run(subset, variant, run, rerank_hint(subset, variant))
+        _check_run(subset, variant, run, rerank_hint(subset, variant))
     return runs
 
 
-def _is_completed(subset: str, variant: Variant, run: VariantRun, hint: str) -> bool:
-    if run.path.exists():
-        _check_finished_run(subset, variant, run, hint)
-        return True
-    check_call_log(run, variant_record(subset, variant), hint)
-    return False
-
-
-def _check_finished_run(
-    subset: str, variant: Variant, run: VariantRun, hint: str
-) -> None:
-    # A Run whose First stage files are missing is not stale, so the message asks
-    # for `retrieve` and does not ask to delete the Run.
-    if not has_first_stage_files(subset, variant):
+def _check_run(subset: str, variant: Variant, run: VariantRun, hint: str) -> None:
+    # A finished Run whose First stage files are missing is not stale, so the message
+    # asks for `retrieve` and does not ask to delete the Run.
+    if run.path.exists() and not has_first_stage_files(subset, variant):
         raise StaleFileError(
             f"{run.path} needs its first stage. "
             f"Run {command_hint('retrieve', subset)} first."
         )
-    check_record(
-        run.path,
-        variant_record(subset, variant),
-        path_to_delete=run.path,
-        command=hint,
-    )
+    run.check_fresh(variant_record(subset, variant), hint)
 
 
 def _new_run(subset: str, variant: VariantName, number: int) -> VariantRun:
@@ -192,7 +180,6 @@ def _current_runs(subset: str, variant: VariantName) -> dict[int, VariantRun]:
 
 
 def _check_layout(subset: str, variant: VariantName) -> None:
-    _refuse_old_layout(subset, variant)
     folder = current_folder(subset, variant)
     for path in (folder.parent, folder):
         if path.exists() and not path.is_dir():
@@ -210,16 +197,6 @@ def _read_run_folder(variant: VariantName, run_folder: Path) -> VariantRun:
     if number < 1:
         raise InvalidDataError(f"{run_folder} has an invalid Run number.")
     return VariantRun(variant, run_folder / f"{run_folder.name}.run", number)
-
-
-def _refuse_old_layout(subset: str, variant: VariantName) -> None:
-    run_path = paths.run_file(subset, variant)
-    for old_file in (run_path, paths.call_log_for(run_path)):
-        if old_file.exists():
-            raise StaleFileError(
-                f"{old_file} is from the old single-Run layout. "
-                f"Move it out of {paths.runs_dir(subset)}."
-            )
 
 
 @contextmanager

@@ -185,20 +185,6 @@ def test_a_run_without_its_first_stage_asks_for_retrieve_not_a_delete(
     assert "Delete" not in message
 
 
-@pytest.mark.parametrize("suffix", [".run", ".calls.jsonl"])
-def test_a_file_of_the_old_single_run_layout_stops_both_steps(
-    data_in: Path, suffix: str
-) -> None:
-    _write_first_stage_files()
-    old_file = paths.runs_dir(SUBSET) / f"{NAME}{suffix}"
-    old_file.write_text("")
-
-    for step in (lambda: _plan(1), lambda: completed_runs(SUBSET, _variant())):
-        with pytest.raises(StaleFileError) as error:
-            step()
-        assert f"{old_file} is from the old single-Run layout" in str(error.value)
-
-
 def test_completed_runs_are_the_finished_runs_in_order(data_in: Path) -> None:
     _write_first_stage_files()
     first, _, third = _plan(3)
