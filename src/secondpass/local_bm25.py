@@ -118,10 +118,10 @@ def _build_lock(index_dir: Path) -> Generator[None]:
         yield
 
 
-def _until_error(
+def _documents_until_read_error(
     documents: Iterable[tuple[str, str]], errors: list[Exception]
 ) -> Iterator[dict[str, str]]:
-    """Give each document to the indexer, and stop at the first read error.
+    """Give each document to the indexer as a record, until a read error.
 
     PyTerrier reads the documents in a thread of its own, so an error there
     never reaches the caller. This puts the error in `errors` instead, and
@@ -245,11 +245,17 @@ class LocalBm25:
         first_document = list(itertools.islice(documents, 1))
         started = time.perf_counter()
         read_errors: list[Exception] = []
-        indexer.index(
-            _until_error(itertools.chain(first_document, documents), read_errors)
-        )
-        if read_errors:
-            raise read_errors[0]
+        try:
+            indexer.index(
+                _documents_until_read_error(
+                    itertools.chain(first_document, documents), read_errors
+                )
+            )
+        finally:
+            # The read error is the cause, also when Terrier then fails on the
+            # shorter input. Python keeps Terrier's error as its context.
+            if read_errors:
+                raise read_errors[0]
         measurements = Measurements(time.perf_counter() - started, _peak_memory_bytes())
         # Terrier can return from a failed build without an error. Opening the
         # index fails then, so that it is not marked as complete.
