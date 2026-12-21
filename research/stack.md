@@ -565,9 +565,9 @@ TREC DL on a laptop, and how long does it take?
 
 ### For #5 (Define the MVP)
 
-- The repo requires Python 3.13 or later and runs it through uv. No one chose
+- The repo required Python 3.13 or later and ran it through uv. No one chose
   this. Pyserini is built on 3.12, beir lists up to 3.12, and retriv failed
-  on 3.13.
+  on 3.13. Answered in #27: the repo requires Python 3.14 or later.
 - The RAM of the Mac. It decides which local models fit.
 - For the decisions endpoint: layout A (one question per candidate) or
   layout B (all candidates in `state`). Answered for Jev: layout B, in
