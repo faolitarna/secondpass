@@ -219,3 +219,24 @@ intuition".
 The predictions for `local-bm25-pyterrier` were written on 2026-12-12, before
 the first full build: nDCG@10 0.48 (0.47 to 0.50) on the 97 Queries,
 indexing time 7 minutes (6 to 9), and peak memory footprint 4 GB (3 to 5).
+
+### Results (2026-12-21)
+
+The full experiment ran on the All-judged subset, with three Runs for each
+Variant. The values come from `results/all-judged/report.html`. The verdict
+is in this document and not in the report, because the predictions belong to this one
+experiment. The owner: "I think it makes no sense to put the prediced
+numbers in the report."
+
+| Prediction | Predicted | Measured | Verdict |
+|---|---|---|---|
+| H1, reranking pays off | Each Reranker beats BM25 (about 0.49) after the Holm correction, and closes at least 20% of the headroom | Local BM25 0.493. Holm-adjusted p: bge 2.7 × 10⁻¹⁵, rerank-5-pro 5.6 × 10⁻¹⁶, Jev 2.2 × 10⁻¹⁶. Headroom closed: bge 55.0%, rerank-5-pro 59.8%, Jev 59.0% | Held |
+| H2, quality | rerank-5-pro about 0.73 or higher, then Jev about 0.71, then bge about 0.70 | rerank-5-pro 0.729, Jev 0.726, bge 0.710. No difference between Rerankers is significant (Holm-adjusted p 0.29 to 0.70) | Partly held. The order matches, but the data does not establish it. rerank-5-pro is 0.001 below its threshold. Jev is 0.016 above its prediction, and bge is 0.010 above |
+| H2, cost per 1,000 Queries | bge $0, rerank-5-pro about $0.40, Jev about $1.70. The note of 2026-12-15 expects about $0.60 for Jev | bge $0, rerank-5-pro $0.44, Jev $0.61 | Held for bge and rerank-5-pro. Jev matches the note's expected $0.60, not the prediction of $1.70 |
+| H3, decision model against dedicated Reranker | Jev about 0.02 below rerank-5-pro, not significant | Jev 0.003 below rerank-5-pro, Holm-adjusted p 0.702 | Held. The gap is smaller than predicted |
+| `local-bm25-pyterrier` nDCG@10 | 0.48 (0.47 to 0.50) | 0.493 | Held |
+| `local-bm25-pyterrier` indexing time | 7 minutes (6 to 9) | 5 minutes 54 seconds | Not held. The build was faster than the range |
+| `local-bm25-pyterrier` peak memory footprint | 4 GB (3 to 5) | 4.2 GB | Held |
+
+Latency was not predicted. The measured median Call times are bge 2.48 s,
+rerank-5-pro 0.52 s and Jev 0.35 s, on an Apple M1 Pro with 16 GB of RAM.

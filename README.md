@@ -8,16 +8,38 @@ This project measures when the second pass pays off. It compares a local
 cross-encoder, a dedicated reranker and a general decision model on existing
 search datasets. The last two go through OpenRouter.
 
-<img src="results/all-judged/quality.png" alt="Mean nDCG@10 on the 97 judged queries: local BM25 0.493, BGE reranker 0.710, Cohere 0.729, Jev 0.726, oracle order of the same candidates 0.887." width="680">
-
-Each reranker reorders the same 100 BM25 candidates. The
-[report](results/all-judged/report.html) adds cost, latency,
-consistency and significance.
-
 Work is tracked in GitHub Issues. Research notes are in `research/`. See
 `AGENTS.md` for the research question, and
 `docs/reranker-comparison-design-and-predictions.md` for the design of the
 comparison and the predictions.
+
+## Initial experiment findings
+
+<img src="results/all-judged/quality.png" alt="Mean nDCG@10 on the 97 judged queries: local BM25 0.493, BGE reranker 0.710, Cohere 0.729, Jev 0.726, oracle order of the same candidates 0.887." width="680">
+
+Each reranker reordered the same 100 BM25 candidates for 97 judged TREC Deep
+Learning queries.
+
+- **Reranking pays off.** nDCG@10 rises from 0.49 with BM25 alone to between
+  0.71 and 0.73. That closes more than half of the gap to the best possible
+  order.
+- **The three rerankers tie.** The differences between them are not
+  significant.
+- **Choose between cost and speed.** The local BGE model has no API cost and
+  takes 2.5 s per query. The API rerankers take 0.3 to 0.5 s and cost $0.44
+  to $0.61 per 1,000 queries.
+- **The first stage sets the limit.** BM25 finds 54% of the relevant
+  documents. A perfect order of its candidates scores 0.887, so a reranker
+  alone cannot go higher.
+
+The full all-judged report is in this repo at
+[`results/all-judged/report.html`](results/all-judged/report.html). It adds
+latency, consistency, significance and examples of single queries. GitHub
+shows the file as source code. To read it, download the file or clone the
+repo, and open the file in a browser. It works offline.
+
+The [design document](docs/reranker-comparison-design-and-predictions.md#results-2026-12-21)
+compares these results with the predictions.
 
 ## Setup
 
