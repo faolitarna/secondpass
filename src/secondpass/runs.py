@@ -5,7 +5,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from secondpass.files import replace_file
+from secondpass.files import InvalidDataError, replace_file
 
 
 @dataclass(frozen=True)
@@ -79,8 +79,8 @@ def write_run(path: Path, run: Run, tag: str) -> None:
     replace_file(path, "\n".join(lines) + "\n")
 
 
-class RunFileError(ValueError):
-    """A run file line does not have the six fields of the TREC run format."""
+class RunFileError(InvalidDataError):
+    """A run file line does not have the TREC run format."""
 
 
 def read_run(path: Path) -> Run:
@@ -92,6 +92,12 @@ def read_run(path: Path) -> Run:
             raise RunFileError(
                 f"{path}:{line_number}: expected 6 fields, got {len(fields)}"
             )
-        query_id, _, doc_id, _, score, _ = fields
-        run.setdefault(query_id, []).append(ScoredCandidate(doc_id, float(score)))
+        query_id, _, doc_id, _, score_text, _ = fields
+        try:
+            score = float(score_text)
+        except ValueError as err:
+            raise RunFileError(
+                f"{path}:{line_number}: the score {score_text!r} is not a number"
+            ) from err
+        run.setdefault(query_id, []).append(ScoredCandidate(doc_id, score))
     return run

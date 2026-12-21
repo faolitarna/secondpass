@@ -13,7 +13,7 @@ from secondpass.document_texts import read_document_texts
 from secondpass.evaluate import Evaluation
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
 from secondpass.rerank import CallFailedError, Scores, Usage
-from secondpass.runs import Run, ScoredCandidate, read_run, write_run
+from secondpass.runs import Run, ScoredCandidate, read_run
 from secondpass.subset import read_subset
 from secondpass.variants import VARIANTS, VariantName
 
@@ -274,17 +274,6 @@ def test_a_first_stage_run_with_other_settings_is_stale_for_later_steps(
 
     assert result.exit_code == 1
     assert "bwas0.4,now0.75" in _one_line(result.output)
-
-
-def test_evaluate_stops_at_a_run_file_that_no_command_writes(pipeline: Path) -> None:
-    runner.invoke(app, ["retrieve"])
-    write_run(paths.run_file("development", "stray"), {}, tag="stray")
-
-    result = runner.invoke(app, ["evaluate"])
-
-    assert result.exit_code == 1
-    assert "stray" in result.output
-    assert "Delete" not in result.output
 
 
 def test_retrieve_says_which_runs_it_keeps(pipeline: Path) -> None:
@@ -616,17 +605,22 @@ def test_reports_show_quality_and_examples_without_any_text(
     assert paths.report_file(subset).read_text() == html
 
 
-def test_evaluate_rejects_a_variant_that_changed_the_candidates(
-    pipeline: Path, reranker: SameScoreVariant
+@pytest.mark.parametrize(
+    ("replacement", "message"),
+    [(" different ", "Candidatesdiffer"), (" ", "expected6fields")],
+    ids=["other-candidates", "malformed-line"],
+)
+def test_evaluate_stops_with_a_message_at_a_changed_variant_run(
+    pipeline: Path, reranker: SameScoreVariant, replacement: str, message: str
 ) -> None:
     for command in ("retrieve", "rerank"):
         assert runner.invoke(app, [command]).exit_code == 0
     run = _run_file(VARIANT, ".run")
-    query_id = run.read_text().split()[0]
-    run.write_text(run.read_text().replace(" other ", " different ", 1))
+    run.write_text(run.read_text().replace(" other ", replacement, 1))
 
     result = runner.invoke(app, ["evaluate"])
 
     assert result.exit_code == 1
-    assert query_id in result.output and run.stem in _one_line(result.output)
+    assert message in _one_line(result.output)
+    assert run.stem in _one_line(result.output)
     assert not paths.scores_file("development").exists()

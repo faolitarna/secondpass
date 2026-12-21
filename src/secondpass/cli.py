@@ -2,7 +2,6 @@
 
 from collections.abc import Callable, Iterator
 from enum import StrEnum
-from pathlib import Path
 from typing import Annotated, NoReturn
 
 import typer
@@ -11,24 +10,25 @@ from rich.progress import Progress
 
 from secondpass import paths
 from secondpass.call_log import format_cost
+from secondpass.checked_runs import (
+    CANDIDATE_COUNT,
+    check_first_stage,
+    first_stages,
+    read_checked_runs,
+)
 from secondpass.files import InvalidDataError
 from secondpass.first_stage import (
     FIRST_STAGE_RUN_NAMES,
-    LOCAL_RUN_NAME,
-    FirstStage,
     FirstStageError,
-    check_first_stage_run,
     read_measurements,
     write_first_stage_runs,
 )
 from secondpass.record import StaleFileError, command_hint
 from secondpass.rerank import VariantAdapter, make_variant_run
-from secondpass.runs import Run, read_run
 from secondpass.subset import subset_queries
 from secondpass.tables import difference_table, first_stage_table
 from secondpass.variant_runs import (
     VariantRun,
-    completed_runs,
     has_first_stage_files,
     lock_variant,
     plan_runs,
@@ -42,10 +42,6 @@ app = typer.Typer(
 )
 console = Console()
 errors = Console(stderr=True)
-
-# See docs/reranker-comparison-design-and-predictions.md,
-# section "Pipeline": each Reranker reorders the top 100 Candidates.
-CANDIDATE_COUNT = 100
 
 
 class Subset(StrEnum):
@@ -71,37 +67,6 @@ VariantOption = Annotated[
 def _stop(message: str) -> NoReturn:
     errors.print(f"[red]{message}[/red]")
     raise typer.Exit(code=1)
-
-
-def _first_stages(
-    read_documents: Callable[[], Iterator[tuple[str, str]]],
-) -> list[FirstStage]:
-    """The adapters of the First stage, in table order.
-
-    `read_documents` gives each document ID and text. It is read only to build the
-    index of our BM25.
-    """
-    from secondpass.local_bm25 import LocalBm25
-    from secondpass.published_run import PublishedBm25
-
-    return [LocalBm25(paths.index_dir(), read_documents), PublishedBm25()]
-
-
-def _no_documents() -> Iterator[tuple[str, str]]:
-    """A check of a Run only builds its record, so it never reads the documents."""
-    raise RuntimeError("A check of a Run does not read the documents.")
-
-
-def _check_run(subset: Subset, name: str, queries: dict[str, str]) -> None:
-    """Raise `StaleFileError` if the Run `name` is stale or no command writes it."""
-    stages = {stage.name: stage for stage in _first_stages(_no_documents)}
-    if name in stages:
-        check_first_stage_run(stages[name], subset, queries, CANDIDATE_COUNT)
-        return
-    raise StaleFileError(
-        f"{paths.run_file(subset, name)} is not a Run that this program knows. "
-        "Move it out of the folder."
-    )
 
 
 @app.command()
@@ -140,7 +105,7 @@ def retrieve(
 
         try:
             runs, kept_run_names = write_first_stage_runs(
-                _first_stages(read_documents),
+                first_stages(read_documents),
                 subset,
                 queries,
                 CANDIDATE_COUNT,
@@ -217,7 +182,7 @@ def rerank(
         _stop(f"Run {command_hint('retrieve', subset)} first.")
     queries = subset_queries(subset)
     try:
-        _check_run(subset, variant.first_stage, queries)
+        check_first_stage(subset, variant.first_stage, queries, first_stages())
         with lock_variant(subset, variant_name):
             _make_runs(subset, variant, queries, run_count)
     except (StaleFileError, InvalidDataError) as err:
@@ -242,47 +207,6 @@ def _make_runs(
         )
 
 
-def _evaluation_inputs(subset: Subset) -> tuple[list[Path], dict[str, VariantRun]]:
-    """Find the First stage Runs and each Variant's checked, completed Runs."""
-    first_stage = [paths.run_file(subset, name) for name in FIRST_STAGE_RUN_NAMES]
-    paths_in_order = [path for path in first_stage if path.is_file()]
-    # A stray Run file stops `evaluate` with the stale-file message.
-    paths_in_order.extend(
-        path
-        for path in sorted(paths.runs_dir(subset).glob("*.run"))
-        if path not in first_stage
-    )
-    variants = {
-        run.id: run
-        for name in sorted(VARIANTS)
-        for run in completed_runs(subset, VARIANTS[name])
-    }
-    return paths_in_order, variants
-
-
-def _read_checked_runs(
-    subset: Subset,
-    first_stage_paths: list[Path],
-    variants: dict[str, VariantRun],
-    queries: dict[str, str],
-) -> dict[str, Run]:
-    """Read each Run after checking its record against the current settings."""
-    try:
-        for path in first_stage_paths:
-            _check_run(subset, path.stem, queries)
-    except StaleFileError as err:
-        _stop(str(err))
-    runs = {path.stem: read_run(path) for path in first_stage_paths}
-    for name, variant in variants.items():
-        runs[name] = read_run(variant.path)
-        for query in queries:
-            local = sorted(doc.doc_id for doc in runs[LOCAL_RUN_NAME].get(query, []))
-            actual = sorted(doc.doc_id for doc in runs[name].get(query, []))
-            if actual != local:
-                _stop(f"Run {name}, Query {query}: Candidates differ from local BM25.")
-    return runs
-
-
 @app.command()
 def evaluate(
     subset: SubsetOption = Subset.development,
@@ -302,37 +226,36 @@ def evaluate(
     from secondpass.report_data import read_report_data
     from secondpass.report_html import render_report
 
+    queries = subset_queries(subset)
     try:
-        first_stage_paths, variants = _evaluation_inputs(subset)
+        checked = read_checked_runs(subset, queries, first_stages())
     except (StaleFileError, InvalidDataError) as err:
         _stop(str(err))
-    if not first_stage_paths and not variants:
+    if not checked.runs:
         _stop(
             f"No run files in {paths.runs_dir(subset)}. "
             f"Run {command_hint('retrieve', subset)} first."
         )
     if bm25_verification and not all(
-        paths.run_file(subset, name).exists() for name in FIRST_STAGE_RUN_NAMES
+        name in checked.runs for name in FIRST_STAGE_RUN_NAMES
     ):
         _stop(
             "The BM25 verification needs both First stage Runs. "
             f"Run {command_hint('retrieve', subset)} first."
         )
-    queries = subset_queries(subset)
-    runs = _read_checked_runs(subset, first_stage_paths, variants, queries)
     evaluation = evaluate_runs(
-        runs,
+        checked.runs,
         trec_dl.qrels(),
         subset,
         list(queries),
         run_details={
             name: RunDetails(run.variant, run.run_number)
-            for name, run in variants.items()
+            for name, run in checked.variant_runs.items()
         },
     )
 
     try:
-        data = read_report_data(evaluation, variants, rankings=runs)
+        data = read_report_data(evaluation, checked.variant_runs, rankings=checked.runs)
     except InvalidDataError as err:
         _stop(str(err))
 
