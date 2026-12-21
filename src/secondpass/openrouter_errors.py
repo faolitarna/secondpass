@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 RETRYABLE_STATUS_CODES = frozenset({429}) | frozenset(range(500, 600))
 
 
-def no_sdk_retries() -> "RetryConfig":
+def no_sdk_retries() -> RetryConfig:
     """Turn off the SDK retries: the seam makes them, so each attempt is logged.
 
     The SDK requires backoff values, but they have no effect with the strategy

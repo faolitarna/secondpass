@@ -11,7 +11,7 @@ import itertools
 import os
 import shutil
 import time
-from collections.abc import Callable, Generator, Iterable, Mapping
+from collections.abc import Callable, Generator, Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -116,6 +116,22 @@ def _build_lock(index_dir: Path) -> Generator[None]:
                 "then run this one again."
             ) from err
         yield
+
+
+def _until_error(
+    documents: Iterable[tuple[str, str]], errors: list[Exception]
+) -> Iterator[dict[str, str]]:
+    """Give each document to the indexer, and stop at the first read error.
+
+    PyTerrier reads the documents in a thread of its own, so an error there
+    never reaches the caller. This puts the error in `errors` instead, and
+    ends the documents, so that the build can raise it.
+    """
+    try:
+        for doc_id, text in documents:
+            yield {"docno": doc_id, "text": text}
+    except Exception as err:  # noqa: BLE001 - the build raises it again
+        errors.append(err)
 
 
 def _pyterrier() -> Any:  # noqa: ANN401 - PyTerrier has no types
@@ -228,10 +244,12 @@ class LocalBm25:
         # that read downloads the whole collection.
         first_document = list(itertools.islice(documents, 1))
         started = time.perf_counter()
+        read_errors: list[Exception] = []
         indexer.index(
-            {"docno": doc_id, "text": text}
-            for doc_id, text in itertools.chain(first_document, documents)
+            _until_error(itertools.chain(first_document, documents), read_errors)
         )
+        if read_errors:
+            raise read_errors[0]
         measurements = Measurements(time.perf_counter() - started, _peak_memory_bytes())
         # Terrier can return from a failed build without an error. Opening the
         # index fails then, so that it is not marked as complete.

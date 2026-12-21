@@ -195,7 +195,7 @@ def _fonts() -> str:
 
 
 def _charts(
-    data: ReportData, env: "Environment", *, interactive: bool
+    data: ReportData, env: Environment, *, interactive: bool
 ) -> tuple[dict[str, str], str]:
     """The chart elements, and for the interactive report the script that draws them."""
     if not data.variants:

@@ -6,7 +6,6 @@ have 19 tokens, so the average length is 3.8. "dog" is in d1 (3 tokens) and in
 d2 (1 token), so its IDF is log2((5 - 2 + 0.5) / (2 + 0.5)) = 0.485427.
 """
 
-import shutil
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -137,17 +136,57 @@ def test_a_second_build_stops_and_leaves_the_first_one_alone(tmp_path: Path) -> 
     assert [candidate.doc_id for candidate in run["q"]] == ["d2", "d1"]
 
 
-def test_a_broken_build_is_not_marked_as_complete(tmp_path: Path) -> None:
-    def documents_while_the_folder_is_deleted() -> Iterator[tuple[str, str]]:
-        for number in range(2000):
-            if number == 1000:
-                shutil.rmtree(tmp_path / "index")
-                (tmp_path / "index").mkdir()
-            yield f"d{number}", f"dog word{number}"
+def test_a_build_that_raises_is_not_marked_as_complete(tmp_path: Path) -> None:
+    def documents_until_the_read_fails() -> Iterator[tuple[str, str]]:
+        yield from DOCUMENTS
+        raise OSError("the collection could not be read")
 
-    stage = LocalBm25(tmp_path / "index", documents_while_the_folder_is_deleted)
+    stage = LocalBm25(tmp_path / "index", documents_until_the_read_fails)
 
-    with pytest.raises(Exception):  # noqa: B017, PT011 - Java decides the error
+    with pytest.raises(OSError, match="could not be read"):
         stage.retrieve({"q": "dog"}, 3)
+
+    assert stage.measurements() is None
+
+
+class _IndexerThatWritesNothing:
+    """Terrier's indexer when a build fails without an error."""
+
+    def index(self, documents: Iterator[dict[str, str]]) -> None:
+        for _ in documents:
+            pass
+
+
+class _IndexError(Exception):
+    """Stands in for jnius.JavaException, which needs a running JVM."""
+
+
+class _IndexFactory:
+    @staticmethod
+    def of(path: str) -> None:
+        # The message that Terrier 5.11 gave for such a build on Python 3.13.
+        raise _IndexError(f"Could not load an index for ref {path}")
+
+
+class _TerrierWhoseBuildFailsSilently:
+    """The parts of PyTerrier that a build uses."""
+
+    class TerrierStemmer:
+        porter = "porter"
+
+    IndexFactory = _IndexFactory
+
+    @staticmethod
+    def IterDictIndexer(*_args: object, **_kwargs: object) -> _IndexerThatWritesNothing:  # noqa: N802 - PyTerrier's name
+        return _IndexerThatWritesNothing()
+
+
+def test_a_build_that_fails_without_an_error_is_not_marked_as_complete(
+    tmp_path: Path,
+) -> None:
+    stage = LocalBm25(tmp_path / "index", lambda: iter(DOCUMENTS))
+
+    with pytest.raises(_IndexError, match="Could not load an index"):
+        stage._build(_TerrierWhoseBuildFailsSilently())  # noqa: SLF001 - the seam for a fake Terrier
 
     assert stage.measurements() is None

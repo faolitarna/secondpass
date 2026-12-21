@@ -68,7 +68,7 @@ def detect_chip() -> str | None:
             check=True,
             timeout=SYSCTL_TIMEOUT_SECONDS,
         )
-    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+    except OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired:
         return None
     return result.stdout.strip() or None
 

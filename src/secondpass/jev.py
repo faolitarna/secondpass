@@ -53,7 +53,7 @@ def run_record(first_stage_path: Path, document_texts_path: Path) -> dict[str, o
     }
 
 
-def _usage(response: "DecisionsResponse") -> Usage:
+def _usage(response: DecisionsResponse) -> Usage:
     usage = response.usage
     details = usage.input_tokens_details
     return Usage(
@@ -64,7 +64,7 @@ def _usage(response: "DecisionsResponse") -> Usage:
 
 
 def _probability_of_yes(
-    doc_id: str, response: "DecisionsResponse", usage: Usage
+    doc_id: str, response: DecisionsResponse, usage: Usage
 ) -> float:
     """The P(yes) of one Candidate. Fail the Call on any other answer."""
     from openrouter.components import DecisionsNoulAnswer
@@ -82,7 +82,7 @@ def _probability_of_yes(
 
 
 class _Jev:
-    def __init__(self, client: "OpenRouter") -> None:
+    def __init__(self, client: OpenRouter) -> None:
         self._client = client
 
     def score(
@@ -103,7 +103,7 @@ class _Jev:
 
     def _call(
         self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
-    ) -> "DecisionsResponse":
+    ) -> DecisionsResponse:
         from openrouter.components import DecisionsResponse
 
         state = {

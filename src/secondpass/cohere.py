@@ -41,7 +41,7 @@ def run_record(first_stage_path: Path, document_texts_path: Path) -> dict[str, o
     }
 
 
-def _usage(response: "CreateRerankResponseBody") -> Usage:
+def _usage(response: CreateRerankResponseBody) -> Usage:
     usage = response.usage
     if usage is None:
         return Usage(cost=None)
@@ -49,7 +49,7 @@ def _usage(response: "CreateRerankResponseBody") -> Usage:
 
 
 class _Cohere:
-    def __init__(self, client: "OpenRouter") -> None:
+    def __init__(self, client: OpenRouter) -> None:
         self._client = client
 
     def score(
@@ -76,7 +76,7 @@ class _Cohere:
 
     def _call(
         self, query: str, document_texts: Sequence[str]
-    ) -> "CreateRerankResponseBody":
+    ) -> CreateRerankResponseBody:
         from openrouter.operations import CreateRerankResponseBody
 
         with openrouter_errors(TIMEOUT_MS):

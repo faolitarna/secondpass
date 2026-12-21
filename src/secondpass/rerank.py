@@ -215,7 +215,7 @@ class _TimedLoad:
 
     def __init__(
         self,
-        variant: "Variant",
+        variant: Variant,
         load_variant: Callable[[], VariantAdapter],
         clock: Callable[[], float],
         measurements_path: Path,
@@ -239,7 +239,7 @@ class _TimedLoad:
 
 def make_variant_run(
     subset: str,
-    variant: "Variant",
+    variant: Variant,
     queries: Mapping[str, str],
     load_variant: Callable[[], VariantAdapter],
     after_query: Callable[[], None] = lambda: None,
