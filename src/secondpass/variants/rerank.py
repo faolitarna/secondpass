@@ -15,13 +15,11 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from secondpass.shared.document_texts import read_document_texts
 from secondpass.shared.record import save_record
 from secondpass.shared.runs import (
     Run,
     ScoredCandidate,
     rank_keeping_order,
-    read_run,
     write_run,
 )
 from secondpass.variants import measurements
@@ -38,7 +36,7 @@ from secondpass.variants.call_log import (
 from secondpass.variants.catalog import Variant
 from secondpass.variants.runs import (
     VariantRun,
-    first_stage_files,
+    read_first_stage_files,
     rerank_hint,
     variant_record,
 )
@@ -235,12 +233,8 @@ def make_variant_run(
         measurements_path.unlink(missing_ok=True)
         # A new Call log gets its record before the first Call.
         save_record(call_log, record)
-    first_stage_path, document_texts_path = first_stage_files(subset, variant)
-    inputs = RerankInputs(
-        read_run(first_stage_path),
-        job.queries,
-        read_document_texts(document_texts_path),
-    )
+    first_stage_run, document_texts = read_first_stage_files(subset, variant)
+    inputs = RerankInputs(first_stage_run, job.queries, document_texts)
     load = _TimedLoad(variant, load_variant, clock, measurements_path)
     ranked = rerank(inputs, load, call_log, after_query=after_query)
     save_record(run.path, record)

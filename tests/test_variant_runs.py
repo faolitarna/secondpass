@@ -43,7 +43,9 @@ def _write_first_stage_files() -> None:
         {"q1": [ScoredCandidate("d1", 1.0)]},
         tag=FIRST_STAGE_NAME,
     )
-    write_document_texts(paths.document_texts_file(SUBSET, FIRST_STAGE_NAME), {})
+    write_document_texts(
+        paths.document_texts_file(SUBSET, FIRST_STAGE_NAME), {"d1": "text"}
+    )
 
 
 def _finish(run: VariantRun, model: str = "m") -> None:
@@ -133,8 +135,10 @@ def test_a_count_below_the_existing_runs_stops(data_in: Path) -> None:
     ids=["rerank", "evaluate"],
 )
 @pytest.mark.parametrize("file_of", [paths.run_file, paths.document_texts_file])
+@pytest.mark.parametrize("content", ["{", ""], ids=["malformed", "emptied"])
 def test_a_damaged_first_stage_file_is_named_and_not_the_run(
     data_in: Path,
+    content: str,
     file_of: Callable[[str, str], Path],
     check_runs: Callable[[Variant], object],
 ) -> None:
@@ -152,7 +156,7 @@ def test_a_damaged_first_stage_file_is_named_and_not_the_run(
     save_record(run.path, variant_record(SUBSET, variant))
     write_run(run.path, {}, tag=NAME)
     damaged_file = file_of(SUBSET, FIRST_STAGE_NAME)
-    damaged_file.write_text("{")
+    damaged_file.write_text(content)
 
     with pytest.raises(InvalidDataError, match=damaged_file.name) as error:
         check_runs(variant)
