@@ -6,8 +6,8 @@ The model downloads on first use, so tests do not call this module.
 from collections.abc import Sequence
 from pathlib import Path
 
-from secondpass.record import file_checksum
 from secondpass.rerank import Scores, Usage, VariantAdapter
+from secondpass.shared.record import file_checksum
 
 # https://huggingface.co/BAAI/bge-reranker-v2-m3
 MODEL = "BAAI/bge-reranker-v2-m3"

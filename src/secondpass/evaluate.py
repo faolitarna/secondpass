@@ -7,9 +7,9 @@ from pathlib import Path
 from statistics import fmean
 from typing import Any, Self
 
-from secondpass.files import InvalidDataError, replace_file
 from secondpass.first_stage import FIRST_STAGE_RUN_NAMES
-from secondpass.runs import Run, rank
+from secondpass.shared.files import InvalidDataError, replace_file
+from secondpass.shared.runs import Run, rank
 
 # Metric names shared by the scores and tables.
 CUTOFF = 10

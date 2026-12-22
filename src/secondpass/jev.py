@@ -10,10 +10,10 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from secondpass.config import Settings, require_api_key
 from secondpass.openrouter_errors import no_sdk_retries, openrouter_errors
-from secondpass.record import file_checksum
 from secondpass.rerank import CallFailedError, Scores, Usage, VariantAdapter
+from secondpass.shared.config import Settings, require_api_key
+from secondpass.shared.record import file_checksum
 
 if TYPE_CHECKING:
     from openrouter import OpenRouter

@@ -4,7 +4,7 @@ from rich.table import Table
 from secondpass.evaluate import Evaluation, RunDetails, evaluate
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
 from secondpass.report_html import run_scores
-from secondpass.runs import ScoredCandidate
+from secondpass.shared.runs import ScoredCandidate
 from secondpass.tables import difference_table, first_stage_table
 from secondpass.variants import VariantName
 

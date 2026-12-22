@@ -8,7 +8,6 @@ import typer
 from rich.console import Console
 from rich.progress import Progress
 
-from secondpass import paths
 from secondpass.call_log import format_cost
 from secondpass.checked_runs import (
     CANDIDATE_COUNT,
@@ -16,16 +15,17 @@ from secondpass.checked_runs import (
     first_stages,
     read_checked_runs,
 )
-from secondpass.files import InvalidDataError
 from secondpass.first_stage import (
     FIRST_STAGE_RUN_NAMES,
     FirstStageError,
     read_measurements,
     write_first_stage_runs,
 )
-from secondpass.record import StaleFileError, command_hint
 from secondpass.rerank import VariantAdapter, make_variant_run
-from secondpass.subset import subset_queries
+from secondpass.shared import paths
+from secondpass.shared.files import InvalidDataError
+from secondpass.shared.record import StaleFileError, command_hint
+from secondpass.shared.subset import subset_queries
 from secondpass.tables import difference_table, first_stage_table
 from secondpass.variant_runs import (
     VariantRun,
@@ -79,10 +79,14 @@ def retrieve(
     run. The Published run of castorini is read next to it, as the check of our
     setup.
     """
-    from secondpass import trec_dl
-    from secondpass.config import JavaSettings, MissingJavaError, require_java_home
     from secondpass.evaluate import evaluate as evaluate_runs
     from secondpass.published_run import PublishedRunError
+    from secondpass.shared import trec_dl
+    from secondpass.shared.config import (
+        JavaSettings,
+        MissingJavaError,
+        require_java_home,
+    )
 
     try:
         require_java_home(JavaSettings())
@@ -139,8 +143,8 @@ def _make_variant_run_with_progress(
     run_count: int | None,
 ) -> float | None:
     """Make the Run of the Variant with a progress bar, and return its cost."""
-    from secondpass.config import MissingApiKeyError
     from secondpass.rerank import CallFailedError
+    from secondpass.shared.config import MissingApiKeyError
 
     with Progress(console=console) as progress:
         task = progress.add_task(f"Reranking with {variant.name}", total=len(queries))
@@ -219,12 +223,12 @@ def evaluate(
     ] = False,
 ) -> None:
     """Score each run against the qrels and write the HTML reports."""
-    from secondpass import trec_dl
     from secondpass.evaluate import RunDetails
     from secondpass.evaluate import evaluate as evaluate_runs
     from secondpass.report_charts import quality_chart_png
     from secondpass.report_data import read_report_data
     from secondpass.report_html import render_report
+    from secondpass.shared import trec_dl
 
     queries = subset_queries(subset)
     try:

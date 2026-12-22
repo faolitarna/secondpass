@@ -78,7 +78,7 @@ Ties keep the First stage order in every reranked Variant, not the Document
 ID order. Jev rounds P(yes) to two decimals, so many Candidates share a score.
 The rule changes the scores in the Run by the smallest step, because
 `ir_measures` sorts a Run again by score and Document ID
-(`rank_keeping_order` in `src/secondpass/runs.py`). The Call log keeps the
+(`rank_keeping_order` in `src/secondpass/shared/runs.py`). The Call log keeps the
 raw scores. The owner: "yes good idea" (2026-12-14).
 
 Known bias: the dedicated Rerankers were likely trained on MS MARCO (not

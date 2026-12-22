@@ -15,7 +15,7 @@ from secondpass.report_data import (
     read_report_data,
 )
 from secondpass.report_html import finding_texts, render_report
-from secondpass.runs import ScoredCandidate
+from secondpass.shared.runs import ScoredCandidate
 from secondpass.variant_runs import VariantRun
 from secondpass.variants import VariantName
 

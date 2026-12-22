@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 
-from secondpass.files import InvalidDataError, check_duration
+from secondpass.shared.files import InvalidDataError, check_duration
 
 OK = "ok"
 

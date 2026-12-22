@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from secondpass.runs import (
+from secondpass.shared.runs import (
     ScoredCandidate,
     rank_keeping_order,
     read_run,

@@ -5,9 +5,11 @@ from pathlib import Path
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from secondpass.shared.paths import REPO_ROOT
+
 # The .env file sits in the repo root, so the result does not depend on the
 # folder where the command started.
-ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+ENV_FILE = REPO_ROOT / ".env"
 
 
 class MissingApiKeyError(Exception):

@@ -26,9 +26,9 @@ from secondpass.call_log import (
     run_cost,
     scores_by_query,
 )
-from secondpass.document_texts import read_document_texts
-from secondpass.record import save_record
-from secondpass.runs import (
+from secondpass.shared.document_texts import read_document_texts
+from secondpass.shared.record import save_record
+from secondpass.shared.runs import (
     Run,
     ScoredCandidate,
     rank_keeping_order,

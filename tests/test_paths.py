@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from secondpass import paths
+from secondpass.shared import paths
 
 
 def test_every_data_and_result_path_follows_the_test_folder(data_in: Path) -> None:

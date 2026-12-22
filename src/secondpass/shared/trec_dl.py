@@ -7,7 +7,7 @@ import os
 from collections.abc import Callable, Iterator
 from typing import Any
 
-from secondpass import paths
+from secondpass.shared import paths
 
 # The ir_datasets IDs of the judged queries of each year
 # (docs/reranker-comparison-design-and-predictions.md, "Dataset and subsets").

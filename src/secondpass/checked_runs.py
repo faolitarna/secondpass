@@ -9,11 +9,11 @@ the Candidates of our BM25, because a Reranker only changes their order.
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
-from secondpass import paths
-from secondpass.files import InvalidDataError
 from secondpass.first_stage import LOCAL_RUN_NAME, FirstStage, check_first_stage_run
-from secondpass.record import StaleFileError
-from secondpass.runs import Run, read_run
+from secondpass.shared import paths
+from secondpass.shared.files import InvalidDataError
+from secondpass.shared.record import StaleFileError
+from secondpass.shared.runs import Run, read_run
 from secondpass.variant_runs import VariantRun, completed_runs
 from secondpass.variants import VARIANTS
 

@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Self
 
-from secondpass.files import InvalidDataError, check_duration, replace_file
+from secondpass.shared.files import InvalidDataError, check_duration, replace_file
 
 # `sysctl` answers at once; a longer wait means that it is stuck.
 SYSCTL_TIMEOUT_SECONDS = 5

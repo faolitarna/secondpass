@@ -6,7 +6,7 @@ from math import log2
 
 from secondpass.evaluate import CUTOFF, NDCG, ORACLE, Evaluation
 from secondpass.first_stage import LOCAL_RUN_NAME
-from secondpass.runs import Run, rank
+from secondpass.shared.runs import Run, rank
 
 IMPROVEMENT = "Largest improvement"
 REGRESSION = "Largest regression"

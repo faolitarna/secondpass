@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from secondpass.document_texts import read_document_texts, write_document_texts
+from secondpass.shared.document_texts import read_document_texts, write_document_texts
 
 
 def test_document_texts_file_keeps_each_text_exactly(tmp_path: Path) -> None:

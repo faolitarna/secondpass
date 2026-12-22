@@ -7,14 +7,15 @@ import pytest
 from bs4 import BeautifulSoup
 from typer.testing import CliRunner
 
-from secondpass import local_bm25, paths, published_run, trec_dl
+from secondpass import local_bm25, published_run
 from secondpass.cli import app
-from secondpass.document_texts import read_document_texts
 from secondpass.evaluate import Evaluation
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
 from secondpass.rerank import CallFailedError, Scores, Usage
-from secondpass.runs import Run, ScoredCandidate, read_run
-from secondpass.subset import read_subset
+from secondpass.shared import paths, trec_dl
+from secondpass.shared.document_texts import read_document_texts
+from secondpass.shared.runs import Run, ScoredCandidate, read_run
+from secondpass.shared.subset import read_subset
 from secondpass.variants import VARIANTS, VariantName
 
 runner = CliRunner()
@@ -429,7 +430,7 @@ def test_the_cohere_variant_stops_without_an_api_key(
     pipeline: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from secondpass import cohere
-    from secondpass.config import Settings
+    from secondpass.shared.config import Settings
 
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     monkeypatch.setattr(cohere, "Settings", lambda: Settings(_env_file=None))

@@ -5,10 +5,8 @@ from typing import override
 
 import pytest
 
-from secondpass import paths, variant_measurements
+from secondpass import variant_measurements
 from secondpass.call_log import read_call_log, run_cost
-from secondpass.document_texts import write_document_texts
-from secondpass.record import StaleFileError
 from secondpass.rerank import (
     BACKOFF_SECONDS,
     CallFailedError,
@@ -18,7 +16,10 @@ from secondpass.rerank import (
     make_variant_run,
     rerank,
 )
-from secondpass.runs import ScoredCandidate, read_run, write_run
+from secondpass.shared import paths
+from secondpass.shared.document_texts import write_document_texts
+from secondpass.shared.record import StaleFileError
+from secondpass.shared.runs import ScoredCandidate, read_run, write_run
 from secondpass.variant_measurements import VariantMeasurements
 from secondpass.variant_runs import VariantRun, current_folder, rerank_hint
 from secondpass.variants import Variant, VariantName

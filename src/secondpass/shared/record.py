@@ -10,7 +10,7 @@ import json
 from collections.abc import Mapping
 from pathlib import Path
 
-from secondpass.files import replace_file
+from secondpass.shared.files import replace_file
 
 # A longer pair of values, such as two checksums, tells the reader nothing.
 SHOWN_LENGTH = 40

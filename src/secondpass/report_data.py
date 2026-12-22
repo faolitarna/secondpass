@@ -16,7 +16,7 @@ from secondpass.evaluate import NDCG, ORACLE, Evaluation
 from secondpass.examples import TITLES, Example, select_examples
 from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
 from secondpass.latency import LatencyRow, latency_of, percentiles
-from secondpass.runs import Run
+from secondpass.shared.runs import Run
 from secondpass.variant_measurements import VariantMeasurements
 from secondpass.variant_runs import VariantRun
 from secondpass.variants import VARIANTS, VariantName, is_variant

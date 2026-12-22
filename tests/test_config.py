@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from secondpass.config import MissingApiKeyError, Settings, require_api_key
+from secondpass.shared.config import MissingApiKeyError, Settings, require_api_key
 
 
 def load_settings_without_env_file() -> Settings:

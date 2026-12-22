@@ -3,8 +3,6 @@ from pathlib import Path
 
 import pytest
 
-from secondpass import paths
-from secondpass.document_texts import read_document_texts
 from secondpass.first_stage import (
     FirstStageError,
     Measurements,
@@ -12,8 +10,10 @@ from secondpass.first_stage import (
     read_measurements,
     write_first_stage_runs,
 )
-from secondpass.record import StaleFileError
-from secondpass.runs import Run, ScoredCandidate, read_run
+from secondpass.shared import paths
+from secondpass.shared.document_texts import read_document_texts
+from secondpass.shared.record import StaleFileError
+from secondpass.shared.runs import Run, ScoredCandidate, read_run
 
 QUERIES = {"q1": "first query", "q2": "second query"}
 

@@ -20,9 +20,9 @@ from uuid import uuid4
 
 from filelock import FileLock, Timeout
 
-from secondpass import paths
-from secondpass.files import InvalidDataError
-from secondpass.record import StaleFileError, check_record, command_hint
+from secondpass.shared import paths
+from secondpass.shared.files import InvalidDataError
+from secondpass.shared.record import StaleFileError, check_record, command_hint
 
 if TYPE_CHECKING:
     from secondpass.variants import Variant, VariantName
