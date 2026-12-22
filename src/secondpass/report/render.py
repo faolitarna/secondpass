@@ -1,16 +1,12 @@
-"""Write the HTML report: the text and the layout of what `report_data` calculates."""
+"""Write the HTML report: the text and the layout of what `data` calculates."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from secondpass.call_log import format_cost
-from secondpass.comparison import COMPARISON_COUNT
-from secondpass.evaluate import NDCG, ORACLE, RECALL, Evaluation
-from secondpass.examples import Example
-from secondpass.first_stage import FIRST_STAGE_RUN_NAMES, LOCAL_RUN_NAME
-from secondpass.latency import LATENCY_COLUMNS, LATENCY_NOTE, latency_cells
-from secondpass.report_data import (
+from secondpass.first_stage.retrieve import FIRST_STAGE_RUN_NAMES, LOCAL_RUN_NAME
+from secondpass.report.comparison import COMPARISON_COUNT
+from secondpass.report.data import (
     SIGNIFICANCE_THRESHOLD,
     Findings,
     LatencyLead,
@@ -19,7 +15,11 @@ from secondpass.report_data import (
     RunLabel,
     run_label,
 )
-from secondpass.variants import VARIANTS, VariantName
+from secondpass.report.evaluate import NDCG, ORACLE, RECALL, Evaluation
+from secondpass.report.examples import Example
+from secondpass.report.latency import LATENCY_COLUMNS, LATENCY_NOTE, latency_cells
+from secondpass.variants.call_log import format_cost
+from secondpass.variants.catalog import VARIANTS, VariantName
 
 if TYPE_CHECKING:
     from jinja2 import Environment
@@ -182,7 +182,7 @@ def _fonts() -> str:
     from base64 import b64encode
     from importlib.resources import files
 
-    fonts = files("secondpass").joinpath("templates", "fonts")
+    fonts = files("secondpass.report").joinpath("templates", "fonts")
     css = ["/*" + fonts.joinpath("OFL.txt").read_text() + "*/"]
     for family in ("Source Serif 4", "Source Sans 3"):
         name = family.lower().replace(" ", "-")
@@ -204,7 +204,7 @@ def _charts(
 
     import vl_convert as vlc
 
-    from secondpass.report_charts import chart_descriptions, chart_specs
+    from secondpass.report.charts import chart_descriptions, chart_specs
 
     specs = chart_specs(data)
     descriptions = chart_descriptions(data)
@@ -230,10 +230,10 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
     """Render quality per method, paired comparisons, and latency per Run."""
     from jinja2 import Environment, PackageLoader, select_autoescape
 
-    from secondpass import bge, cohere, jev
+    from secondpass.variants import bge, cohere, jev
 
     env = Environment(
-        loader=PackageLoader("secondpass"),
+        loader=PackageLoader("secondpass.report"),
         autoescape=select_autoescape(["html", "j2"]),
         trim_blocks=True,
         lstrip_blocks=True,

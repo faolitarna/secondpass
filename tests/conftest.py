@@ -6,9 +6,9 @@ import pytest
 from vcr import VCR
 from vcr.request import Request
 
-from secondpass import paths
-from secondpass.latency import Latency, LatencyRow
-from secondpass.variant_measurements import VariantMeasurements
+from secondpass.report.latency import Latency, LatencyRow
+from secondpass.shared import paths
+from secondpass.variants.measurements import VariantMeasurements
 
 
 @pytest.fixture

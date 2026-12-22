@@ -3,10 +3,15 @@ from pathlib import Path
 
 import pytest
 
-from secondpass.evaluate import Evaluation, MissingQueryError, RunDetails, evaluate
-from secondpass.files import InvalidDataError
-from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
-from secondpass.runs import ScoredCandidate
+from secondpass.first_stage.retrieve import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
+from secondpass.report.evaluate import (
+    Evaluation,
+    MissingQueryError,
+    RunDetails,
+    evaluate,
+)
+from secondpass.shared.files import InvalidDataError
+from secondpass.shared.runs import ScoredCandidate
 
 QRELS = [
     ("q1", "d1", 3),

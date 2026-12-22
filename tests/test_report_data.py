@@ -2,13 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from secondpass.call_log import Attempt, Usage, append_attempt
-from secondpass.evaluate import Evaluation, RunDetails, evaluate
-from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
-from secondpass.report_data import ReportData, RunLabel, read_report_data, run_label
-from secondpass.runs import ScoredCandidate
-from secondpass.variant_runs import VariantRun
-from secondpass.variants import VariantName
+from secondpass.first_stage.retrieve import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
+from secondpass.report.data import ReportData, RunLabel, read_report_data, run_label
+from secondpass.report.evaluate import Evaluation, RunDetails, evaluate
+from secondpass.shared.runs import ScoredCandidate
+from secondpass.variants.call_log import Attempt, Usage, append_attempt
+from secondpass.variants.catalog import VariantName
+from secondpass.variants.runs import VariantRun
 
 MODEL = VariantName.openrouter_cohere
 QRELS = [("q1", "d1", 3), ("q1", "d2", 0)]
@@ -245,6 +245,6 @@ def test_significance_counts_split_bm25_and_reranker_comparisons() -> None:
 
 
 def test_format_cost_marks_an_unknown_cost() -> None:
-    from secondpass.call_log import format_cost
+    from secondpass.variants.call_log import format_cost
 
     assert (format_cost(0.0123), format_cost(None)) == ("$0.0123", "unknown")

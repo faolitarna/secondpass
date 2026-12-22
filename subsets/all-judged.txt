@@ -1,5 +1,5 @@
 # The All-judged subset: every judged query of TREC DL 2019 and 2020.
-# Written from secondpass.trec_dl.judged_query_ids_by_year().
+# Written from secondpass.shared.trec_dl.judged_query_ids_by_year().
 156493
 1110199
 1063750

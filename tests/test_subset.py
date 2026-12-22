@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from secondpass import paths
-from secondpass.subset import (
+from secondpass.shared import paths
+from secondpass.shared.subset import (
     draw_subset,
     read_subset,
     subset_queries,
@@ -48,7 +48,7 @@ def test_all_judged_file_holds_97_queries_and_the_development_subset() -> None:
 def test_subset_queries_pairs_each_subset_id_with_its_text(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from secondpass import trec_dl
+    from secondpass.shared import trec_dl
 
     monkeypatch.setattr(paths, "SUBSETS_DIR", tmp_path)
     write_subset(tmp_path / "tiny.txt", ["q2", "q1"], header="test")

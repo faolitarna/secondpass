@@ -5,23 +5,17 @@ from typing import override
 
 import pytest
 
-from secondpass import paths, variant_measurements
-from secondpass.call_log import read_call_log, run_cost
-from secondpass.document_texts import write_document_texts
-from secondpass.record import StaleFileError
-from secondpass.rerank import (
-    BACKOFF_SECONDS,
-    CallFailedError,
-    Scores,
-    Usage,
-    VariantAdapter,
-    make_variant_run,
-    rerank,
-)
-from secondpass.runs import ScoredCandidate, read_run, write_run
-from secondpass.variant_measurements import VariantMeasurements
-from secondpass.variant_runs import VariantRun, current_folder, rerank_hint
-from secondpass.variants import Variant, VariantName
+from secondpass.shared import paths
+from secondpass.shared.document_texts import write_document_texts
+from secondpass.shared.record import StaleFileError
+from secondpass.shared.runs import ScoredCandidate, read_run, write_run
+from secondpass.variants import measurements
+from secondpass.variants.adapter import CallFailedError, Scores, VariantAdapter
+from secondpass.variants.call_log import Usage, read_call_log, run_cost
+from secondpass.variants.catalog import Variant, VariantName
+from secondpass.variants.measurements import VariantMeasurements
+from secondpass.variants.rerank import BACKOFF_SECONDS, make_variant_run, rerank
+from secondpass.variants.runs import VariantRun, current_folder, rerank_hint
 
 
 class LengthVariant:
@@ -364,8 +358,8 @@ def test_make_variant_run_reranks_the_candidates_of_the_first_stage_run(
 
 @pytest.fixture
 def known_hardware(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(variant_measurements, "detect_chip", lambda: "Test chip")
-    monkeypatch.setattr(variant_measurements, "detect_macos", lambda: "15.1")
+    monkeypatch.setattr(measurements, "detect_chip", lambda: "Test chip")
+    monkeypatch.setattr(measurements, "detect_macos", lambda: "15.1")
 
 
 def _load_clock(*times: float) -> Callable[[], float]:
@@ -457,8 +451,8 @@ def test_replaying_a_complete_call_log_keeps_all_measurements(
     )
     _make_run_timed(variant, 1.0, 3.5)
     _run().path.unlink()
-    monkeypatch.setattr(variant_measurements, "detect_chip", lambda: "Other chip")
-    monkeypatch.setattr(variant_measurements, "detect_macos", lambda: "16.0")
+    monkeypatch.setattr(measurements, "detect_chip", lambda: "Other chip")
+    monkeypatch.setattr(measurements, "detect_macos", lambda: "16.0")
 
     make_variant_run(SUBSET, variant, TWO_QUERIES, lambda: LengthVariant(), run=_run())
 

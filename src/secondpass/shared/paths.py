@@ -9,7 +9,7 @@ when it is called. A test can then redirect every path by patching those three.
 
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 LOCAL_DIR = REPO_ROOT / "local"
 SUBSETS_DIR = REPO_ROOT / "subsets"
 RESULTS_DIR = REPO_ROOT / "results"

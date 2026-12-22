@@ -15,15 +15,15 @@ from collections.abc import Callable, Generator, Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
-from secondpass import paths, trec_dl
-from secondpass.first_stage import (
+from secondpass.first_stage.retrieve import (
     LOCAL_RUN_NAME,
     FirstStageError,
     Measurements,
     queries_checksum,
 )
-from secondpass.record import check_record, save_record
-from secondpass.runs import Run, top_candidates
+from secondpass.shared import paths, trec_dl
+from secondpass.shared.record import check_record, save_record
+from secondpass.shared.runs import Run, top_candidates
 
 # Pinned: without a version, PyTerrier asks Maven for the newest one on every
 # start. https://repo1.maven.org/maven2/org/terrier/

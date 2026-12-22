@@ -12,11 +12,12 @@ from pathlib import Path
 
 import pytest
 
-from secondpass import local_bm25, paths
-from secondpass.config import JavaSettings, require_java_home
-from secondpass.first_stage import FirstStageError
-from secondpass.local_bm25 import JARS, LocalBm25
-from secondpass.record import StaleFileError
+from secondpass.first_stage import local_bm25
+from secondpass.first_stage.local_bm25 import JARS, LocalBm25
+from secondpass.first_stage.retrieve import FirstStageError
+from secondpass.shared import paths
+from secondpass.shared.config import JavaSettings, require_java_home
+from secondpass.shared.record import StaleFileError
 
 pytestmark = pytest.mark.skipif(
     not all((paths.pyterrier_home() / jar).exists() for jar in JARS),

@@ -145,12 +145,12 @@ The sources below establish no coverage threshold for this experiment.
 10. [PhysPort comparison of normalized gains][10]
 
 [1]: ../docs/reranker-comparison-design-and-predictions.md
-[2]: ../src/secondpass/rerank.py
+[2]: ../src/secondpass/variants/rerank.py
 [3]: https://github.com/usnistgov/trec_eval/blob/master/m_ndcg_cut.c
 [4]: https://arxiv.org/pdf/2003.07820
 [5]: https://ir-measur.es/en/latest/measures.html
 [6]: https://trec.nist.gov/data/deep2019.html
 [7]: https://trec.nist.gov/data/deep2020.html
-[8]: ../src/secondpass/comparison.py
+[8]: ../src/secondpass/report/comparison.py
 [9]: https://assets-eu.researchsquare.com/files/rs-9132181/v1_covered_13896015-a367-4588-9e13-0dfb97773db2.pdf
 [10]: https://www.physport.org/fti/recommendations/Entry.cfm?ID=93334

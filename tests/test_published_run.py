@@ -7,8 +7,12 @@ from urllib.error import URLError
 
 import pytest
 
-from secondpass import paths, published_run
-from secondpass.published_run import PublishedRunError, read_published_scores
+from secondpass.first_stage import published_run
+from secondpass.first_stage.published_run import (
+    PublishedRunError,
+    read_published_scores,
+)
+from secondpass.shared import paths
 
 GOOD_LINE = json.dumps(
     {

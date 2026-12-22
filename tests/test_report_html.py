@@ -3,21 +3,21 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from secondpass.call_log import Attempt, Usage, append_attempt
-from secondpass.evaluate import Evaluation, RunDetails, evaluate
-from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
-from secondpass.latency import Latency, LatencyRow, latency_of
-from secondpass.report_data import (
+from secondpass.first_stage.retrieve import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
+from secondpass.report.data import (
     Findings,
     LatencyLead,
     ReportData,
     RunLabel,
     read_report_data,
 )
-from secondpass.report_html import finding_texts, render_report
-from secondpass.runs import ScoredCandidate
-from secondpass.variant_runs import VariantRun
-from secondpass.variants import VariantName
+from secondpass.report.evaluate import Evaluation, RunDetails, evaluate
+from secondpass.report.latency import Latency, LatencyRow, latency_of
+from secondpass.report.render import finding_texts, render_report
+from secondpass.shared.runs import ScoredCandidate
+from secondpass.variants.call_log import Attempt, Usage, append_attempt
+from secondpass.variants.catalog import VariantName
+from secondpass.variants.runs import VariantRun
 
 QRELS = [("q1", "d1", 3), ("q1", "d2", 0)]
 
@@ -130,7 +130,7 @@ def test_report_has_no_latency_table_without_variant_runs() -> None:
 
 
 def test_report_escapes_the_hardware() -> None:
-    from secondpass.variant_measurements import VariantMeasurements
+    from secondpass.variants.measurements import VariantMeasurements
 
     row = LatencyRow(
         "perfect",

@@ -5,7 +5,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from secondpass.files import InvalidDataError, replace_file
+from secondpass.shared.files import InvalidDataError, replace_file
 
 
 @dataclass(frozen=True)

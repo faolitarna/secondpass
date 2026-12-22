@@ -4,7 +4,7 @@ import random
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from secondpass import paths
+from secondpass.shared import paths
 
 
 def draw_subset(
@@ -35,7 +35,7 @@ def read_subset(path: Path) -> list[str]:
 
 def subset_queries(subset: str) -> dict[str, str]:
     """The ID and text of each Query of the subset."""
-    from secondpass import trec_dl
+    from secondpass.shared import trec_dl
 
     texts = trec_dl.queries()
     return {

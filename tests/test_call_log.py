@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from secondpass.call_log import Attempt, Usage, append_attempt, read_call_log
+from secondpass.variants.call_log import Attempt, Usage, append_attempt, read_call_log
 
 OLD_LINE = {
     "query_id": "q1",

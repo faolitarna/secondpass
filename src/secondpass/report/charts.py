@@ -6,12 +6,12 @@ from typing import TYPE_CHECKING, Any
 
 import altair as alt
 
-from secondpass.evaluate import NDCG, ORACLE
-from secondpass.first_stage import LOCAL_RUN_NAME
-from secondpass.variants import VariantName
+from secondpass.first_stage.retrieve import LOCAL_RUN_NAME
+from secondpass.report.evaluate import NDCG, ORACLE
+from secondpass.variants.catalog import VariantName
 
 if TYPE_CHECKING:
-    from secondpass.report_data import ReportData
+    from secondpass.report.data import ReportData
 
 _COLORS = {
     VariantName.local_bge: "#255ca7",

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from secondpass import variant_measurements
-from secondpass.variant_measurements import (
+from secondpass.variants import measurements
+from secondpass.variants.measurements import (
     VariantMeasurements,
     detect_chip,
     detect_macos,
@@ -34,7 +34,7 @@ def test_the_chip_comes_from_sysctl(monkeypatch: pytest.MonkeyPatch) -> None:
         assert command == ["/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string"]
         return subprocess.CompletedProcess(command, 0, "Apple M3 Pro\n", "")
 
-    monkeypatch.setattr(variant_measurements.subprocess, "run", fake_run)
+    monkeypatch.setattr(measurements.subprocess, "run", fake_run)
 
     assert detect_chip() == "Apple M3 Pro"
 
@@ -43,7 +43,7 @@ def test_the_chip_is_none_when_sysctl_fails(monkeypatch: pytest.MonkeyPatch) -> 
     def fail(command: list[str], **_: object) -> subprocess.CompletedProcess[str]:
         raise FileNotFoundError(command[0])
 
-    monkeypatch.setattr(variant_measurements.subprocess, "run", fail)
+    monkeypatch.setattr(measurements.subprocess, "run", fail)
 
     assert detect_chip() is None
 
@@ -57,7 +57,7 @@ def test_the_chip_is_none_when_sysctl_times_out(
         assert timeout > 0
         raise subprocess.TimeoutExpired(command, timeout)
 
-    monkeypatch.setattr(variant_measurements.subprocess, "run", hang)
+    monkeypatch.setattr(measurements.subprocess, "run", hang)
 
     assert detect_chip() is None
 
@@ -68,7 +68,7 @@ def test_the_chip_is_none_when_sysctl_prints_nothing(
     def empty(command: list[str], **_: object) -> subprocess.CompletedProcess[str]:
         return subprocess.CompletedProcess(command, 1, "", "")
 
-    monkeypatch.setattr(variant_measurements.subprocess, "run", empty)
+    monkeypatch.setattr(measurements.subprocess, "run", empty)
 
     assert detect_chip() is None
 
@@ -77,12 +77,12 @@ def test_the_macos_version_is_none_when_the_platform_gives_none(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        variant_measurements.platform, "mac_ver", lambda: ("", ("", "", ""), "")
+        measurements.platform, "mac_ver", lambda: ("", ("", "", ""), "")
     )
     assert detect_macos() is None
 
     monkeypatch.setattr(
-        variant_measurements.platform, "mac_ver", lambda: ("15.1", ("", "", ""), "")
+        measurements.platform, "mac_ver", lambda: ("15.1", ("", "", ""), "")
     )
     assert detect_macos() == "15.1"
 

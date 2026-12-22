@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from secondpass import cohere
-from secondpass.config import Settings
-from secondpass.rerank import CallFailedError, VariantAdapter
+from secondpass.shared.config import Settings
+from secondpass.variants import cohere
+from secondpass.variants.adapter import CallFailedError, VariantAdapter
 
 QUERY = "what does a reranker do"
 DOCUMENTS = [

@@ -1,9 +1,9 @@
 """The First stage: one interface for every source of BM25 Candidates.
 
-`write_first_stages` writes each Run together with the text of its Candidates
+`write_first_stage_runs` writes each Run together with the text of its Candidates
 and its measurements, so that they cannot get out of step. The run file is
 written last: if it exists, the other outputs of that Run were written too.
-An existing Run is kept only if its record matches (see `record.py`) and its
+An existing Run is kept only if its record matches (see `shared/record.py`) and its
 document text file exists.
 """
 
@@ -13,11 +13,11 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Protocol, Self
 
-from secondpass import paths
-from secondpass.document_texts import write_document_texts
-from secondpass.files import replace_file
-from secondpass.record import check_record, checksum, command_hint, save_record
-from secondpass.runs import Run, read_run, write_run
+from secondpass.shared import paths
+from secondpass.shared.document_texts import write_document_texts
+from secondpass.shared.files import replace_file
+from secondpass.shared.record import check_record, checksum, command_hint, save_record
+from secondpass.shared.runs import Run, read_run, write_run
 
 # The names of the two adapters and of their Runs.
 LOCAL_RUN_NAME = "local-bm25-pyterrier"

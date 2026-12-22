@@ -3,16 +3,20 @@ from pathlib import Path
 
 import pytest
 
-from secondpass import paths
 from secondpass.checked_runs import CANDIDATE_COUNT, read_checked_runs
-from secondpass.document_texts import write_document_texts
-from secondpass.files import InvalidDataError
-from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
-from secondpass.record import StaleFileError, save_record
-from secondpass.rerank import Scores
-from secondpass.runs import Run, ScoredCandidate, write_run
-from secondpass.variant_runs import VariantRun, plan_runs
-from secondpass.variants import VARIANTS, Variant, VariantName
+from secondpass.first_stage.retrieve import (
+    LOCAL_RUN_NAME,
+    PUBLISHED_RUN_NAME,
+    Measurements,
+)
+from secondpass.shared import paths
+from secondpass.shared.document_texts import write_document_texts
+from secondpass.shared.files import InvalidDataError
+from secondpass.shared.record import StaleFileError, save_record
+from secondpass.shared.runs import Run, ScoredCandidate, write_run
+from secondpass.variants.adapter import Scores
+from secondpass.variants.catalog import VARIANTS, Variant, VariantName
+from secondpass.variants.runs import VariantRun, plan_runs
 
 SUBSET = "development"
 QUERIES = {"q1": "first query"}

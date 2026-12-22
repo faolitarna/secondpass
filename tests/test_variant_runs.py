@@ -3,13 +3,14 @@ from pathlib import Path
 
 import pytest
 
-from secondpass import paths
-from secondpass.document_texts import write_document_texts
-from secondpass.files import InvalidDataError
-from secondpass.record import StaleFileError, save_record
-from secondpass.rerank import Scores
-from secondpass.runs import ScoredCandidate, write_run
-from secondpass.variant_runs import (
+from secondpass.shared import paths
+from secondpass.shared.document_texts import write_document_texts
+from secondpass.shared.files import InvalidDataError
+from secondpass.shared.record import StaleFileError, save_record
+from secondpass.shared.runs import ScoredCandidate, write_run
+from secondpass.variants.adapter import Scores
+from secondpass.variants.catalog import Variant, VariantName
+from secondpass.variants.runs import (
     VariantRun,
     completed_runs,
     current_folder,
@@ -17,7 +18,6 @@ from secondpass.variant_runs import (
     plan_runs,
     rerank_hint,
 )
-from secondpass.variants import Variant, VariantName
 
 SUBSET = "development"
 FIRST_STAGE_NAME = "first"

@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from secondpass.first_stage import LOCAL_RUN_NAME
-from secondpass.rerank import VariantAdapter
+from secondpass.first_stage.retrieve import LOCAL_RUN_NAME
+from secondpass.variants.adapter import VariantAdapter
 
 
 class VariantName(StrEnum):
@@ -42,25 +42,25 @@ class Variant:
 
 
 def _bge_record(first_stage_path: Path, document_texts_path: Path) -> dict[str, object]:
-    from secondpass import bge
+    from secondpass.variants import bge
 
     return bge.run_record(first_stage_path, document_texts_path)
 
 
 def _load_bge() -> VariantAdapter:
-    from secondpass import bge
+    from secondpass.variants import bge
 
     return bge.load()
 
 
 def _bge_torch_device() -> str:
-    from secondpass import bge
+    from secondpass.variants import bge
 
     return bge.device()
 
 
 def _bge_model_is_cached() -> bool:
-    from secondpass import bge
+    from secondpass.variants import bge
 
     return bge.model_is_cached()
 
@@ -68,25 +68,25 @@ def _bge_model_is_cached() -> bool:
 def _cohere_record(
     first_stage_path: Path, document_texts_path: Path
 ) -> dict[str, object]:
-    from secondpass import cohere
+    from secondpass.variants import cohere
 
     return cohere.run_record(first_stage_path, document_texts_path)
 
 
 def _load_cohere() -> VariantAdapter:
-    from secondpass import cohere
+    from secondpass.variants import cohere
 
     return cohere.load()
 
 
 def _jev_record(first_stage_path: Path, document_texts_path: Path) -> dict[str, object]:
-    from secondpass import jev
+    from secondpass.variants import jev
 
     return jev.run_record(first_stage_path, document_texts_path)
 
 
 def _load_jev() -> VariantAdapter:
-    from secondpass import jev
+    from secondpass.variants import jev
 
     return jev.load()
 

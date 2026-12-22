@@ -10,8 +10,8 @@ import statistics
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from secondpass.call_log import OK, Attempt
-from secondpass.variant_measurements import VariantMeasurements
+from secondpass.variants.call_log import OK, Attempt
+from secondpass.variants.measurements import VariantMeasurements
 
 LATENCY_LAYOUT = (
     ("Run", "left"),
