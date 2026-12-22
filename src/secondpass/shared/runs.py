@@ -80,13 +80,17 @@ def write_run(path: Path, run: Run, tag: str) -> None:
 
 
 class RunFileError(InvalidDataError):
-    """A run file line does not have the TREC run format."""
+    """A run file does not have the TREC run format."""
 
 
 def read_run(path: Path) -> Run:
     """Read a run file. The order of the lines is the order of the Candidates."""
+    try:
+        lines = path.read_text().splitlines()
+    except UnicodeDecodeError as err:
+        raise RunFileError(f"{path}: {err}") from err
     run: Run = {}
-    for line_number, line in enumerate(path.read_text().splitlines(), start=1):
+    for line_number, line in enumerate(lines, start=1):
         fields = line.split()
         if len(fields) != 6:
             raise RunFileError(
