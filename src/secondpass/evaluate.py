@@ -7,7 +7,7 @@ from pathlib import Path
 from statistics import fmean
 from typing import Any, Self
 
-from secondpass.first_stage import FIRST_STAGE_RUN_NAMES
+from secondpass.first_stage.retrieve import FIRST_STAGE_RUN_NAMES
 from secondpass.shared.files import InvalidDataError, replace_file
 from secondpass.shared.runs import Run, rank
 

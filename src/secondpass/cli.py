@@ -15,7 +15,7 @@ from secondpass.checked_runs import (
     first_stages,
     read_checked_runs,
 )
-from secondpass.first_stage import (
+from secondpass.first_stage.retrieve import (
     FIRST_STAGE_RUN_NAMES,
     FirstStageError,
     read_measurements,
@@ -80,7 +80,7 @@ def retrieve(
     setup.
     """
     from secondpass.evaluate import evaluate as evaluate_runs
-    from secondpass.published_run import PublishedRunError
+    from secondpass.first_stage.published_run import PublishedRunError
     from secondpass.shared import trec_dl
     from secondpass.shared.config import (
         JavaSettings,

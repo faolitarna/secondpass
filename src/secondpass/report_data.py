@@ -14,7 +14,7 @@ from secondpass.call_log import read_call_log, run_cost
 from secondpass.comparison import Comparison, Quality, compare
 from secondpass.evaluate import NDCG, ORACLE, Evaluation
 from secondpass.examples import TITLES, Example, select_examples
-from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
+from secondpass.first_stage.retrieve import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
 from secondpass.latency import LatencyRow, latency_of, percentiles
 from secondpass.shared.runs import Run
 from secondpass.variant_measurements import VariantMeasurements

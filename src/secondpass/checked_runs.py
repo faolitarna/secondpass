@@ -9,7 +9,11 @@ the Candidates of our BM25, because a Reranker only changes their order.
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
-from secondpass.first_stage import LOCAL_RUN_NAME, FirstStage, check_first_stage_run
+from secondpass.first_stage.retrieve import (
+    LOCAL_RUN_NAME,
+    FirstStage,
+    check_first_stage_run,
+)
 from secondpass.shared import paths
 from secondpass.shared.files import InvalidDataError
 from secondpass.shared.record import StaleFileError
@@ -47,8 +51,8 @@ def first_stages(
     `read_documents` gives each document ID and text. It is read only to build the
     index of our BM25, so a check of a Run does not need it.
     """
-    from secondpass.local_bm25 import LocalBm25
-    from secondpass.published_run import PublishedBm25
+    from secondpass.first_stage.local_bm25 import LocalBm25
+    from secondpass.first_stage.published_run import PublishedBm25
 
     return [LocalBm25(paths.index_dir(), read_documents), PublishedBm25()]
 

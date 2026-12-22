@@ -15,7 +15,7 @@ from collections.abc import Callable, Generator, Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
-from secondpass.first_stage import (
+from secondpass.first_stage.retrieve import (
     LOCAL_RUN_NAME,
     FirstStageError,
     Measurements,

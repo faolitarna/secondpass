@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from secondpass.first_stage import LOCAL_RUN_NAME
+from secondpass.first_stage.retrieve import LOCAL_RUN_NAME
 from secondpass.rerank import VariantAdapter
 
 

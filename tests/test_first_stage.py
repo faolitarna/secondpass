@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from secondpass.first_stage import (
+from secondpass.first_stage.retrieve import (
     FirstStageError,
     Measurements,
     check_first_stage_run,

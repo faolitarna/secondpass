@@ -4,7 +4,7 @@ import pytest
 
 from secondpass.call_log import Attempt, Usage, append_attempt
 from secondpass.evaluate import Evaluation, RunDetails, evaluate
-from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
+from secondpass.first_stage.retrieve import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
 from secondpass.report_data import ReportData, RunLabel, read_report_data, run_label
 from secondpass.shared.runs import ScoredCandidate
 from secondpass.variant_runs import VariantRun

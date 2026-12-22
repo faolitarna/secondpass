@@ -5,7 +5,11 @@ from collections.abc import Mapping
 from rich.table import Table
 
 from secondpass.evaluate import NDCG, Evaluation
-from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
+from secondpass.first_stage.retrieve import (
+    LOCAL_RUN_NAME,
+    PUBLISHED_RUN_NAME,
+    Measurements,
+)
 
 
 def first_stage_table(

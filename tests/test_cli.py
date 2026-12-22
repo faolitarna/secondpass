@@ -7,10 +7,14 @@ import pytest
 from bs4 import BeautifulSoup
 from typer.testing import CliRunner
 
-from secondpass import local_bm25, published_run
 from secondpass.cli import app
 from secondpass.evaluate import Evaluation
-from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
+from secondpass.first_stage import local_bm25, published_run
+from secondpass.first_stage.retrieve import (
+    LOCAL_RUN_NAME,
+    PUBLISHED_RUN_NAME,
+    Measurements,
+)
 from secondpass.rerank import CallFailedError, Scores, Usage
 from secondpass.shared import paths, trec_dl
 from secondpass.shared.document_texts import read_document_texts

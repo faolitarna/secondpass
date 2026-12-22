@@ -4,7 +4,11 @@ from pathlib import Path
 import pytest
 
 from secondpass.checked_runs import CANDIDATE_COUNT, read_checked_runs
-from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME, Measurements
+from secondpass.first_stage.retrieve import (
+    LOCAL_RUN_NAME,
+    PUBLISHED_RUN_NAME,
+    Measurements,
+)
 from secondpass.rerank import Scores
 from secondpass.shared import paths
 from secondpass.shared.document_texts import write_document_texts

@@ -15,7 +15,7 @@ from collections.abc import Iterator, Mapping
 from http.client import HTTPException
 from pathlib import Path
 
-from secondpass.first_stage import PUBLISHED_RUN_NAME, queries_checksum
+from secondpass.first_stage.retrieve import PUBLISHED_RUN_NAME, queries_checksum
 from secondpass.shared import paths
 from secondpass.shared.record import checksum, file_checksum
 from secondpass.shared.runs import Run, top_candidates

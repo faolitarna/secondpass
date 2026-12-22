@@ -5,7 +5,7 @@ from bs4 import BeautifulSoup
 
 from secondpass.call_log import Attempt, Usage, append_attempt
 from secondpass.evaluate import Evaluation, RunDetails, evaluate
-from secondpass.first_stage import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
+from secondpass.first_stage.retrieve import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
 from secondpass.latency import Latency, LatencyRow, latency_of
 from secondpass.report_data import (
     Findings,

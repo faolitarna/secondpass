@@ -1,9 +1,9 @@
 """The First stage: one interface for every source of BM25 Candidates.
 
-`write_first_stages` writes each Run together with the text of its Candidates
+`write_first_stage_runs` writes each Run together with the text of its Candidates
 and its measurements, so that they cannot get out of step. The run file is
 written last: if it exists, the other outputs of that Run were written too.
-An existing Run is kept only if its record matches (see `record.py`) and its
+An existing Run is kept only if its record matches (see `shared/record.py`) and its
 document text file exists.
 """
 

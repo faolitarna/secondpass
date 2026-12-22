@@ -8,7 +8,7 @@ from secondpass.call_log import format_cost
 from secondpass.comparison import COMPARISON_COUNT
 from secondpass.evaluate import NDCG, ORACLE, RECALL, Evaluation
 from secondpass.examples import Example
-from secondpass.first_stage import FIRST_STAGE_RUN_NAMES, LOCAL_RUN_NAME
+from secondpass.first_stage.retrieve import FIRST_STAGE_RUN_NAMES, LOCAL_RUN_NAME
 from secondpass.latency import LATENCY_COLUMNS, LATENCY_NOTE, latency_cells
 from secondpass.report_data import (
     SIGNIFICANCE_THRESHOLD,
