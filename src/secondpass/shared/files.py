@@ -47,7 +47,8 @@ def read_json_object[T](path: Path, parse: Callable[[dict[str, Any]], T]) -> T:
 def read_json_lines[T](path: Path, parse: Callable[[dict[str, Any]], T]) -> list[T]:
     """Give the JSON object on each line of a file to `parse`, and skip empty lines.
 
-    Errors are as in `read_json_object`, and also name the line.
+    Errors are as in `read_json_object`, and also name the line. A file that is not
+    text has no lines, so its error names only the path.
     """
     try:
         lines = path.read_text().splitlines()
