@@ -1,4 +1,5 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -6,7 +7,7 @@ import pytest
 from secondpass.shared import paths
 from secondpass.shared.document_texts import write_document_texts
 from secondpass.shared.files import InvalidDataError
-from secondpass.shared.record import StaleFileError, save_record
+from secondpass.shared.record import StaleFileError, file_checksum, save_record
 from secondpass.shared.runs import ScoredCandidate, write_run
 from secondpass.variants.adapter import Scores
 from secondpass.variants.catalog import Variant, VariantName
@@ -17,6 +18,7 @@ from secondpass.variants.runs import (
     has_first_stage_files,
     plan_runs,
     rerank_hint,
+    variant_record,
 )
 
 SUBSET = "development"
@@ -41,7 +43,9 @@ def _write_first_stage_files() -> None:
         {"q1": [ScoredCandidate("d1", 1.0)]},
         tag=FIRST_STAGE_NAME,
     )
-    write_document_texts(paths.document_texts_file(SUBSET, FIRST_STAGE_NAME), {})
+    write_document_texts(
+        paths.document_texts_file(SUBSET, FIRST_STAGE_NAME), {"d1": "text"}
+    )
 
 
 def _finish(run: VariantRun, model: str = "m") -> None:
@@ -123,6 +127,41 @@ def test_a_count_below_the_existing_runs_stops(data_in: Path) -> None:
 
     with pytest.raises(StaleFileError, match="Move the folder"):
         _plan(2)
+
+
+@pytest.mark.parametrize(
+    "check_runs",
+    [lambda variant: plan_runs(SUBSET, variant, 1), partial(completed_runs, SUBSET)],
+    ids=["rerank", "evaluate"],
+)
+@pytest.mark.parametrize("file_of", [paths.run_file, paths.document_texts_file])
+@pytest.mark.parametrize("content", ["{", ""], ids=["malformed", "emptied"])
+def test_a_damaged_first_stage_file_is_named_and_not_the_run(
+    data_in: Path,
+    content: str,
+    file_of: Callable[[str, str], Path],
+    check_runs: Callable[[Variant], object],
+) -> None:
+    _write_first_stage_files()
+    variant = Variant(
+        NAME,
+        FIRST_STAGE_NAME,
+        lambda run_file, texts_file: {
+            "first_stage_run": file_checksum(run_file),
+            "document_texts": file_checksum(texts_file),
+        },
+        NoCalls,
+    )
+    [run] = _plan(1, variant)
+    save_record(run.path, variant_record(SUBSET, variant))
+    write_run(run.path, {}, tag=NAME)
+    damaged_file = file_of(SUBSET, FIRST_STAGE_NAME)
+    damaged_file.write_text(content)
+
+    with pytest.raises(InvalidDataError, match=damaged_file.name) as error:
+        check_runs(variant)
+
+    assert run.id not in str(error.value)
 
 
 def test_a_run_of_other_settings_stops_the_plan_with_the_hint(data_in: Path) -> None:

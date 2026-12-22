@@ -11,11 +11,11 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Protocol, Self
+from typing import Any, Protocol, Self
 
 from secondpass.shared import paths
 from secondpass.shared.document_texts import write_document_texts
-from secondpass.shared.files import replace_file
+from secondpass.shared.files import check_duration, read_json_object, replace_file
 from secondpass.shared.record import check_record, checksum, command_hint, save_record
 from secondpass.shared.runs import Run, read_run, write_run
 
@@ -41,7 +41,19 @@ class Measurements:
     @classmethod
     def load(cls, path: Path) -> Self | None:
         """Read what `save` wrote, or None if there is no file."""
-        return cls(**json.loads(path.read_text())) if path.exists() else None
+        if not path.exists():
+            return None
+        return read_json_object(path, cls._from_json)
+
+    @classmethod
+    def _from_json(cls, values: dict[str, Any]) -> Self:
+        measurements = cls(**values)
+        check_duration("indexing_seconds", measurements.indexing_seconds)
+        # `type`, because `isinstance` also accepts True as an int.
+        peak_memory = measurements.peak_memory_bytes
+        if type(peak_memory) is not int or peak_memory <= 0:
+            raise ValueError("peak_memory_bytes must be a whole number above zero.")
+        return measurements
 
 
 class FirstStage(Protocol):

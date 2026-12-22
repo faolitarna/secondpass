@@ -10,7 +10,7 @@ import json
 from collections.abc import Mapping
 from pathlib import Path
 
-from secondpass.shared.files import replace_file
+from secondpass.shared.files import read_json_object, replace_file
 
 # A longer pair of values, such as two checksums, tells the reader nothing.
 SHOWN_LENGTH = 40
@@ -56,11 +56,12 @@ def check_record(
     """Stop if `output` was not made with `record`.
 
     The message names what changed, then `path_to_delete`, and then the `command` that
-    makes the file again.
+    makes the file again. A damaged record raises `InvalidDataError`: it cannot show
+    whether the settings changed.
     """
     path = _record_path(output)
     if path.exists():
-        saved = json.loads(path.read_text())
+        saved = read_json_object(path, dict)
         names = sorted(saved.keys() | record.keys())
         changed = [name for name in names if saved.get(name) != record.get(name)]
         if not changed:

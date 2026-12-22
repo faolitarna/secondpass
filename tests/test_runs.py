@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from secondpass.shared.runs import (
+    RunFileError,
     ScoredCandidate,
     rank_keeping_order,
     read_run,
@@ -114,3 +115,11 @@ def test_ir_measures_sorting_gives_the_order_of_rank_keeping_order() -> None:
     ranked = rank_keeping_order(TIED)
 
     assert _ir_measures_order(ranked) == [candidate.doc_id for candidate in ranked]
+
+
+def test_a_run_file_that_is_not_text_names_the_file(tmp_path: Path) -> None:
+    path = tmp_path / "bm25.run"
+    path.write_bytes(b"\xff\xfe")
+
+    with pytest.raises(RunFileError, match=r"bm25\.run"):
+        read_run(path)

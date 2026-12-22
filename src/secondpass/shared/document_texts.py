@@ -3,8 +3,9 @@
 import json
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
-from secondpass.shared.files import replace_file
+from secondpass.shared.files import read_json_lines, replace_file
 
 
 def write_document_texts(path: Path, texts: Mapping[str, str]) -> None:
@@ -16,7 +17,13 @@ def write_document_texts(path: Path, texts: Mapping[str, str]) -> None:
     replace_file(path, "".join(lines))
 
 
+def _id_and_text(row: dict[str, Any]) -> tuple[str, str]:
+    doc_id, text = row.get("doc_id"), row.get("text")
+    if not isinstance(doc_id, str) or not isinstance(text, str):
+        raise ValueError("doc_id and text must be strings.")
+    return doc_id, text
+
+
 def read_document_texts(path: Path) -> dict[str, str]:
     """Read a document texts file as document ID to text."""
-    with path.open() as texts_file:
-        return {row["doc_id"]: row["text"] for row in map(json.loads, texts_file)}
+    return dict(read_json_lines(path, _id_and_text))

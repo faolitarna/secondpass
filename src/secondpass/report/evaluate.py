@@ -5,10 +5,10 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import fmean
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any
 
 from secondpass.first_stage.retrieve import FIRST_STAGE_RUN_NAMES
-from secondpass.shared.files import InvalidDataError, replace_file
+from secondpass.shared.files import replace_file
 from secondpass.shared.runs import Run, rank
 
 if TYPE_CHECKING:
@@ -109,36 +109,6 @@ class Evaluation:
             }
         data = {"subset": self.subset, "query_ids": self.query_ids, "runs": runs}
         replace_file(path, json.dumps(data, indent=2) + "\n")
-
-    @classmethod
-    def load(cls, path: Path) -> Self:
-        """Read a grouped export or an earlier export with one record per score."""
-        data = json.loads(path.read_text())
-        query_ids = tuple(data["query_ids"])
-        runs = data.get("runs", {})
-        details = {
-            name: RunDetails(run["variant"], run["run_number"])
-            for name, run in runs.items()
-            if "variant" in run
-        }
-        if "scores" in data:
-            scores = tuple(_Score(**score) for score in data["scores"])
-        else:
-            scores = tuple(_load_grouped_scores(path, query_ids, runs))
-        return cls(data["subset"], query_ids, scores, details)
-
-
-def _load_grouped_scores(
-    path: Path, query_ids: tuple[str, ...], runs: Mapping[str, Any]
-) -> Iterable[_Score]:
-    for name, run in runs.items():
-        for metric, values in run["scores"].items():
-            if not isinstance(values, list) or len(values) != len(query_ids):
-                raise InvalidDataError(
-                    f"{path}: Run {name} needs one {metric} score per Query."
-                )
-            for query_id, value in zip(query_ids, values, strict=True):
-                yield _Score(name, query_id, metric, value)
 
 
 def _metrics() -> dict[str, Any]:

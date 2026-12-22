@@ -10,9 +10,9 @@ import subprocess
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Self
+from typing import Any, Self
 
-from secondpass.shared.files import InvalidDataError, check_duration, replace_file
+from secondpass.shared.files import check_duration, read_json_object, replace_file
 
 # `sysctl` answers at once; a longer wait means that it is stuck.
 SYSCTL_TIMEOUT_SECONDS = 5
@@ -41,21 +41,16 @@ class VariantMeasurements:
         """Read what `save` wrote, or None if there is no file."""
         if not path.exists():
             return None
-        try:
-            values = json.loads(path.read_text())
-            if not isinstance(values, dict):
-                raise ValueError("expected a JSON object")
-            for field in ("chip", "macos", "torch_device"):
-                if values.get(field) is not None and not isinstance(values[field], str):
-                    raise ValueError(
-                        f"invalid field '{field}': expected a string or null"
-                    )
-            seconds = values.get("load_seconds")
-            if seconds is not None:
-                check_duration("load_seconds", seconds)
-            return cls(**values)
-        except (TypeError, ValueError, OverflowError) as err:
-            raise InvalidDataError(f"{path}: {err}") from err
+        return read_json_object(path, cls._from_json)
+
+    @classmethod
+    def _from_json(cls, values: dict[str, Any]) -> Self:
+        for field in ("chip", "macos", "torch_device"):
+            if values.get(field) is not None and not isinstance(values[field], str):
+                raise ValueError(f"invalid field '{field}': expected a string or null")
+        if values.get("load_seconds") is not None:
+            check_duration("load_seconds", values["load_seconds"])
+        return cls(**values)
 
 
 def detect_chip() -> str | None:

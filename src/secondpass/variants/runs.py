@@ -18,8 +18,10 @@ from uuid import uuid4
 from filelock import FileLock, Timeout
 
 from secondpass.shared import paths
+from secondpass.shared.document_texts import read_document_texts
 from secondpass.shared.files import InvalidDataError
 from secondpass.shared.record import StaleFileError, check_record, command_hint
+from secondpass.shared.runs import Run, read_run
 from secondpass.variants.catalog import Variant, VariantName
 
 _RUN_NAME = re.compile(r"run-([0-9]+)-[0-9a-f]{32}")
@@ -88,6 +90,32 @@ def has_first_stage_files(subset: str, variant: Variant) -> bool:
     return all(path.exists() for path in first_stage_files(subset, variant))
 
 
+def read_first_stage_files(subset: str, variant: Variant) -> tuple[Run, dict[str, str]]:
+    """The First stage Run of a Variant, and the text of each Candidate by its ID.
+
+    `retrieve` writes one text for each Candidate and no other text. Raise
+    `InvalidDataError` if a file is malformed, or if one lost lines, so that the two
+    do not match.
+    """
+    run_file, document_texts_file = first_stage_files(subset, variant)
+    run = read_run(run_file)
+    texts = read_document_texts(document_texts_file)
+    doc_ids = {
+        candidate.doc_id for candidates in run.values() for candidate in candidates
+    }
+    if doc_ids - texts.keys():
+        raise InvalidDataError(
+            f"{document_texts_file} is incomplete: it has no text for "
+            f"{len(doc_ids - texts.keys())} Candidates."
+        )
+    if texts.keys() - doc_ids:
+        raise InvalidDataError(
+            f"{run_file} is incomplete: it misses "
+            f"{len(texts.keys() - doc_ids)} Candidates that have a text."
+        )
+    return run, texts
+
+
 def variant_record(subset: str, variant: Variant) -> dict[str, object]:
     """The record of the settings and inputs that make a Run of `variant`."""
     return variant.record(*first_stage_files(subset, variant))
@@ -147,7 +175,14 @@ def _check_run(subset: str, variant: Variant, run: VariantRun, hint: str) -> Non
             f"{run.path} needs its first stage. "
             f"Run {command_hint('retrieve', subset)} first."
         )
-    run.check_fresh(variant_record(subset, variant), hint)
+    try:
+        run.check_fresh(variant_record(subset, variant), hint)
+    except StaleFileError:
+        # The record holds the checksums of the First stage files, so a damaged one
+        # makes the Run look stale. Name that file: the Run can hold paid Calls.
+        if has_first_stage_files(subset, variant):
+            read_first_stage_files(subset, variant)
+        raise
 
 
 def _new_run(subset: str, variant: VariantName, number: int) -> VariantRun:

@@ -7,6 +7,7 @@ import pytest
 
 from secondpass.shared import paths
 from secondpass.shared.document_texts import write_document_texts
+from secondpass.shared.files import InvalidDataError
 from secondpass.shared.record import StaleFileError
 from secondpass.shared.runs import ScoredCandidate, read_run, write_run
 from secondpass.variants import measurements
@@ -373,6 +374,15 @@ def test_make_variant_run_reranks_the_candidates_of_the_first_stage_run(
         "short",
     ]
     assert cost == pytest.approx(0.002)
+
+
+def test_document_texts_without_a_candidate_stop_the_first_run(data_in: Path) -> None:
+    _write_first_stage_files()
+    texts_file = paths.document_texts_file(SUBSET, FIRST_STAGE_NAME)
+    texts_file.write_text("")
+
+    with pytest.raises(InvalidDataError, match=texts_file.name):
+        _make_run(_variant(LengthVariant()), LengthVariant())
 
 
 @pytest.fixture

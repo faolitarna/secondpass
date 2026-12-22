@@ -1,3 +1,4 @@
+import json
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from secondpass.first_stage.retrieve import (
 )
 from secondpass.shared import paths
 from secondpass.shared.document_texts import read_document_texts
+from secondpass.shared.files import InvalidDataError
 from secondpass.shared.record import StaleFileError
 from secondpass.shared.runs import Run, ScoredCandidate, read_run
 
@@ -193,6 +195,18 @@ def test_a_run_without_a_record_is_stale(data_in: Path) -> None:
         check_first_stage_run(stage, "development", QUERIES, 100)
 
 
+@pytest.mark.parametrize("content", ["{", "[]"], ids=["cut-off", "not-an-object"])
+def test_a_damaged_record_is_invalid_and_not_stale(data_in: Path, content: str) -> None:
+    stage = FakeStage("one", _run("d1"))
+    write_first_stage_runs([stage], "development", QUERIES, 100, FakeCollection())
+    run_file = paths.run_file("development", "one")
+    record_file = run_file.with_name(f"{run_file.name}.record.json")
+    record_file.write_text(content)
+
+    with pytest.raises(InvalidDataError, match=record_file.name):
+        check_first_stage_run(stage, "development", QUERIES, 100)
+
+
 def test_a_stale_run_stops_the_write_before_any_slow_work(data_in: Path) -> None:
     stage = FakeStage("one", _run("d1"))
     write_first_stage_runs([stage], "development", QUERIES, 100, FakeCollection())
@@ -203,3 +217,39 @@ def test_a_stale_run_stops_the_write_before_any_slow_work(data_in: Path) -> None
 
     assert stage.retrieve_count == 1
     assert collection.requested_doc_ids == []
+
+
+@pytest.mark.parametrize(
+    "content",
+    ["{", "[]", "{}", '{"indexing_seconds": 1, "peak_memory_bytes": 2, "extra": 3}'],
+    ids=["cut-off", "not-an-object", "missing-fields", "unknown-field"],
+)
+def test_damaged_measurements_name_the_file(tmp_path: Path, content: str) -> None:
+    path = tmp_path / "measurements.json"
+    path.write_text(content)
+
+    with pytest.raises(InvalidDataError, match=r"measurements\.json"):
+        Measurements.load(path)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("indexing_seconds", "1"),
+        ("indexing_seconds", -1),
+        ("indexing_seconds", float("nan")),
+        ("peak_memory_bytes", "1"),
+        ("peak_memory_bytes", 0),
+        ("peak_memory_bytes", 1.5),
+        ("peak_memory_bytes", True),
+    ],
+)
+def test_impossible_measurements_name_the_file_and_the_field(
+    tmp_path: Path, field: str, value: object
+) -> None:
+    path = tmp_path / "measurements.json"
+    values = {"indexing_seconds": 12.5, "peak_memory_bytes": 3_000_000, field: value}
+    path.write_text(json.dumps(values))
+
+    with pytest.raises(InvalidDataError, match=rf"measurements\.json.*{field}"):
+        Measurements.load(path)
