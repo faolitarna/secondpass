@@ -4,7 +4,7 @@ This note answers the layout question of #13 (Jev Variant): how to send the
 100 Candidates of a Query to `typesafe/jev-1.14` on the OpenRouter decisions
 endpoint. It also covers the question sentence, the question type, the limits
 and the cost of a request, and the reliability of Gruber 2026. The
-decisions that the owner took from it are in
+decisions that came from it are in
 `docs/reranker-comparison-design-and-predictions.md`, under "Variants".
 
 Status: reviewed.
@@ -98,7 +98,7 @@ Two vendors warn that questions in one request can affect each other:
 - Cloudflare: "Separate questions in one request should not be assumed to be
   statistically independent" [11].
 
-The owner asked about "klev". The OpenRouter catalog of decision models lists
+The research also checked for a decision model named "klev". The OpenRouter catalog of decision models lists
 49 models on 2026-12-15 [16]. No model has "klev" in its ID. The nearest IDs
 are `jaredpalmer/kev-4b` (Kev, an open decision model) and the
 `cloudflare/clef` models (Clef, Cloudflare's decision models).

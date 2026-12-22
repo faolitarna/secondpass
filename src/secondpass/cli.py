@@ -265,9 +265,10 @@ def evaluate(
     interactive = paths.interactive_report_file(subset)
     interactive.parent.mkdir(parents=True, exist_ok=True)
     interactive.write_text(render_report(data, interactive=True))
-    chart = quality_chart_png(data)
-    if chart is not None:
-        paths.quality_chart_file(subset).write_bytes(chart)
+    for dark in (False, True):
+        chart = quality_chart_png(data, dark=dark)
+        if chart is not None:
+            paths.quality_chart_file(subset, dark=dark).write_bytes(chart)
     console.print(f"Wrote {out}.")
     console.print(f"Report: {report.as_uri()}")
     console.print(f"Interactive: {interactive.as_uri()}")

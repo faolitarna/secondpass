@@ -3,8 +3,7 @@
 Each index and Run has a record of the settings and inputs that made it. When
 the record does not match the current ones, `retrieve`, `rerank` and
 `evaluate` stop and name the file to delete. They do not rebuild it. A rebuild
-can take minutes or cost money, so it must be a conscious step. The owner:
-"stoping is the way to go, rebuildin g should be concious command"
+can take minutes or cost money, so it must be a conscious step
 (2026-12-13).
 
 ## Consequences
