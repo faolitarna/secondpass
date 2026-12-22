@@ -52,7 +52,7 @@ explicit-preview-rules = true
 [tool.complexipy]
 # Cognitive complexity: how hard a function is to follow. Each branch and loop
 # adds one point, plus one for each level it is nested in.
-paths = ["src", "tests"]
+paths = ["."]
 max-complexity-allowed = 10
 
 [tool.ty.rules]
