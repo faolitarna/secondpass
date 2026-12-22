@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING, Any
 
 import altair as alt
@@ -19,6 +20,15 @@ _COLORS = {
     VariantName.openrouter_typesafe_jev: "#007563",
 }
 _INK = "#182f39"
+_GUIDE = "#dbe4e6"
+# The README picture for dark themes replaces each dark color with a light one.
+_DARK_THEME_COLORS = {
+    _COLORS[VariantName.local_bge]: "#79b0f5",
+    _COLORS[VariantName.openrouter_cohere]: "#f0935a",
+    _COLORS[VariantName.openrouter_typesafe_jev]: "#3fc1a5",
+    _INK: "#e6edf3",
+    _GUIDE: "#3d444d",
+}
 # The y position, in pixels, of a label just above the quality chart.
 _LABEL_ABOVE_Y = -15
 
@@ -87,7 +97,7 @@ def _quality(
         x2=alt.X2Datum(high),
         y=chart.encoding.y,
     )
-    guide.mark = alt.MarkDef(type="rule", color="#dbe4e6")
+    guide.mark = alt.MarkDef(type="rule", color=_GUIDE)
     label = chart.encode(x=alt.value(width + 10), text="annotation:N")
     label.mark = alt.MarkDef(type="text", align="left", fontSize=14, fontWeight=600)
     oracle_label_y = (
@@ -326,11 +336,16 @@ def chart_descriptions(data: ReportData) -> dict[str, str]:
     return descriptions
 
 
-def quality_chart_png(data: ReportData) -> bytes | None:
-    """The report's quality chart on white, so it reads in light and dark themes."""
+def quality_chart_png(data: ReportData, *, dark: bool = False) -> bytes | None:
+    """The report's quality chart, on white or with light text for dark themes."""
     if not data.variants:
         return None
     import vl_convert as vlc
 
     spec = chart_specs(data)["quality"] | {"background": "white"}
+    if dark:
+        text = json.dumps(spec | {"background": "transparent"})
+        for light_theme_color, dark_theme_color in _DARK_THEME_COLORS.items():
+            text = text.replace(light_theme_color, dark_theme_color)
+        spec = json.loads(text)
     return vlc.vegalite_to_png(spec, scale=2, allowed_base_urls=[])

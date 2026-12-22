@@ -2,7 +2,7 @@
 
 This note supports #18 (Project setup and Python practices). It lists the
 common options for the project layout, the config and the API key, and the
-offline tests. The owner chooses the options.
+offline tests.
 
 Status: reviewed.
 
@@ -171,18 +171,18 @@ Facts about the options:
 - Inference: hand-written JSON can differ from the real API response. A
   recorded cassette contains the real response.
 
-## Options for the owner
+## Options
 
-- For the layout, the owner chooses the uv default (src layout) or the flat
+- For the layout, choose the uv default (src layout) or the flat
   layout.
-- For the Python version, the owner chooses 3.13 or 3.14.
-- For torch and sentence-transformers, the owner chooses a separate
+- For the Python version, choose 3.13 or 3.14.
+- For torch and sentence-transformers, choose a separate
   dependency group or the main dependencies.
-- For the config and the API key, the owner chooses option A (`os.environ` with a dataclass)
+- For the config and the API key, choose option A (`os.environ` with a dataclass)
   or option B (pydantic-settings).
-- For the `.env` file, the owner chooses `load_dotenv`,
+- For the `.env` file, choose `load_dotenv`,
   `uv run --env-file`, or the setting `env_file` of pydantic-settings.
-- For saved API responses, the owner chooses pytest-recording, respx, or
+- For saved API responses, choose pytest-recording, respx, or
   `httpx.MockTransport` with JSON files.
 
 ## Unverified points

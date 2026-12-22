@@ -16,6 +16,7 @@ unless the owner approves repeating them.
 - Checks: `mise exec -- ./run-code-checks` (format, lint, complexity,
   types, tests). The tests of `local-bm25-pyterrier` need the `JAVA_HOME`
   that `mise exec` sets. A task is done only when the checks pass.
+- Setup, options and output files: `docs/setup-and-usage.md`.
 - Pipeline: `mise exec -- uv run secondpass retrieve|rerank|evaluate
   --subset development|all-judged`. `mise exec` sets `JAVA_HOME` for
   PyTerrier.
@@ -38,12 +39,15 @@ Write each fact in one place:
 
 - The spec for one task, and the decisions from its grilling: the body of its
   GitHub issue. Comments hold history.
-- A hard-to-reverse decision, with its reason and the owner's words: one ADR
+- A hard-to-reverse decision, with its reason and the date: one ADR
   in `docs/adr/`.
 - A change to what is measured, a hypothesis or a prediction:
   `docs/reranker-comparison-design-and-predictions.md`, dated.
 - Research facts and options: a note in `research/`.
 - How the code works: docstrings and comments.
+- How to install and run the project: `docs/setup-and-usage.md`.
+- What a visitor needs to understand the project and its results:
+  `README.md`.
 - Commands, gotchas and rules that every session needs: this file.
 
 ## Required reading
@@ -63,8 +67,8 @@ Write each fact in one place:
   non-public content, and the indexes and results built from non-public
   content. The tool can run on any local content.
 - Record each dataset with its source and its license.
-- Record a decision only when the owner states it, with the owner's words
-  and the date.
+- Record a decision only when the owner states it. Write the decision, the
+  reason and the date in plain words. Do not quote the owner.
 - Keep the project free of ties to any employer: no company or brand names.
 - Commit research notes and docs straight to `main`. Code goes through a
   branch and a pull request.

@@ -3,14 +3,14 @@
 One module (`src/secondpass/variants/rerank.py`) runs every Variant. An adapter only
 scores: it returns the scores and, if it has them, the usage. The seam times
 each attempt, writes the Call log, resumes from it, and retries. This way
-every Variant is measured and retried by the same rules. The owner:
-"rearchitecting first is fine" (2026-12-13, grilling of #12 (Cohere Variant)).
+every Variant is measured and retried by the same rules.
+The change to this design came before the Cohere Variant (2026-12-13, #12
+(Cohere Variant)).
 
 The seam turns off the retries of the OpenRouter SDK and makes its own, so
 that each retry is visible in the Call log. It retries only the failures that a
 second try can fix, and stops on the others. The rules are in
-`src/secondpass/variants/rerank.py` and `src/secondpass/variants/openrouter_errors.py`. The
-owner: "I want to see retries".
+`src/secondpass/variants/rerank.py` and `src/secondpass/variants/openrouter_errors.py`.
 
 ## Consequences
 

@@ -1,150 +1,104 @@
 # secondpass
 
-A search system often works in two passes. The first pass finds candidates
-fast. A reranker then reads each candidate together with the query and puts the
-best ones first.
+secondpass compares three rerankers by quality, cost and latency.
 
-This project measures when the second pass pays off. It compares a local
-cross-encoder, a dedicated reranker and a general decision model on existing
-search datasets. The last two go through OpenRouter.
+Keyword search is fast, but it can rank relevant documents too low. A reranker
+scores each of the top documents, the *candidates*, against the query and sorts
+them again. This adds latency, and an API reranker also costs money. The
+experiment asks two questions:
 
-Work is tracked in GitHub Issues. Research notes are in `research/`. See
-`AGENTS.md` for the research question, and
-`docs/reranker-comparison-design-and-predictions.md` for the design of the
-comparison and the predictions.
+1. When is the better order worth the cost and latency?
+2. Can a **decision model** replace a dedicated reranker? A dedicated reranker
+   only scores relevance. A decision model answers different kinds of questions
+   about a text and gives each answer a probability.
 
-## Initial experiment findings
+**[Read the full report →](https://faolitarna.github.io/secondpass/results/all-judged/report.html)**
 
-<img src="results/all-judged/quality.png" alt="Mean nDCG@10 on the 97 judged queries: local BM25 0.493, BGE reranker 0.710, Cohere 0.729, Jev 0.726, oracle order of the same candidates 0.887." width="680">
+## Results
 
-Each reranker reordered the same 100 BM25 candidates for 97 judged TREC Deep
-Learning queries.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/all-judged/quality-dark.png">
+  <img src="results/all-judged/quality.png" alt="Mean nDCG@10 on 97 queries: BM25 0.493, BGE 0.710, Cohere 0.729, Jev 0.726, oracle 0.887." width="680">
+</picture>
 
-- **Reranking pays off.** nDCG@10 rises from 0.49 with BM25 alone to between
-  0.71 and 0.73. That closes more than half of the gap to the best possible
-  order.
-- **The three rerankers tie.** The differences between them are not
+The chart shows nDCG@10, which scores the order of the first ten documents from
+0 to 1. BM25 is the keyword search. The oracle is the best possible order of the
+same candidates.
+
+- Each reranker closes 55% to 60% of the gap between BM25 and the oracle.
+- The differences between the three rerankers are not statistically
   significant.
-- **Choose between cost and speed.** The local BGE model has no API cost and
-  takes 2.5 s per query. The API rerankers take 0.3 to 0.5 s and cost $0.44
-  to $0.61 per 1,000 queries.
-- **The first stage sets the limit.** BM25 finds 54% of the relevant
-  documents. A perfect order of its candidates scores 0.887, so a reranker
-  alone cannot go higher.
+- Reranking does not help every query. It lowered the score of 10 to 14 of the
+  97 queries, depending on the reranker.
 
-The full all-judged report is in this repo at
-[`results/all-judged/report.html`](results/all-judged/report.html). It adds
-latency, consistency, significance and examples of single queries. GitHub
-shows the file as source code. To read it, download the file or clone the
-repo, and open the file in a browser. It works offline.
+## Choice of reranker
 
-The [design document](docs/reranker-comparison-design-and-predictions.md#results-2026-12-21)
-compares these results with the predictions.
+| Option | nDCG@10 | API cost per 1,000 queries | Median latency | Good fit |
+|---|---:|---:|---:|---|
+| BM25 alone | 0.493 | $0 | not compared | No added latency is acceptable |
+| BGE reranker v2 M3, local | 0.710 | $0 | 2.48 s | Data must stay on your machine |
+| Cohere Rerank 5 Pro, API | 0.729 | $0.44 | 0.52 s | Cost matters more than latency |
+| Jev 1.14, decision model, API | 0.726 | $0.61 | 0.35 s | Latency matters more than cost |
+
+A better reranker is not always the next step. BM25 found only 54% of the known
+relevant documents, and a reranker cannot add the others.
+
+## Limits
+
+- The dataset has 97 queries and short English web texts. The experiment did
+  not test images, audio or video.
+- A difference that is not significant does not prove equal quality. A larger
+  test could show a small difference.
+- All rerankers sort the same 100 BM25 candidates. Another search can change
+  the results.
+- The dedicated rerankers possibly learned from related data. The experiment
+  did not check this.
+- BGE ran on an Apple M1 Pro laptop. The API latency includes the network.
+
+## Method
+
+```mermaid
+flowchart TD
+    Q["<b>97 test queries</b><br>TREC Deep Learning<br>2019 and 2020"] --> S["<b>BM25 search</b><br>searches 8.8M MS MARCO<br>documents for each query"]
+    S --> C["<b>Top 100 candidates</b><br>for each query"]
+    C --> B["<b>BGE reranker v2 M3</b><br>local reranker"]
+    C --> R["<b>Cohere Rerank 5 Pro</b><br>reranker API"]
+    C --> J["<b>Jev 1.14</b><br>decision model API"]
+    B --> E["<b>Evaluation</b><br>nDCG@10, cost<br>and latency"]
+    R --> E
+    J --> E
+```
+
+TREC Deep Learning is a public search benchmark. Its human graders scored how
+relevant the documents are to each query. MS MARCO is the document collection
+of the benchmark. Each reranker sorted the same candidates three times.
+
+## Expected and measured results
+
+The [design document](docs/reranker-comparison-design-and-predictions.md)
+recorded the expected values before the full runs. Most come from
+[Decision Models as Rerankers: Matching Commercial Rerank APIs at a Fraction of the Cost](https://arxiv.org/abs/2611.35121)
+(J. Gruber, 2026). That study tested similar models on the same dataset.
+
+| Measure | Expected | Measured |
+|---|---:|---:|
+| Closed gap between BM25 and the oracle | at least 20% | 55% to 60% |
+| nDCG@10 of Cohere, Jev and BGE | about 0.73 or higher, 0.71, 0.70 | 0.729, 0.726, 0.710 |
+| Jev cost per 1,000 queries | about $1.70 | $0.61 |
+
+Jev cost less because one request held all 100 candidates. Gruber sent one
+request for each candidate.
+
+## Work with AI
+
+AI agents wrote most of the code and research notes. I chose the question, the
+dataset, the models and the measurements, and approved the design. The
+repository keeps this process visible: [research notes](research/),
+[design decisions](docs/adr/) and
+[closed issues](https://github.com/faolitarna/secondpass/issues?q=is%3Aissue+is%3Aclosed).
 
 ## Setup
 
-You need uv and mise. Then run these commands once in the repo folder:
-
-    mise install
-    uv sync
-    uv run prek install
-
-`mise install` installs Java 21 (`mise.toml`). `uv sync` installs Python 3.14
-and the dependencies. `uv run prek install` turns on the git hooks. Before
-each commit, prek runs `./run-code-checks` and a check for private keys.
-Before each push, it runs `uv audit`. Git does not turn on hooks from a cloned
-repo by itself, so each clone needs this step once.
-
-`retrieve` and the tests of our BM25 need `JAVA_HOME`. A shell with mise
-activated sets it. In other shells, put `mise exec --` before the command.
-
-The API rerankers need an OpenRouter API key. Copy `.env.template` to `.env`
-and add the key. Git ignores `.env`. The other commands do not need the key.
-
-## Usage
-
-There is one command for each step of the pipeline:
-
-    uv run secondpass retrieve
-    uv run secondpass rerank
-    uv run secondpass evaluate
-
-`uv run secondpass --help` lists the commands, and `--help` after a command
-shows its options.
-
-Each command takes `--subset development` (the default: the 10 queries of
-`subsets/development.txt`) or `--subset all-judged` (the 97 judged queries).
-
-Use `rerank --runs N` to make N Runs of a Variant. Run the same command to
-resume. To start over, move the Variant’s `current` folder out of
-`local/runs/<subset>/<variant>/`.
-
-`results/<subset>/` holds `scores.json`, First stage measurements, and
-`report.html`. Run files, Call logs, and Variant measurements go to
-`local/runs/<subset>/`. Git ignores `local/` and `results/development/`.
-`evaluate` prints links to two self-contained reports. Both work offline.
-
-- Open `results/<subset>/report.html` to share the results. Its SVG charts
-  work without JavaScript.
-- Open `local/reports/<subset>/report.html` with JavaScript enabled. Point
-  to a method in the quality chart to see its Run scores. Point to a method
-  in a cost or latency chart to highlight it in both. Point to a Query to
-  compare it across the rerankers.
-
-The first `retrieve` downloads MS MARCO (about 1 GB, 3.8 GB unpacked), the
-Published run and Terrier's Java files (113 MB) into `local/`. Then it builds
-the index in `local/index/` (1.4 GB). On an Apple M1 Pro with 16 GB of RAM, the
-build took 5 min 54 s, with a peak of 4.2 GB of RAM. The first `rerank`
-downloads bge-reranker-v2-m3 (about 2 GB) into the Hugging Face cache.
-
-`retrieve` and `rerank` keep an index or a Run that exists. Each one has a
-record of what made it. If that changed, `retrieve`, `rerank` or `evaluate`
-stops and names the file or folder to delete. It does not rebuild by itself.
-To rebuild a Variant Run from its Call log, delete the Run file.
-To repeat the Calls, delete both the Run file and its Call log.
-Repeating paid Calls costs money. A Run without its document text file is
-not complete, so `retrieve` makes it again. `evaluate` writes its output
-again each time.
-
-### Evaluation
-
-`evaluate` saves the scores for each Query in `scores.json`. Both reports
-show the same quality measurements. `evaluate` prints the paths it wrote.
-
-- For each Run, nDCG@10 measures how well the ranking puts Documents with high
-  Grades first. Judged@10 shows the fraction of the first ten Documents that
-  have a Grade.
-- For each First stage, Recall@100 shows the fraction of all known relevant
-  Documents in the first 100 Candidates. Grades 2 and 3 count as relevant.
-  Oracle nDCG@10 shows the best score those Candidates can achieve when
-  ordered by Grade.
-- For each Variant, `evaluate` averages the completed Runs for each Query.
-  It reports the mean change in nDCG@10 from local BM25. To calculate the
-  share of headroom closed, it divides the total change by the total gap
-  between local BM25 and its oracle. Losses count even when local BM25
-  matches the oracle. If the total gap is zero, the share is undefined.
-
-The examples show the largest improvement, the largest regression and the
-most remaining headroom across individual Runs. Each example shows how up
-to three Documents changed rank. When one Query and Run is an example for
-two titles, the report shows it once, with one Document table for each
-title.
-
-The main report shows the paired differences from local BM25 and between
-rerankers, with Holm-adjusted p-values. The appendix shows Run variation,
-the full comparisons and the test method. The cost section gives API
-charges in USD per 1,000 Query executions. Billed retries add cost.
-Local computation incurs no API charge.
-
-For each Variant, the report pools successful Call times across completed
-Runs. It excludes the first Query of each Run, failed attempts and retry
-delays. The median (p50) and the 95th percentile (p95) describe these
-pooled times. The appendix gives the measurements for each Run.
-
-## Known limits
-
-- The peak RAM measurement, and so the index build, works on macOS only.
-- The check for a stale file does not find a change of code that changes no
-  recorded value.
-- On a new clone, pytest skips the tests of our BM25 until `retrieve`
-  downloads the Java files.
+Ask your AI agent to read [`AGENTS.md`](AGENTS.md) and set up the project. To
+do it yourself, follow [Setup and usage](docs/setup-and-usage.md). The code has
+an [MIT licence](LICENSE).

@@ -50,9 +50,9 @@ def report_file(subset: str) -> Path:
     return RESULTS_DIR / subset / "report.html"
 
 
-def quality_chart_file(subset: str) -> Path:
-    """The quality chart as a picture, for the README."""
-    return RESULTS_DIR / subset / "quality.png"
+def quality_chart_file(subset: str, *, dark: bool = False) -> Path:
+    """The quality chart as a picture, for the light or dark theme of the README."""
+    return RESULTS_DIR / subset / ("quality-dark.png" if dark else "quality.png")
 
 
 def interactive_report_file(subset: str) -> Path:
