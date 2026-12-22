@@ -54,7 +54,7 @@ The comparison has three Variants, one for each kind of Reranker. The owner:
 
 The grilling of #13 (Jev Variant) set the Jev Variant on 2026-12-14. The
 evidence is in `research/jev-request-layout.md`, and the exact values are in
-`src/secondpass/jev.py`.
+`src/secondpass/variants/jev.py`.
 
 - Layout B: one request for each Query. The `state` holds the Query and all
   Candidates in First stage order. There is one `noul` (yes/no) question for

@@ -6,7 +6,7 @@ succeed on a second try.
 
 `make_variant_run` makes one Run together with its record and the measurements
 of its Variant (the load time and the hardware), and writes the run file last.
-`variant_runs.plan_runs` decides which Runs to make.
+`runs.plan_runs` decides which Runs to make.
 """
 
 import time
@@ -16,16 +16,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
-from secondpass import variant_measurements
-from secondpass.call_log import (
-    OK,
-    Attempt,
-    Usage,
-    append_attempt,
-    read_call_log,
-    run_cost,
-    scores_by_query,
-)
 from secondpass.shared.document_texts import read_document_texts
 from secondpass.shared.record import save_record
 from secondpass.shared.runs import (
@@ -35,7 +25,17 @@ from secondpass.shared.runs import (
     read_run,
     write_run,
 )
-from secondpass.variant_runs import (
+from secondpass.variants import measurements
+from secondpass.variants.call_log import (
+    OK,
+    Attempt,
+    Usage,
+    append_attempt,
+    read_call_log,
+    run_cost,
+    scores_by_query,
+)
+from secondpass.variants.runs import (
     VariantRun,
     first_stage_files,
     rerank_hint,
@@ -43,8 +43,8 @@ from secondpass.variant_runs import (
 )
 
 if TYPE_CHECKING:
-    # `variants.py` imports `VariantAdapter` from this module.
-    from secondpass.variants import Variant
+    # `catalog.py` imports `VariantAdapter` from this module.
+    from secondpass.variants.catalog import Variant
 
 # The seam retries a failed Call up to 3 times. Why the seam retries:
 # docs/adr/0003-variant-seam-owns-timing-and-retries.md.
@@ -230,7 +230,7 @@ class _TimedLoad:
         start = self._clock()
         adapter = self._load_variant()
         seconds = self._clock() - start if was_cached else None
-        variant_measurements.measure_variant(self._variant.torch_device, seconds).save(
+        measurements.measure_variant(self._variant.torch_device, seconds).save(
             self._measurements_path
         )
         return adapter

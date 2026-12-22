@@ -15,12 +15,12 @@ from secondpass.first_stage.retrieve import (
     PUBLISHED_RUN_NAME,
     Measurements,
 )
-from secondpass.rerank import CallFailedError, Scores, Usage
 from secondpass.shared import paths, trec_dl
 from secondpass.shared.document_texts import read_document_texts
 from secondpass.shared.runs import Run, ScoredCandidate, read_run
 from secondpass.shared.subset import read_subset
-from secondpass.variants import VARIANTS, VariantName
+from secondpass.variants.catalog import VARIANTS, VariantName
+from secondpass.variants.rerank import CallFailedError, Scores, Usage
 
 runner = CliRunner()
 DEVELOPMENT_SUBSET_FILE = paths.subset_file("development")
@@ -433,8 +433,8 @@ def test_evaluate_shows_no_latency_table_without_variant_runs(pipeline: Path) ->
 def test_the_cohere_variant_stops_without_an_api_key(
     pipeline: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from secondpass import cohere
     from secondpass.shared.config import Settings
+    from secondpass.variants import cohere
 
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     monkeypatch.setattr(cohere, "Settings", lambda: Settings(_env_file=None))

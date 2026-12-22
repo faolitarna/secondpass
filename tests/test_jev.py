@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from secondpass import jev
-from secondpass.rerank import CallFailedError, VariantAdapter
 from secondpass.shared.config import Settings
+from secondpass.variants import jev
+from secondpass.variants.rerank import CallFailedError, VariantAdapter
 
 QUERY = "what does a reranker do"
 DOC_IDS = ["d1", "d2", "d3"]

@@ -10,7 +10,7 @@ from secondpass.first_stage.retrieve import (
 from secondpass.report_html import run_scores
 from secondpass.shared.runs import ScoredCandidate
 from secondpass.tables import difference_table, first_stage_table
-from secondpass.variants import VariantName
+from secondpass.variants.catalog import VariantName
 
 QRELS = [("q1", "d1", 3), ("q1", "d2", 1)]
 QUERY_IDS = ["q1"]

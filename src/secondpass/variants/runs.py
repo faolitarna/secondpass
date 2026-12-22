@@ -25,7 +25,7 @@ from secondpass.shared.files import InvalidDataError
 from secondpass.shared.record import StaleFileError, check_record, command_hint
 
 if TYPE_CHECKING:
-    from secondpass.variants import Variant, VariantName
+    from secondpass.variants.catalog import Variant, VariantName
 
 
 _RUN_NAME = re.compile(r"run-([0-9]+)-[0-9a-f]{32}")

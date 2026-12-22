@@ -8,7 +8,7 @@ from vcr.request import Request
 
 from secondpass.latency import Latency, LatencyRow
 from secondpass.shared import paths
-from secondpass.variant_measurements import VariantMeasurements
+from secondpass.variants.measurements import VariantMeasurements
 
 
 @pytest.fixture

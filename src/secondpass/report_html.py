@@ -4,7 +4,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from secondpass.call_log import format_cost
 from secondpass.comparison import COMPARISON_COUNT
 from secondpass.evaluate import NDCG, ORACLE, RECALL, Evaluation
 from secondpass.examples import Example
@@ -19,7 +18,8 @@ from secondpass.report_data import (
     RunLabel,
     run_label,
 )
-from secondpass.variants import VARIANTS, VariantName
+from secondpass.variants.call_log import format_cost
+from secondpass.variants.catalog import VARIANTS, VariantName
 
 if TYPE_CHECKING:
     from jinja2 import Environment
@@ -230,7 +230,7 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
     """Render quality per method, paired comparisons, and latency per Run."""
     from jinja2 import Environment, PackageLoader, select_autoescape
 
-    from secondpass import bge, cohere, jev
+    from secondpass.variants import bge, cohere, jev
 
     env = Environment(
         loader=PackageLoader("secondpass"),

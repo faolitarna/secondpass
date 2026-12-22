@@ -9,14 +9,14 @@ from secondpass.first_stage.retrieve import (
     PUBLISHED_RUN_NAME,
     Measurements,
 )
-from secondpass.rerank import Scores
 from secondpass.shared import paths
 from secondpass.shared.document_texts import write_document_texts
 from secondpass.shared.files import InvalidDataError
 from secondpass.shared.record import StaleFileError, save_record
 from secondpass.shared.runs import Run, ScoredCandidate, write_run
-from secondpass.variant_runs import VariantRun, plan_runs
-from secondpass.variants import VARIANTS, Variant, VariantName
+from secondpass.variants.catalog import VARIANTS, Variant, VariantName
+from secondpass.variants.rerank import Scores
+from secondpass.variants.runs import VariantRun, plan_runs
 
 SUBSET = "development"
 QUERIES = {"q1": "first query"}

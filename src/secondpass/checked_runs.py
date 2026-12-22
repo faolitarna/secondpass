@@ -18,8 +18,8 @@ from secondpass.shared import paths
 from secondpass.shared.files import InvalidDataError
 from secondpass.shared.record import StaleFileError
 from secondpass.shared.runs import Run, read_run
-from secondpass.variant_runs import VariantRun, completed_runs
-from secondpass.variants import VARIANTS
+from secondpass.variants.catalog import VARIANTS
+from secondpass.variants.runs import VariantRun, completed_runs
 
 # See docs/reranker-comparison-design-and-predictions.md,
 # section "Pipeline": each Reranker reorders the top 100 Candidates.

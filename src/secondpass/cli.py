@@ -8,7 +8,6 @@ import typer
 from rich.console import Console
 from rich.progress import Progress
 
-from secondpass.call_log import format_cost
 from secondpass.checked_runs import (
     CANDIDATE_COUNT,
     check_first_stage,
@@ -21,20 +20,21 @@ from secondpass.first_stage.retrieve import (
     read_measurements,
     write_first_stage_runs,
 )
-from secondpass.rerank import VariantAdapter, make_variant_run
 from secondpass.shared import paths
 from secondpass.shared.files import InvalidDataError
 from secondpass.shared.record import StaleFileError, command_hint
 from secondpass.shared.subset import subset_queries
 from secondpass.tables import difference_table, first_stage_table
-from secondpass.variant_runs import (
+from secondpass.variants.call_log import format_cost
+from secondpass.variants.catalog import VARIANTS, Variant, VariantName
+from secondpass.variants.rerank import VariantAdapter, make_variant_run
+from secondpass.variants.runs import (
     VariantRun,
     has_first_stage_files,
     lock_variant,
     plan_runs,
     rerank_hint,
 )
-from secondpass.variants import VARIANTS, Variant, VariantName
 
 app = typer.Typer(
     help="Measure when reranking pays off: a BM25 first stage and rerankers.",
@@ -143,8 +143,8 @@ def _make_variant_run_with_progress(
     run_count: int | None,
 ) -> float | None:
     """Make the Run of the Variant with a progress bar, and return its cost."""
-    from secondpass.rerank import CallFailedError
     from secondpass.shared.config import MissingApiKeyError
+    from secondpass.variants.rerank import CallFailedError
 
     with Progress(console=console) as progress:
         task = progress.add_task(f"Reranking with {variant.name}", total=len(queries))

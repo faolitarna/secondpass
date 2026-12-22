@@ -145,7 +145,7 @@ The sources below establish no coverage threshold for this experiment.
 10. [PhysPort comparison of normalized gains][10]
 
 [1]: ../docs/reranker-comparison-design-and-predictions.md
-[2]: ../src/secondpass/rerank.py
+[2]: ../src/secondpass/variants/rerank.py
 [3]: https://github.com/usnistgov/trec_eval/blob/master/m_ndcg_cut.c
 [4]: https://arxiv.org/pdf/2003.07820
 [5]: https://ir-measur.es/en/latest/measures.html
