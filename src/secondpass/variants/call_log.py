@@ -9,8 +9,9 @@ import json
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
-from secondpass.shared.files import InvalidDataError, check_duration
+from secondpass.shared.files import check_duration, read_json_lines
 
 OK = "ok"
 
@@ -69,10 +70,7 @@ def _check_start_time(value: object) -> None:
         raise ValueError(message)
 
 
-def _attempt(line: str) -> Attempt:
-    fields = json.loads(line)
-    if not isinstance(fields, dict):
-        raise ValueError("Expected a JSON object.")
+def _attempt(fields: dict[str, Any]) -> Attempt:
     check_duration("seconds", fields.get("seconds"))
     _check_start_time(fields.get("started_at"))
     usage = Usage(
@@ -91,15 +89,7 @@ def read_call_log(path: Path) -> list[Attempt]:
     """Every attempt in the Call log, in the order they were made."""
     if not path.exists():
         return []
-    attempts = []
-    for number, line in enumerate(path.read_text().splitlines(), 1):
-        if not line:
-            continue
-        try:
-            attempts.append(_attempt(line))
-        except (ValueError, KeyError, TypeError, OverflowError) as err:
-            raise InvalidDataError(f"{path}, line {number}: {err}") from err
-    return attempts
+    return read_json_lines(path, _attempt)
 
 
 def scores_by_query(attempts: list[Attempt]) -> dict[str, dict[str, float]]:

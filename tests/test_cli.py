@@ -149,6 +149,28 @@ def test_retrieve_stops_with_a_message_when_the_published_run_is_malformed(
     assert not paths.run_file("development", PUBLISHED_RUN_NAME).exists()
 
 
+def test_retrieve_stops_with_a_message_at_a_malformed_run_file(pipeline: Path) -> None:
+    assert runner.invoke(app, ["retrieve"]).exit_code == 0
+    run_file = paths.run_file("development", LOCAL_RUN_NAME)
+    run_file.write_text("not a run line\n")
+
+    result = runner.invoke(app, ["retrieve"])
+
+    assert result.exit_code == 1
+    assert f"{run_file.name}:1:expected6fields" in _one_line(result.output)
+
+
+def test_retrieve_stops_with_a_message_at_damaged_measurements(pipeline: Path) -> None:
+    assert runner.invoke(app, ["retrieve"]).exit_code == 0
+    measurements_file = paths.measurements_file("development", LOCAL_RUN_NAME)
+    measurements_file.write_text("{")
+
+    result = runner.invoke(app, ["retrieve"])
+
+    assert result.exit_code == 1
+    assert measurements_file.name in _one_line(result.output)
+
+
 def test_evaluate_with_bm25_verification_shows_the_difference_of_each_query(
     pipeline: Path,
 ) -> None:

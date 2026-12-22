@@ -116,7 +116,12 @@ def retrieve(
                 CANDIDATE_COUNT,
                 fetch_document_texts,
             )
-        except (FirstStageError, PublishedRunError, StaleFileError) as err:
+        except (
+            FirstStageError,
+            InvalidDataError,
+            PublishedRunError,
+            StaleFileError,
+        ) as err:
             _stop(str(err))
     for name in kept_run_names:
         console.print(
@@ -124,9 +129,12 @@ def retrieve(
             f"{paths.run_file(subset, name)}.[/yellow]"
         )
     evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
-    measurements = {
-        name: read_measurements(subset, name) for name in evaluation.run_names
-    }
+    try:
+        measurements = {
+            name: read_measurements(subset, name) for name in evaluation.run_names
+        }
+    except InvalidDataError as err:
+        _stop(str(err))
     console.print(first_stage_table(evaluation, measurements))
     console.print(f"The runs are in {paths.runs_dir(subset)}.")
 
