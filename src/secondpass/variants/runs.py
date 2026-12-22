@@ -18,8 +18,10 @@ from uuid import uuid4
 from filelock import FileLock, Timeout
 
 from secondpass.shared import paths
+from secondpass.shared.document_texts import read_document_texts
 from secondpass.shared.files import InvalidDataError
 from secondpass.shared.record import StaleFileError, check_record, command_hint
+from secondpass.shared.runs import read_run
 from secondpass.variants.catalog import Variant, VariantName
 
 _RUN_NAME = re.compile(r"run-([0-9]+)-[0-9a-f]{32}")
@@ -147,7 +149,21 @@ def _check_run(subset: str, variant: Variant, run: VariantRun, hint: str) -> Non
             f"{run.path} needs its first stage. "
             f"Run {command_hint('retrieve', subset)} first."
         )
-    run.check_fresh(variant_record(subset, variant), hint)
+    try:
+        run.check_fresh(variant_record(subset, variant), hint)
+    except StaleFileError:
+        # The record holds the checksums of the First stage files, so a damaged one
+        # makes the Run look stale. Name that file: the Run can hold paid Calls.
+        _check_first_stage_files_are_readable(subset, variant)
+        raise
+
+
+def _check_first_stage_files_are_readable(subset: str, variant: Variant) -> None:
+    """Raise `InvalidDataError` if a First stage file of `variant` is damaged."""
+    if has_first_stage_files(subset, variant):
+        run_file, document_texts_file = first_stage_files(subset, variant)
+        read_run(run_file)
+        read_document_texts(document_texts_file)
 
 
 def _new_run(subset: str, variant: VariantName, number: int) -> VariantRun:
