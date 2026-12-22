@@ -14,7 +14,6 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Protocol
 
 from secondpass.shared.document_texts import read_document_texts
 from secondpass.shared.record import save_record
@@ -26,6 +25,7 @@ from secondpass.shared.runs import (
     write_run,
 )
 from secondpass.variants import measurements
+from secondpass.variants.adapter import CallFailedError, VariantAdapter
 from secondpass.variants.call_log import (
     OK,
     Attempt,
@@ -35,6 +35,7 @@ from secondpass.variants.call_log import (
     run_cost,
     scores_by_query,
 )
+from secondpass.variants.catalog import Variant
 from secondpass.variants.runs import (
     VariantRun,
     first_stage_files,
@@ -42,62 +43,11 @@ from secondpass.variants.runs import (
     variant_record,
 )
 
-if TYPE_CHECKING:
-    # `catalog.py` imports `VariantAdapter` from this module.
-    from secondpass.variants.catalog import Variant
-
 # The seam retries a failed Call up to 3 times. Why the seam retries:
 # docs/adr/0003-variant-seam-owns-timing-and-retries.md.
 MAX_RETRIES = 3
 # The wait before each retry when the response gives no Retry-After.
 BACKOFF_SECONDS = (1.0, 2.0, 4.0)
-
-
-@dataclass(frozen=True)
-class Scores:
-    """The new score of each document, in the order given, and the usage."""
-
-    scores: Sequence[float]
-    usage: Usage
-
-
-class CallFailedError(Exception):
-    """A Call to a Reranker failed.
-
-    `status` is the HTTP status, `timeout`, or the name of a check that the answer
-    failed. `retryable` is true when a second try can succeed. `retry_after` is the
-    wait in seconds that the response asks for. `usage` is the usage of an answer
-    that came back but failed a check, because that answer can be billed.
-    """
-
-    def __init__(
-        self,
-        status: str,
-        message: str,
-        retryable: bool = False,
-        retry_after: float | None = None,
-        usage: Usage | None = None,
-    ) -> None:
-        super().__init__(message)
-        self.status = status
-        self.retryable = retryable
-        self.retry_after = retry_after
-        self.usage = usage
-
-
-class VariantAdapter(Protocol):
-    """The adapter of one Variant: it scores the documents of one Query."""
-
-    def score(
-        self, query: str, doc_ids: Sequence[str], document_texts: Sequence[str]
-    ) -> Scores:
-        """Score the documents for the Query, in the order given.
-
-        `doc_ids[i]` is the Document ID of `document_texts[i]`, in First stage order.
-
-        Raise `CallFailedError` when the Call fails.
-        """
-        ...
 
 
 @dataclass(frozen=True)

@@ -8,8 +8,8 @@ from secondpass.shared.document_texts import write_document_texts
 from secondpass.shared.files import InvalidDataError
 from secondpass.shared.record import StaleFileError, save_record
 from secondpass.shared.runs import ScoredCandidate, write_run
+from secondpass.variants.adapter import Scores
 from secondpass.variants.catalog import Variant, VariantName
-from secondpass.variants.rerank import Scores
 from secondpass.variants.runs import (
     VariantRun,
     completed_runs,

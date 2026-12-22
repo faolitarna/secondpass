@@ -8,14 +8,11 @@ before any slow work and stop on a stale one
 (docs/adr/0002-stop-on-stale-files.md).
 """
 
-from __future__ import annotations
-
 import re
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from filelock import FileLock, Timeout
@@ -23,10 +20,7 @@ from filelock import FileLock, Timeout
 from secondpass.shared import paths
 from secondpass.shared.files import InvalidDataError
 from secondpass.shared.record import StaleFileError, check_record, command_hint
-
-if TYPE_CHECKING:
-    from secondpass.variants.catalog import Variant, VariantName
-
+from secondpass.variants.catalog import Variant, VariantName
 
 _RUN_NAME = re.compile(r"run-([0-9]+)-[0-9a-f]{32}")
 

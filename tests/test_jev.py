@@ -10,7 +10,7 @@ import pytest
 
 from secondpass.shared.config import Settings
 from secondpass.variants import jev
-from secondpass.variants.rerank import CallFailedError, VariantAdapter
+from secondpass.variants.adapter import CallFailedError, VariantAdapter
 
 QUERY = "what does a reranker do"
 DOC_IDS = ["d1", "d2", "d3"]

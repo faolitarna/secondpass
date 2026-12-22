@@ -10,7 +10,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
-from secondpass.variants.rerank import CallFailedError
+from secondpass.variants.adapter import CallFailedError
 
 if TYPE_CHECKING:
     from openrouter.utils import RetryConfig

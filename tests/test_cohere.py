@@ -10,7 +10,7 @@ import pytest
 
 from secondpass.shared.config import Settings
 from secondpass.variants import cohere
-from secondpass.variants.rerank import CallFailedError, VariantAdapter
+from secondpass.variants.adapter import CallFailedError, VariantAdapter
 
 QUERY = "what does a reranker do"
 DOCUMENTS = [

@@ -9,7 +9,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from secondpass.first_stage.retrieve import LOCAL_RUN_NAME
-from secondpass.variants.rerank import VariantAdapter
+from secondpass.variants.adapter import VariantAdapter
 
 
 class VariantName(StrEnum):

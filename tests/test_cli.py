@@ -19,8 +19,9 @@ from secondpass.shared import paths, trec_dl
 from secondpass.shared.document_texts import read_document_texts
 from secondpass.shared.runs import Run, ScoredCandidate, read_run
 from secondpass.shared.subset import read_subset
+from secondpass.variants.adapter import CallFailedError, Scores
+from secondpass.variants.call_log import Usage
 from secondpass.variants.catalog import VARIANTS, VariantName
-from secondpass.variants.rerank import CallFailedError, Scores, Usage
 
 runner = CliRunner()
 DEVELOPMENT_SUBSET_FILE = paths.subset_file("development")

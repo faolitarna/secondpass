@@ -12,8 +12,9 @@ from typing import TYPE_CHECKING
 
 from secondpass.shared.config import Settings, require_api_key
 from secondpass.shared.record import file_checksum
+from secondpass.variants.adapter import CallFailedError, Scores, VariantAdapter
+from secondpass.variants.call_log import Usage
 from secondpass.variants.openrouter_errors import no_sdk_retries, openrouter_errors
-from secondpass.variants.rerank import CallFailedError, Scores, Usage, VariantAdapter
 
 if TYPE_CHECKING:
     from openrouter import OpenRouter

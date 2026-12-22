@@ -10,18 +10,11 @@ from secondpass.shared.document_texts import write_document_texts
 from secondpass.shared.record import StaleFileError
 from secondpass.shared.runs import ScoredCandidate, read_run, write_run
 from secondpass.variants import measurements
-from secondpass.variants.call_log import read_call_log, run_cost
+from secondpass.variants.adapter import CallFailedError, Scores, VariantAdapter
+from secondpass.variants.call_log import Usage, read_call_log, run_cost
 from secondpass.variants.catalog import Variant, VariantName
 from secondpass.variants.measurements import VariantMeasurements
-from secondpass.variants.rerank import (
-    BACKOFF_SECONDS,
-    CallFailedError,
-    Scores,
-    Usage,
-    VariantAdapter,
-    make_variant_run,
-    rerank,
-)
+from secondpass.variants.rerank import BACKOFF_SECONDS, make_variant_run, rerank
 from secondpass.variants.runs import VariantRun, current_folder, rerank_hint
 
 

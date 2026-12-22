@@ -7,7 +7,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from secondpass.shared.record import file_checksum
-from secondpass.variants.rerank import Scores, Usage, VariantAdapter
+from secondpass.variants.adapter import Scores, VariantAdapter
+from secondpass.variants.call_log import Usage
 
 # https://huggingface.co/BAAI/bge-reranker-v2-m3
 MODEL = "BAAI/bge-reranker-v2-m3"

@@ -25,9 +25,10 @@ from secondpass.shared.files import InvalidDataError
 from secondpass.shared.record import StaleFileError, command_hint
 from secondpass.shared.subset import subset_queries
 from secondpass.tables import difference_table, first_stage_table
+from secondpass.variants.adapter import CallFailedError, VariantAdapter
 from secondpass.variants.call_log import format_cost
 from secondpass.variants.catalog import VARIANTS, Variant, VariantName
-from secondpass.variants.rerank import VariantAdapter, make_variant_run
+from secondpass.variants.rerank import make_variant_run
 from secondpass.variants.runs import (
     VariantRun,
     has_first_stage_files,
@@ -144,7 +145,6 @@ def _make_variant_run_with_progress(
 ) -> float | None:
     """Make the Run of the Variant with a progress bar, and return its cost."""
     from secondpass.shared.config import MissingApiKeyError
-    from secondpass.variants.rerank import CallFailedError
 
     with Progress(console=console) as progress:
         task = progress.add_task(f"Reranking with {variant.name}", total=len(queries))
