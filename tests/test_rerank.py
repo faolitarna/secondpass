@@ -14,7 +14,14 @@ from secondpass.variants.adapter import CallFailedError, Scores, VariantAdapter
 from secondpass.variants.call_log import Usage, read_call_log, run_cost
 from secondpass.variants.catalog import Variant, VariantName
 from secondpass.variants.measurements import VariantMeasurements
-from secondpass.variants.rerank import BACKOFF_SECONDS, make_variant_run, rerank
+from secondpass.variants.rerank import (
+    BACKOFF_SECONDS,
+    RerankInputs,
+    RerankJob,
+    Timing,
+    make_variant_run,
+    rerank,
+)
 from secondpass.variants.runs import VariantRun, current_folder, rerank_hint
 
 
@@ -48,9 +55,7 @@ DOCUMENT_TEXTS = {"short": "a", "mid": "abc", "long": "abcdef"}
 
 def test_rerank_reorders_every_candidate_by_the_new_score(tmp_path: Path) -> None:
     run = rerank(
-        FIRST_STAGE,
-        {"q1": "query"},
-        DOCUMENT_TEXTS,
+        RerankInputs(FIRST_STAGE, {"q1": "query"}, DOCUMENT_TEXTS),
         LengthVariant,
         tmp_path / "v.calls.jsonl",
     )
@@ -68,9 +73,7 @@ def test_rerank_gives_the_variant_the_query_text(tmp_path: Path) -> None:
     variant = LengthVariant()
 
     rerank(
-        FIRST_STAGE,
-        {"q1": "what is bm25"},
-        DOCUMENT_TEXTS,
+        RerankInputs(FIRST_STAGE, {"q1": "what is bm25"}, DOCUMENT_TEXTS),
         lambda: variant,
         tmp_path / "c",
     )
@@ -83,12 +86,10 @@ def test_rerank_logs_each_call_with_its_time_cost_and_scores(tmp_path: Path) -> 
     call_log = tmp_path / "v.calls.jsonl"
 
     rerank(
-        FIRST_STAGE,
-        {"q1": "query"},
-        DOCUMENT_TEXTS,
+        RerankInputs(FIRST_STAGE, {"q1": "query"}, DOCUMENT_TEXTS),
         LengthVariant,
         call_log,
-        clock=lambda: next(ticks),
+        timing=Timing(clock=lambda: next(ticks)),
     )
 
     [attempt] = read_call_log(call_log)
@@ -112,13 +113,13 @@ def test_rerank_logs_the_utc_start_of_each_attempt(tmp_path: Path) -> None:
     variant = FlakyVariant(_rate_limited())
 
     rerank(
-        FIRST_STAGE,
-        {"q1": "query"},
-        DOCUMENT_TEXTS,
+        RerankInputs(FIRST_STAGE, {"q1": "query"}, DOCUMENT_TEXTS),
         lambda: variant,
         call_log,
-        wait=lambda seconds: None,
-        now=_fake_now("2026-12-18T10:00:00+00:00", "2026-12-18T10:00:05+00:00"),
+        timing=Timing(
+            wait=lambda seconds: None,
+            now=_fake_now("2026-12-18T10:00:00+00:00", "2026-12-18T10:00:05+00:00"),
+        ),
     )
 
     started = [attempt.started_at for attempt in read_call_log(call_log)]
@@ -129,7 +130,9 @@ def test_the_default_start_time_is_the_current_utc_time(tmp_path: Path) -> None:
     call_log = tmp_path / "v.calls.jsonl"
     before = datetime.now(UTC)
 
-    rerank(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS, LengthVariant, call_log)
+    rerank(
+        RerankInputs(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS), LengthVariant, call_log
+    )
 
     [attempt] = read_call_log(call_log)
     assert attempt.started_at is not None
@@ -163,9 +166,11 @@ def test_rerank_resumes_from_the_queries_in_the_call_log(tmp_path: Path) -> None
     queries = {"q1": "first", "q2": "second"}
     first_stage = {**FIRST_STAGE, "q2": FIRST_STAGE["q1"]}
 
-    rerank(FIRST_STAGE, queries, DOCUMENT_TEXTS, LengthVariant, call_log)
+    rerank(RerankInputs(FIRST_STAGE, queries, DOCUMENT_TEXTS), LengthVariant, call_log)
     resumed = LengthVariant()
-    run = rerank(first_stage, queries, DOCUMENT_TEXTS, lambda: resumed, call_log)
+    run = rerank(
+        RerankInputs(first_stage, queries, DOCUMENT_TEXTS), lambda: resumed, call_log
+    )
 
     assert resumed.queries == ["second"]
     assert run["q1"] == run["q2"]
@@ -178,12 +183,10 @@ def test_rerank_retries_and_waits_as_the_response_asks(tmp_path: Path) -> None:
     waits: list[float] = []
 
     run = rerank(
-        FIRST_STAGE,
-        {"q1": "q"},
-        DOCUMENT_TEXTS,
+        RerankInputs(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS),
         lambda: variant,
         call_log,
-        wait=waits.append,
+        timing=Timing(wait=waits.append),
     )
 
     assert waits == [7.0, BACKOFF_SECONDS[1]]
@@ -201,12 +204,10 @@ def test_rerank_stops_after_three_retries(tmp_path: Path) -> None:
 
     with pytest.raises(CallFailedError):
         rerank(
-            FIRST_STAGE,
-            {"q1": "q"},
-            DOCUMENT_TEXTS,
+            RerankInputs(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS),
             lambda: variant,
             call_log,
-            wait=lambda seconds: None,
+            timing=Timing(wait=lambda seconds: None),
         )
 
     assert len(read_call_log(call_log)) == 4
@@ -221,9 +222,7 @@ def test_rerank_logs_the_cost_of_an_answer_that_failed_a_check(
 
     with pytest.raises(CallFailedError):
         rerank(
-            FIRST_STAGE,
-            {"q1": "q"},
-            DOCUMENT_TEXTS,
+            RerankInputs(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS),
             lambda: FlakyVariant(wrong_answer),
             call_log,
         )
@@ -241,7 +240,11 @@ def test_rerank_stops_at_once_on_an_error_that_a_retry_cannot_fix(
     variant = FlakyVariant(no_credits, _rate_limited())
 
     with pytest.raises(CallFailedError, match="Payment required"):
-        rerank(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS, lambda: variant, call_log)
+        rerank(
+            RerankInputs(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS),
+            lambda: variant,
+            call_log,
+        )
 
     assert [attempt.status for attempt in read_call_log(call_log)] == ["402"]
 
@@ -254,12 +257,16 @@ def test_rerank_does_not_load_the_variant_when_every_query_is_logged(
     tmp_path: Path,
 ) -> None:
     call_log = tmp_path / "v.calls.jsonl"
-    rerank(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS, LengthVariant, call_log)
+    rerank(
+        RerankInputs(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS), LengthVariant, call_log
+    )
 
     def must_not_load() -> LengthVariant:
         raise AssertionError("The Variant was loaded.")
 
-    run = rerank(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS, must_not_load, call_log)
+    run = rerank(
+        RerankInputs(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS), must_not_load, call_log
+    )
 
     assert run["q1"][0].doc_id == "long"
 
@@ -269,7 +276,11 @@ def test_rerank_gives_the_variant_the_document_ids_in_first_stage_order(
 ) -> None:
     variant = LengthVariant()
 
-    rerank(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS, lambda: variant, tmp_path / "c")
+    rerank(
+        RerankInputs(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS),
+        lambda: variant,
+        tmp_path / "c",
+    )
 
     assert variant.doc_ids == [["short", "long", "mid"]]
 
@@ -286,7 +297,11 @@ class SameScoreVariant:
 def test_rerank_keeps_the_first_stage_order_of_tied_scores(tmp_path: Path) -> None:
     call_log = tmp_path / "v.calls.jsonl"
 
-    run = rerank(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS, SameScoreVariant, call_log)
+    run = rerank(
+        RerankInputs(FIRST_STAGE, {"q1": "q"}, DOCUMENT_TEXTS),
+        SameScoreVariant,
+        call_log,
+    )
 
     assert [candidate.doc_id for candidate in run["q1"]] == ["short", "long", "mid"]
     scores = [candidate.score for candidate in run["q1"]]
@@ -335,7 +350,11 @@ def _run() -> VariantRun:
 
 
 def _make_run(variant: Variant, adapter: VariantAdapter) -> float | None:
-    return make_variant_run(SUBSET, variant, TWO_QUERIES, lambda: adapter, run=_run())
+    return make_variant_run(
+        RerankJob(SUBSET, variant, TWO_QUERIES),
+        _run(),
+        lambda: adapter,
+    )
 
 
 def test_make_variant_run_reranks_the_candidates_of_the_first_stage_run(
@@ -369,12 +388,10 @@ def _load_clock(*times: float) -> Callable[[], float]:
 
 def _make_run_timed(variant: Variant, *times: float) -> None:
     make_variant_run(
-        SUBSET,
-        variant,
-        TWO_QUERIES,
+        RerankJob(SUBSET, variant, TWO_QUERIES),
+        _run(),
         lambda: LengthVariant(),
         clock=_load_clock(*times),
-        run=_run(),
     )
 
 
@@ -437,7 +454,11 @@ def test_the_cache_is_checked_before_the_model_loads(
 
     variant = _variant(LengthVariant(), model_is_cached=is_cached)
 
-    make_variant_run(SUBSET, variant, TWO_QUERIES, load, run=_run())
+    make_variant_run(
+        RerankJob(SUBSET, variant, TWO_QUERIES),
+        _run(),
+        load,
+    )
 
     assert events == ["cache check", "load"]
 
@@ -454,7 +475,11 @@ def test_replaying_a_complete_call_log_keeps_all_measurements(
     monkeypatch.setattr(measurements, "detect_chip", lambda: "Other chip")
     monkeypatch.setattr(measurements, "detect_macos", lambda: "16.0")
 
-    make_variant_run(SUBSET, variant, TWO_QUERIES, lambda: LengthVariant(), run=_run())
+    make_variant_run(
+        RerankJob(SUBSET, variant, TWO_QUERIES),
+        _run(),
+        lambda: LengthVariant(),
+    )
 
     assert VariantMeasurements.load(_run().measurements) == VariantMeasurements(
         "Test chip", "15.1", "mps", 2.5
@@ -483,13 +508,11 @@ def test_a_fresh_call_log_clears_old_measurements_before_making_calls(
 
     with pytest.raises(RuntimeError, match="interrupted before writing the Run"):
         make_variant_run(
-            SUBSET,
-            variant,
-            TWO_QUERIES,
+            RerankJob(SUBSET, variant, TWO_QUERIES),
+            _run(),
             load_fresh,
             after_query=stop_after_last_query,
             clock=_load_clock(4.0, 5.0),
-            run=_run(),
         )
 
     assert not _run().path.exists()
@@ -497,7 +520,11 @@ def test_a_fresh_call_log_clears_old_measurements_before_making_calls(
         "Test chip", "15.1", "mps", 1.0
     )
 
-    make_variant_run(SUBSET, variant, TWO_QUERIES, LengthVariant, run=_run())
+    make_variant_run(
+        RerankJob(SUBSET, variant, TWO_QUERIES),
+        _run(),
+        LengthVariant,
+    )
 
     assert _run().path.exists()
     assert VariantMeasurements.load(_run().measurements) == VariantMeasurements(
@@ -510,12 +537,10 @@ def test_make_variant_run_reports_each_finished_query(data_in: Path) -> None:
     finished: list[str] = []
 
     make_variant_run(
-        SUBSET,
-        _variant(LengthVariant()),
-        TWO_QUERIES,
+        RerankJob(SUBSET, _variant(LengthVariant()), TWO_QUERIES),
+        _run(),
         LengthVariant,
         after_query=lambda: finished.append("query"),
-        run=_run(),
     )
 
     assert finished == ["query", "query"]
@@ -579,11 +604,11 @@ def test_a_stale_call_log_stops_before_the_variant_is_loaded(data_in: Path) -> N
 
     with pytest.raises(StaleFileError):
         make_variant_run(
-            SUBSET,
-            _variant(LengthVariant(), {"model": "other"}),
-            TWO_QUERIES,
+            RerankJob(
+                SUBSET, _variant(LengthVariant(), {"model": "other"}), TWO_QUERIES
+            ),
+            _run(),
             must_not_load,
-            run=_run(),
         )
 
 

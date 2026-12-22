@@ -51,10 +51,36 @@ BACKOFF_SECONDS = (1.0, 2.0, 4.0)
 
 
 @dataclass(frozen=True)
-class _Timing:
-    clock: Callable[[], float]
-    wait: Callable[[float], None]
-    now: Callable[[], datetime]
+class Timing:
+    """How the seam measures seconds, waits, and reads the UTC time.
+
+    A test replaces one of them to control the time.
+    """
+
+    clock: Callable[[], float] = time.perf_counter
+    wait: Callable[[float], None] = time.sleep
+    now: Callable[[], datetime] = lambda: datetime.now(UTC)
+
+
+REAL_TIMING = Timing()
+
+
+@dataclass(frozen=True)
+class RerankInputs:
+    """What a Variant reranks: the Candidates, and the texts that it reads."""
+
+    first_stage: Run
+    queries: Mapping[str, str]
+    document_texts: Mapping[str, str]
+
+
+@dataclass(frozen=True)
+class RerankJob:
+    """Which Variant to run, and on which Queries of which subset."""
+
+    subset: str
+    variant: Variant
+    queries: Mapping[str, str]
 
 
 @dataclass(frozen=True)
@@ -71,7 +97,7 @@ def _attempt_once(
     variant: VariantAdapter,
     call: _QueryCall,
     call_log: Path,
-    timing: _Timing,
+    timing: Timing,
 ) -> dict[str, float]:
     """Make one attempt, log it, and return the scores.
 
@@ -103,7 +129,7 @@ def _seconds_to_wait(err: CallFailedError, retry: int) -> float:
 
 
 def _call_with_retries(
-    variant: VariantAdapter, call: _QueryCall, call_log: Path, timing: _Timing
+    variant: VariantAdapter, call: _QueryCall, call_log: Path, timing: Timing
 ) -> dict[str, float]:
     """Make the Call for one Query, retry it if it can succeed, return the scores."""
     for retry in range(MAX_RETRIES):
@@ -117,15 +143,11 @@ def _call_with_retries(
 
 
 def rerank(
-    first_stage: Run,
-    queries: Mapping[str, str],
-    document_texts: Mapping[str, str],
+    inputs: RerankInputs,
     load_variant: Callable[[], VariantAdapter],
     call_log: Path,
     after_query: Callable[[], None] = lambda: None,
-    clock: Callable[[], float] = time.perf_counter,
-    wait: Callable[[float], None] = time.sleep,
-    now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    timing: Timing = REAL_TIMING,
 ) -> Run:
     """Score the Candidates of each Query and sort them by the new score.
 
@@ -136,18 +158,17 @@ def rerank(
     A Query with a successful attempt in the Call log is not called again. The
     Variant is loaded only when a Query is left to call.
     """
-    timing = _Timing(clock, wait, now)
     done = scores_by_query(read_call_log(call_log))
     variant: VariantAdapter | None = None
     run: Run = {}
-    for query_id, candidates in first_stage.items():
+    for query_id, candidates in inputs.first_stage.items():
         doc_ids = [candidate.doc_id for candidate in candidates]
         scores = done.get(query_id)
         if scores is None:
             if variant is None:
                 variant = load_variant()
-            texts = [document_texts[doc_id] for doc_id in doc_ids]
-            call = _QueryCall(query_id, queries[query_id], doc_ids, texts)
+            texts = [inputs.document_texts[doc_id] for doc_id in doc_ids]
+            call = _QueryCall(query_id, inputs.queries[query_id], doc_ids, texts)
             scores = _call_with_retries(variant, call, call_log, timing)
         run[query_id] = rank_keeping_order(
             [ScoredCandidate(doc_id, scores[doc_id]) for doc_id in doc_ids]
@@ -187,14 +208,11 @@ class _TimedLoad:
 
 
 def make_variant_run(
-    subset: str,
-    variant: Variant,
-    queries: Mapping[str, str],
+    job: RerankJob,
+    run: VariantRun,
     load_variant: Callable[[], VariantAdapter],
     after_query: Callable[[], None] = lambda: None,
     clock: Callable[[], float] = time.perf_counter,
-    *,
-    run: VariantRun,
 ) -> float | None:
     """Make one Run of a Variant over its First stage Run, and return its cost.
 
@@ -208,6 +226,7 @@ def make_variant_run(
     `CallFailedError` or `MissingApiKeyError` when a Call cannot be made. The Call
     log keeps the finished Queries then.
     """
+    subset, variant = job.subset, job.variant
     record = variant_record(subset, variant)
     run.check_fresh(record, rerank_hint(subset, variant))
     call_log = run.call_log
@@ -217,17 +236,13 @@ def make_variant_run(
         # A new Call log gets its record before the first Call.
         save_record(call_log, record)
     first_stage_path, document_texts_path = first_stage_files(subset, variant)
-    first_stage = read_run(first_stage_path)
-    document_texts = read_document_texts(document_texts_path)
-    load = _TimedLoad(variant, load_variant, clock, measurements_path)
-    ranked = rerank(
-        first_stage,
-        queries,
-        document_texts,
-        load,
-        call_log,
-        after_query=after_query,
+    inputs = RerankInputs(
+        read_run(first_stage_path),
+        job.queries,
+        read_document_texts(document_texts_path),
     )
+    load = _TimedLoad(variant, load_variant, clock, measurements_path)
+    ranked = rerank(inputs, load, call_log, after_query=after_query)
     save_record(run.path, record)
     write_run(run.path, ranked, tag=variant.name)
     return run_cost(read_call_log(call_log))

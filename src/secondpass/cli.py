@@ -28,7 +28,7 @@ from secondpass.shared.subset import subset_queries
 from secondpass.variants.adapter import CallFailedError, VariantAdapter
 from secondpass.variants.call_log import format_cost
 from secondpass.variants.catalog import VARIANTS, Variant, VariantName
-from secondpass.variants.rerank import make_variant_run
+from secondpass.variants.rerank import RerankJob, make_variant_run
 from secondpass.variants.runs import (
     VariantRun,
     has_first_stage_files,
@@ -137,25 +137,22 @@ def _load_variant(variant: Variant) -> VariantAdapter:
 
 
 def _make_variant_run_with_progress(
-    subset: Subset,
-    variant: Variant,
-    queries: dict[str, str],
-    run: VariantRun,
-    run_count: int | None,
+    job: RerankJob, run: VariantRun, run_count: int | None
 ) -> float | None:
     """Make the Run of the Variant with a progress bar, and return its cost."""
     from secondpass.shared.config import MissingApiKeyError
 
+    variant = job.variant
     with Progress(console=console) as progress:
-        task = progress.add_task(f"Reranking with {variant.name}", total=len(queries))
+        task = progress.add_task(
+            f"Reranking with {variant.name}", total=len(job.queries)
+        )
         try:
             return make_variant_run(
-                subset,
-                variant,
-                queries,
+                job,
+                run,
                 lambda: _load_variant(variant),
                 after_query=lambda: progress.advance(task),
-                run=run,
             )
         except (StaleFileError, MissingApiKeyError, InvalidDataError) as err:
             _stop(str(err))
@@ -163,7 +160,7 @@ def _make_variant_run_with_progress(
             _stop(
                 f"{err} The Call log {run.call_log} "
                 f"keeps the finished queries. "
-                f"Run {rerank_hint(subset, variant, run_count)} again to resume."
+                f"Run {rerank_hint(job.subset, variant, run_count)} again to resume."
             )
 
 
@@ -188,24 +185,20 @@ def rerank(
     try:
         check_first_stage(subset, variant.first_stage, queries, first_stages())
         with lock_variant(subset, variant_name):
-            _make_runs(subset, variant, queries, run_count)
+            _make_runs(RerankJob(subset, variant, queries), run_count)
     except (StaleFileError, InvalidDataError) as err:
         _stop(str(err))
 
 
-def _make_runs(
-    subset: Subset, variant: Variant, queries: dict[str, str], run_count: int | None
-) -> None:
-    for planned in plan_runs(subset, variant, run_count):
+def _make_runs(job: RerankJob, run_count: int | None) -> None:
+    for planned in plan_runs(job.subset, job.variant, run_count):
         if planned.completed:
             console.print(
                 f"[yellow]Skipped: {planned.run.path} exists. "
                 "Delete it to redo.[/yellow]"
             )
             continue
-        cost = _make_variant_run_with_progress(
-            subset, variant, queries, planned.run, run_count
-        )
+        cost = _make_variant_run_with_progress(job, planned.run, run_count)
         console.print(
             f"Wrote {planned.run.path}. Cost of the run: {format_cost(cost)}."
         )
