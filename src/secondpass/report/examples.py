@@ -1,6 +1,6 @@
 """Exploratory examples across individual Variant Runs."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from math import log2
 
@@ -11,7 +11,6 @@ from secondpass.shared.runs import Run, rank
 IMPROVEMENT = "Largest improvement"
 REGRESSION = "Largest regression"
 HEADROOM = "Most remaining headroom"
-TITLES = (IMPROVEMENT, REGRESSION, HEADROOM)
 
 
 @dataclass(frozen=True)
@@ -35,6 +34,19 @@ class Example:
     def improvement(self) -> float:
         return self.score - self.baseline
 
+    @property
+    def headroom(self) -> float:
+        return self.oracle - self.score
+
+
+# What each title compares, in the order of the report.
+_DIFFERENCES: dict[str, Callable[[Example], float]] = {
+    IMPROVEMENT: lambda example: example.improvement,
+    REGRESSION: lambda example: -example.improvement,
+    HEADROOM: lambda example: example.headroom,
+}
+TITLES = tuple(_DIFFERENCES)
+
 
 def select_examples(
     evaluation: Evaluation,
@@ -46,31 +58,29 @@ def select_examples(
         return (None,) * len(TITLES)
     baseline = evaluation.per_query(LOCAL_RUN_NAME, NDCG)
     oracle = evaluation.per_query(LOCAL_RUN_NAME, ORACLE)
-    best: dict[str, Example] = {}
-    maxima = dict.fromkeys(TITLES, 0.0)
     details = evaluation.run_details
     names = sorted(details, key=lambda n: (details[n].variant, details[n].run_number))
     scores = {name: evaluation.per_query(name, NDCG) for name in names}
-    for query in sorted(evaluation.query_ids):
-        for name in names:
-            score = scores[name][query]
-            delta = score - baseline[query]
-            for category, value in (
-                (IMPROVEMENT, delta),
-                (REGRESSION, -delta),
-                (HEADROOM, oracle[query] - score),
-            ):
-                if value > maxima[category]:
-                    maxima[category] = value
-                    best[category] = Example(
-                        query, name, baseline[query], score, oracle[query]
-                    )
+    # The order decides ties: `_largest` keeps the first of equal examples.
+    examples = [
+        Example(query, name, baseline[query], scores[name][query], oracle[query])
+        for query in sorted(evaluation.query_ids)
+        for name in names
+    ]
     return tuple(
         replace(example, documents=_documents(example, title, runs, grades))
-        if (example := best.get(title))
+        if (example := _largest(examples, difference))
         else None
-        for title in TITLES
+        for title, difference in _DIFFERENCES.items()
     )
+
+
+def _largest(
+    examples: Iterable[Example], difference: Callable[[Example], float]
+) -> Example | None:
+    """The first example with the largest difference, if that is above zero."""
+    largest = max(examples, key=difference)
+    return largest if difference(largest) > 0 else None
 
 
 def _discount(rank: int) -> float:

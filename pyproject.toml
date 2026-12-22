@@ -33,11 +33,27 @@ build-backend = "uv_build"
 # E, F: basic errors. I: import order. UP: modern syntax. B: likely bugs.
 # S: security. ANN: type annotations on every function.
 # C90: a function with too many paths; Ruff's limit is 10.
-select = ["E", "F", "I", "UP", "B", "S", "ANN", "C90"]
+# PLR: a function or class that is too large, at Ruff's default limits: public
+# methods, returns, branches, parameters, local variables, statements,
+# conditions in one `if`, and nested blocks.
+select = [
+    "E", "F", "I", "UP", "B", "S", "ANN", "C90",
+    "PLR0904", "PLR0911", "PLR0912", "PLR0913", "PLR0914", "PLR0915", "PLR0916",
+    "PLR0917", "PLR1702",
+]
+# Some of the PLR rules are preview rules. Turn on only the ones named above.
+preview = true
+explicit-preview-rules = true
 
 [tool.ruff.lint.per-file-ignores]
 # Tests use assert on purpose.
 "tests/**" = ["S101"]
+
+[tool.complexipy]
+# Cognitive complexity: how hard a function is to follow. Each branch and loop
+# adds one point, plus one for each level it is nested in.
+paths = ["src", "tests"]
+max-complexity-allowed = 10
 
 [tool.ty.rules]
 # Every ty finding fails the check.
@@ -49,6 +65,7 @@ testpaths = ["tests"]
 [dependency-groups]
 dev = [
     "beautifulsoup4>=4.15.0",
+    "complexipy>=9.0.0",
     "prek>=0.6.1",
     "pytest>=9.2.0",
     "pytest-recording>=0.15.0",

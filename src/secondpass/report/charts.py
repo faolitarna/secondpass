@@ -19,6 +19,35 @@ _COLORS = {
     VariantName.openrouter_typesafe_jev: "#007563",
 }
 _INK = "#182f39"
+# The y position, in pixels, of a label just above the quality chart.
+_LABEL_ABOVE_Y = -15
+
+
+def _reference_lines(
+    baseline: float, oracle: float, scale: alt.Scale, oracle_label_y: int
+) -> tuple[alt.Chart, alt.Chart]:
+    """The dashed lines for BM25 and the Oracle, and the labels of these lines."""
+    references = alt.Chart(
+        alt.Data(
+            values=[
+                {
+                    "score": baseline,
+                    "name": f"BM25  {baseline:.3f}",
+                    "pos": _LABEL_ABOVE_Y,
+                },
+                {
+                    "score": oracle,
+                    "name": f"Oracle  {oracle:.3f}",
+                    "pos": oracle_label_y,
+                },
+            ]
+        )
+    ).encode(x=alt.X("score:Q", scale=scale, axis=None))
+    rules = references.copy()
+    rules.mark = alt.MarkDef(type="rule", color="#81939a", strokeDash=[4, 4])
+    labels = references.encode(text="name:N", y=alt.Y("pos:Q", scale=None, axis=None))
+    labels.mark = alt.MarkDef(type="text", fontSize=13, color=_INK)
+    return rules, labels
 
 
 def _quality(
@@ -62,26 +91,18 @@ def _quality(
     label = chart.encode(x=alt.value(width + 10), text="annotation:N")
     label.mark = alt.MarkDef(type="text", align="left", fontSize=14, fontWeight=600)
     oracle_label_y = (
-        -15 if oracle - baseline > (high - low + 2 * padding) * 0.30 else height + 15
+        _LABEL_ABOVE_Y
+        if oracle - baseline > (high - low + 2 * padding) * 0.30
+        else height + 15
     )
-    references = alt.Chart(
-        alt.Data(
-            values=[
-                {"score": baseline, "name": f"BM25  {baseline:.3f}", "pos": -15},
-                {
-                    "score": oracle,
-                    "name": f"Oracle  {oracle:.3f}",
-                    "pos": oracle_label_y,
-                },
-            ]
-        )
-    ).encode(x=alt.X("score:Q", scale=scale, axis=None))
-    rules = references.copy()
-    rules.mark = alt.MarkDef(type="rule", color="#81939a", strokeDash=[4, 4])
-    labels = references.encode(text="name:N", y=alt.Y("pos:Q", scale=None, axis=None))
-    labels.mark = alt.MarkDef(type="text", fontSize=13, color=_INK)
     return alt.LayerChart(
-        layer=[guide, rules, labels, gain, point.add_params(selected), label],
+        layer=[
+            guide,
+            *_reference_lines(baseline, oracle, scale, oracle_label_y),
+            gain,
+            point.add_params(selected),
+            label,
+        ],
         width=width,
         height=height,
     )

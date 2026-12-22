@@ -5,11 +5,14 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import fmean
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any, Self
 
 from secondpass.first_stage.retrieve import FIRST_STAGE_RUN_NAMES
 from secondpass.shared.files import InvalidDataError, replace_file
 from secondpass.shared.runs import Run, rank
+
+if TYPE_CHECKING:
+    from ir_measures import Qrel, ScoredDoc
 
 # Metric names shared by the scores and tables.
 CUTOFF = 10
@@ -148,6 +151,88 @@ def _metrics() -> dict[str, Any]:
     return {NDCG: ir_measures.nDCG @ CUTOFF, JUDGED: ir_measures.Judged @ CUTOFF}
 
 
+def _check_candidates(run_name: str, run: Run, query_ids: Sequence[str]) -> None:
+    # ir_measures skips a Query without Candidates, which would raise the mean.
+    missing = sorted(set(query_ids) - run.keys())
+    if missing:
+        raise MissingQueryError(f"Run {run_name} has no Candidates for {missing}")
+
+
+def _scored_documents(run: Run, query_ids: Sequence[str]) -> list[ScoredDoc]:
+    """The Candidates of the Queries, with a score that keeps their exact order."""
+    import ir_measures
+
+    wanted = set(query_ids)
+    # The scorer rounds close scores to ties. Distinct positions preserve
+    # the order that rank_keeping_order encoded in adjacent floats.
+    return [
+        ir_measures.ScoredDoc(query_id, candidate.doc_id, -position)
+        for query_id, candidates in run.items()
+        if query_id in wanted
+        for position, candidate in enumerate(rank(candidates), 1)
+    ]
+
+
+def _in_grade_order(
+    documents: Iterable[ScoredDoc], grades: Mapping[tuple[str, str], int]
+) -> list[ScoredDoc]:
+    """The same Candidates in the best possible order: by their Grade."""
+    import ir_measures
+
+    return [
+        ir_measures.ScoredDoc(
+            doc.query_id, doc.doc_id, grades.get((doc.query_id, doc.doc_id), 0)
+        )
+        for doc in documents
+    ]
+
+
+def _score_queries(
+    metrics: Mapping[str, Any], qrels: list[Qrel], documents: list[ScoredDoc]
+) -> dict[str, dict[str, float]]:
+    """The score of each Query, by Metric name in the order of `metrics`."""
+    import ir_measures
+
+    names = {measure: name for name, measure in metrics.items()}
+    scores: dict[str, dict[str, float]] = {name: {} for name in metrics}
+    for result in ir_measures.iter_calc(list(names), qrels, documents):
+        scores[names[result.measure]][result.query_id] = float(result.value)
+    return scores
+
+
+def _score_first_stage(
+    qrels: list[Qrel],
+    documents: list[ScoredDoc],
+    grades: Mapping[tuple[str, str], int],
+) -> dict[str, dict[str, float]]:
+    """The Metrics that only a First stage Run has: its recall and its Oracle."""
+    import ir_measures
+
+    recall = _score_queries({RECALL: ir_measures.R(rel=2) @ 100}, qrels, documents)
+    # Score the same Candidates in Grade order against the full Qrels.
+    oracle = _score_queries(
+        {ORACLE: _metrics()[NDCG]}, qrels, _in_grade_order(documents, grades)
+    )
+    return recall | oracle
+
+
+def _complete_scores(
+    run_name: str,
+    metric: str,
+    score_by_query: Mapping[str, float],
+    query_ids: Sequence[str],
+) -> list[_Score]:
+    """One score for each Query. Raise `MissingQueryError` if a Query has none."""
+    # A Query without Grades gets no score, which would also raise the mean.
+    unscored = [query_id for query_id in query_ids if query_id not in score_by_query]
+    if unscored:
+        raise MissingQueryError(f"Run {run_name} has no {metric} for {unscored}")
+    return [
+        _Score(run_name, query_id, metric, score_by_query[query_id])
+        for query_id in query_ids
+    ]
+
+
 def evaluate(
     runs: Mapping[str, Run],
     qrels: Iterable[tuple[str, str, int]],
@@ -168,54 +253,13 @@ def evaluate(
     grades = {(q.query_id, q.doc_id): q.relevance for q in subset_qrels}
     scores: list[_Score] = []
     for run_name, run in runs.items():
-        # ir_measures skips a Query without Candidates, which would raise the mean.
-        missing = sorted(wanted - run.keys())
-        if missing:
-            raise MissingQueryError(f"Run {run_name} has no Candidates for {missing}")
-        # The scorer rounds close scores to ties. Distinct positions preserve
-        # the order that rank_keeping_order encoded in adjacent floats.
-        scored_documents = [
-            ir_measures.ScoredDoc(query_id, candidate.doc_id, -position)
-            for query_id, candidates in run.items()
-            if query_id in wanted
-            for position, candidate in enumerate(rank(candidates), 1)
-        ]
-        metrics = _metrics()
-        first_stage = run_name in FIRST_STAGE_RUN_NAMES
-        if first_stage:
-            metrics[RECALL] = ir_measures.R(rel=2) @ 100
-        metric_names = list(metrics)
-        names = {measure: name for name, measure in metrics.items()}
-        values = {
-            (result.query_id, names[result.measure]): float(result.value)
-            for result in ir_measures.iter_calc(
-                list(names), subset_qrels, scored_documents
-            )
-        }
-        if first_stage:
-            # Score the same Candidates in Grade order against the full Qrels.
-            oracle = [
-                ir_measures.ScoredDoc(
-                    doc.query_id, doc.doc_id, grades.get((doc.query_id, doc.doc_id), 0)
-                )
-                for doc in scored_documents
-            ]
-            for result in ir_measures.iter_calc([metrics[NDCG]], subset_qrels, oracle):
-                values[result.query_id, ORACLE] = float(result.value)
-            metric_names.append(ORACLE)
-        for metric in metric_names:
-            # A Query without Grades gets no score, which would also raise the mean.
-            unscored = [
-                query_id for query_id in query_ids if (query_id, metric) not in values
-            ]
-            if unscored:
-                raise MissingQueryError(
-                    f"Run {run_name} has no {metric} for {unscored}"
-                )
-            scores += [
-                _Score(run_name, query_id, metric, values[query_id, metric])
-                for query_id in query_ids
-            ]
+        _check_candidates(run_name, run, query_ids)
+        documents = _scored_documents(run, query_ids)
+        scores_by_metric = _score_queries(_metrics(), subset_qrels, documents)
+        if run_name in FIRST_STAGE_RUN_NAMES:
+            scores_by_metric |= _score_first_stage(subset_qrels, documents, grades)
+        for metric, score_by_query in scores_by_metric.items():
+            scores += _complete_scores(run_name, metric, score_by_query, query_ids)
     return Evaluation(
         subset, tuple(query_ids), tuple(scores), dict(run_details or {}), grades
     )

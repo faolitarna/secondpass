@@ -13,9 +13,9 @@ unless the owner approves repeating them.
 
 ## Commands
 
-- Checks: `mise exec -- ./run-code-checks` (format, lint, types, tests). The
-  tests of `local-bm25-pyterrier` need the `JAVA_HOME` that `mise exec`
-  sets. A task is done only when the checks pass.
+- Checks: `mise exec -- ./run-code-checks` (format, lint, complexity,
+  types, tests). The tests of `local-bm25-pyterrier` need the `JAVA_HOME`
+  that `mise exec` sets. A task is done only when the checks pass.
 - Pipeline: `mise exec -- uv run secondpass retrieve|rerank|evaluate
   --subset development|all-judged`. `mise exec` sets `JAVA_HOME` for
   PyTerrier.

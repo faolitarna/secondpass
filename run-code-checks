@@ -23,6 +23,7 @@ tests() {
 
 run format uv run ruff format --check .
 run lint uv run ruff check .
+run complexity uv run complexipy --failed
 run types uv run ty check
 run tests tests
 
