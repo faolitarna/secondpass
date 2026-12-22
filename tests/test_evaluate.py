@@ -5,12 +5,10 @@ import pytest
 
 from secondpass.first_stage.retrieve import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
 from secondpass.report.evaluate import (
-    Evaluation,
     MissingQueryError,
     RunDetails,
     evaluate,
 )
-from secondpass.shared.files import InvalidDataError
 from secondpass.shared.runs import ScoredCandidate
 
 QRELS = [
@@ -94,45 +92,7 @@ def test_a_saved_evaluation_groups_scores_in_query_order(tmp_path: Path) -> None
     assert saved["runs"]["run-1"]["variant"] == "bge"
     assert saved["runs"]["run-1"]["run_number"] == 1
     assert "scores" not in saved
-    assert Evaluation.load(path) == evaluation
-
-
-@pytest.mark.parametrize("with_details", [False, True])
-def test_loads_an_earlier_score_export(tmp_path: Path, with_details: bool) -> None:
-    path = tmp_path / "scores.json"
-    data: dict[str, object] = {
-        "subset": "development",
-        "query_ids": ["q1"],
-        "scores": [
-            {"run": "run-1", "query_id": "q1", "metric": "nDCG@10", "value": 0.5}
-        ],
-    }
-    if with_details:
-        data["runs"] = {"run-1": {"variant": "bge", "run_number": 1}}
-    path.write_text(json.dumps(data))
-
-    evaluation = Evaluation.load(path)
-
-    assert evaluation.per_query("run-1", "nDCG@10") == {"q1": 0.5}
-    assert evaluation.run_details == (
-        {"run-1": RunDetails("bge", 1)} if with_details else {}
-    )
-
-
-def test_rejects_a_score_array_with_missing_queries(tmp_path: Path) -> None:
-    path = tmp_path / "scores.json"
-    path.write_text(
-        json.dumps(
-            {
-                "subset": "development",
-                "query_ids": ["q1", "q2"],
-                "runs": {"bm25": {"scores": {"nDCG@10": [0.5]}}},
-            }
-        )
-    )
-
-    with pytest.raises(InvalidDataError, match="Run bm25 needs one"):
-        Evaluation.load(path)
+    assert saved["subset"] == "development"
 
 
 def test_judged_counts_grade_zero_but_excludes_holes_and_rank_eleven() -> None:
@@ -143,9 +103,7 @@ def test_judged_counts_grade_zero_but_excludes_holes_and_rank_eleven() -> None:
     assert evaluation.mean("run", "Judged@10") == 0.2
 
 
-def test_only_first_stages_have_candidate_metrics_against_all_grades(
-    tmp_path: Path,
-) -> None:
+def test_only_first_stages_have_candidate_metrics_against_all_grades() -> None:
     qrels = [("q", "a", 3), ("q", "b", 2), ("q", "c", 1)]
     runs = {
         LOCAL_RUN_NAME: [
@@ -167,21 +125,17 @@ def test_only_first_stages_have_candidate_metrics_against_all_grades(
         ["q"],
         run_details={"variant": RunDetails("bge", 1)},
     )
-    path = tmp_path / "scores.json"
-    evaluation.save(path)
-    saved = Evaluation.load(path)
-    assert saved == evaluation
-    assert saved.metrics == ["nDCG@10", "Judged@10"]
-    assert saved.per_query(LOCAL_RUN_NAME, "Recall@100") == {"q": 0.5}
-    assert saved.mean(PUBLISHED_RUN_NAME, "Recall@100") == 1
+    assert evaluation.metrics == ["nDCG@10", "Judged@10"]
+    assert evaluation.per_query(LOCAL_RUN_NAME, "Recall@100") == {"q": 0.5}
+    assert evaluation.mean(PUBLISHED_RUN_NAME, "Recall@100") == 1
     # The best local order has Grades 3 and 1. The ideal has 3, 2 and 1.
-    assert saved.mean(LOCAL_RUN_NAME, "Oracle nDCG@10") == pytest.approx(
+    assert evaluation.mean(LOCAL_RUN_NAME, "Oracle nDCG@10") == pytest.approx(
         3.63092975 / 4.7618595
     )
-    assert saved.mean(PUBLISHED_RUN_NAME, "Oracle nDCG@10") == 1
+    assert evaluation.mean(PUBLISHED_RUN_NAME, "Oracle nDCG@10") == 1
     for metric in ("Recall@100", "Oracle nDCG@10"):
         with pytest.raises(KeyError):
-            saved.per_query("variant", metric)
+            evaluation.per_query("variant", metric)
 
 
 def test_scoring_preserves_the_smallest_score_difference() -> None:

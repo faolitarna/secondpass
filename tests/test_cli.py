@@ -1,3 +1,4 @@
+import json
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -14,7 +15,6 @@ from secondpass.first_stage.retrieve import (
     PUBLISHED_RUN_NAME,
     Measurements,
 )
-from secondpass.report.evaluate import Evaluation
 from secondpass.shared import paths, trec_dl
 from secondpass.shared.document_texts import read_document_texts
 from secondpass.shared.runs import Run, ScoredCandidate, read_run
@@ -536,9 +536,12 @@ def test_rerank_runs_resume_and_evaluate_the_current_set(
     assert result.exit_code == 0, result.output
     assert len(reranker.queries) == 40
     assert runner.invoke(app, ["evaluate"]).exit_code == 0
-    details = Evaluation.load(paths.scores_file("development")).run_details
-    assert [run.run_number for run in details.values()] == [1, 2, 3]
-    assert removed.name not in details
+    scored_runs = json.loads(paths.scores_file("development").read_text())["runs"]
+    run_numbers = [
+        run["run_number"] for run in scored_runs.values() if "run_number" in run
+    ]
+    assert run_numbers == [1, 2, 3]
+    assert removed.name not in scored_runs
 
     _variant_folder(VARIANT).rename(pipeline / "archived-set")
     result = runner.invoke(app, ["evaluate"])

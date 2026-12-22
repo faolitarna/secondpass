@@ -143,7 +143,7 @@ def test_report_escapes_the_hardware() -> None:
     assert "<i>chip</i>" not in html
 
 
-def test_report_distinguishes_run_ranges_from_per_query_changes(tmp_path: Path) -> None:
+def test_report_distinguishes_run_ranges_from_per_query_changes() -> None:
     relevant = [ScoredCandidate("d1", 1.0)]
     first = {"q1": relevant, "q2": []}
     second = {"q1": [], "q2": relevant}
@@ -163,12 +163,8 @@ def test_report_distinguishes_run_ranges_from_per_query_changes(tmp_path: Path) 
         ["q1", "q2"],
         run_details={"run-a": RunDetails(variant, 1), "run-b": RunDetails(variant, 2)},
     )
-    scores = tmp_path / "scores.json"
-    evaluation.save(scores)
-    loaded = Evaluation.load(scores)
-    assert loaded.run_details == evaluation.run_details
 
-    html = render_report(ReportData(loaded, ()))
+    html = render_report(ReportData(evaluation, ()))
 
     assert ["Cohere", "2", "0.500", "-", "0.500–0.500", "1.000"] in _rows(
         html, "quality"
