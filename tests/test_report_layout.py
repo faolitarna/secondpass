@@ -2,10 +2,10 @@
 
 from bs4 import BeautifulSoup
 
-from secondpass.evaluate import RunDetails, evaluate
 from secondpass.first_stage.retrieve import LOCAL_RUN_NAME
-from secondpass.report_data import ReportData
-from secondpass.report_html import render_report
+from secondpass.report.data import ReportData
+from secondpass.report.evaluate import RunDetails, evaluate
+from secondpass.report.render import render_report
 from secondpass.shared.runs import ScoredCandidate
 from secondpass.variants.catalog import VariantName
 

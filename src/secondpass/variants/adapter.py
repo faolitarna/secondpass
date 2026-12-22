@@ -21,10 +21,11 @@ class Scores:
 class CallFailedError(Exception):
     """A Call to a Reranker failed.
 
-    `status` is the HTTP status, `timeout`, or the name of a check that the answer
-    failed. `retryable` is true when a second try can succeed. `retry_after` is the
-    wait in seconds that the response asks for. `usage` is the usage of an answer
-    that came back but failed a check, because that answer can be billed.
+    `status` is the HTTP status, `timeout`, `connection`, or the name of a check
+    that the answer failed. `retryable` is true when a second try can succeed.
+    `retry_after` is the wait in seconds that the response asks for. `usage` is the
+    usage of an answer that came back but failed a check, because that answer can be
+    billed.
     """
 
     def __init__(

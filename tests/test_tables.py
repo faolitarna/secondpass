@@ -1,15 +1,15 @@
 from rich.console import Console
 from rich.table import Table
 
-from secondpass.evaluate import Evaluation, RunDetails, evaluate
 from secondpass.first_stage.retrieve import (
     LOCAL_RUN_NAME,
     PUBLISHED_RUN_NAME,
     Measurements,
 )
-from secondpass.report_html import run_scores
+from secondpass.report.evaluate import Evaluation, RunDetails, evaluate
+from secondpass.report.render import run_scores
+from secondpass.report.tables import difference_table, first_stage_table
 from secondpass.shared.runs import ScoredCandidate
-from secondpass.tables import difference_table, first_stage_table
 from secondpass.variants.catalog import VariantName
 
 QRELS = [("q1", "d1", 3), ("q1", "d2", 1)]

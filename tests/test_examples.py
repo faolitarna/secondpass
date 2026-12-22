@@ -1,9 +1,9 @@
 """Exploratory examples in the report."""
 
-from secondpass.evaluate import RunDetails, evaluate
-from secondpass.examples import TITLES
 from secondpass.first_stage.retrieve import LOCAL_RUN_NAME
-from secondpass.report_data import RankMove, ReportData
+from secondpass.report.data import RankMove, ReportData
+from secondpass.report.evaluate import RunDetails, evaluate
+from secondpass.report.examples import TITLES
 from secondpass.shared.runs import Run, ScoredCandidate
 
 

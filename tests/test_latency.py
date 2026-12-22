@@ -1,6 +1,6 @@
 import pytest
 
-from secondpass.latency import Latency, LatencyRow, latency_cells, latency_of
+from secondpass.report.latency import Latency, LatencyRow, latency_cells, latency_of
 from secondpass.variants.call_log import OK, Attempt, Usage
 from secondpass.variants.measurements import VariantMeasurements
 

@@ -3,17 +3,17 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from secondpass.evaluate import Evaluation, RunDetails, evaluate
 from secondpass.first_stage.retrieve import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
-from secondpass.latency import Latency, LatencyRow, latency_of
-from secondpass.report_data import (
+from secondpass.report.data import (
     Findings,
     LatencyLead,
     ReportData,
     RunLabel,
     read_report_data,
 )
-from secondpass.report_html import finding_texts, render_report
+from secondpass.report.evaluate import Evaluation, RunDetails, evaluate
+from secondpass.report.latency import Latency, LatencyRow, latency_of
+from secondpass.report.render import finding_texts, render_report
 from secondpass.shared.runs import ScoredCandidate
 from secondpass.variants.call_log import Attempt, Usage, append_attempt
 from secondpass.variants.catalog import VariantName

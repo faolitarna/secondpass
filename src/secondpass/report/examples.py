@@ -4,8 +4,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from math import log2
 
-from secondpass.evaluate import CUTOFF, NDCG, ORACLE, Evaluation
 from secondpass.first_stage.retrieve import LOCAL_RUN_NAME
+from secondpass.report.evaluate import CUTOFF, NDCG, ORACLE, Evaluation
 from secondpass.shared.runs import Run, rank
 
 IMPROVEMENT = "Largest improvement"

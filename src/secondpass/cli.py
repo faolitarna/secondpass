@@ -20,11 +20,11 @@ from secondpass.first_stage.retrieve import (
     read_measurements,
     write_first_stage_runs,
 )
+from secondpass.report.tables import difference_table, first_stage_table
 from secondpass.shared import paths
 from secondpass.shared.files import InvalidDataError
 from secondpass.shared.record import StaleFileError, command_hint
 from secondpass.shared.subset import subset_queries
-from secondpass.tables import difference_table, first_stage_table
 from secondpass.variants.adapter import CallFailedError, VariantAdapter
 from secondpass.variants.call_log import format_cost
 from secondpass.variants.catalog import VARIANTS, Variant, VariantName
@@ -80,8 +80,8 @@ def retrieve(
     run. The Published run of castorini is read next to it, as the check of our
     setup.
     """
-    from secondpass.evaluate import evaluate as evaluate_runs
     from secondpass.first_stage.published_run import PublishedRunError
+    from secondpass.report.evaluate import evaluate as evaluate_runs
     from secondpass.shared import trec_dl
     from secondpass.shared.config import (
         JavaSettings,
@@ -223,11 +223,11 @@ def evaluate(
     ] = False,
 ) -> None:
     """Score each run against the qrels and write the HTML reports."""
-    from secondpass.evaluate import RunDetails
-    from secondpass.evaluate import evaluate as evaluate_runs
-    from secondpass.report_charts import quality_chart_png
-    from secondpass.report_data import read_report_data
-    from secondpass.report_html import render_report
+    from secondpass.report.charts import quality_chart_png
+    from secondpass.report.data import read_report_data
+    from secondpass.report.evaluate import RunDetails
+    from secondpass.report.evaluate import evaluate as evaluate_runs
+    from secondpass.report.render import render_report
     from secondpass.shared import trec_dl
 
     queries = subset_queries(subset)
