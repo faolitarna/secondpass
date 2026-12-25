@@ -216,6 +216,8 @@ _FINDINGS = Findings(
     variant_count=1,
     changes=(1 / 6,),
     significant_improvements=None,
+    significant_reranker_differences=None,
+    reranker_comparisons=0,
     headroom_shares=(0.25,),
     latency=None,
     wins=(1,),
@@ -264,6 +266,18 @@ def test_findings_compare_the_fastest_reranker_with_a_cheaper_api() -> None:
     assert finding_texts(replace(_TWO_VARIANTS, latency=shared))[2] == (
         "1.000 s",
         "2 rerankers shared the fastest median.",
+    )
+
+
+def test_findings_say_whether_the_rerankers_differ_significantly() -> None:
+    tested = replace(_TWO_VARIANTS, significant_improvements=2, reranker_comparisons=3)
+    same = finding_texts(replace(tested, significant_reranker_differences=0))
+    assert same[0][1].endswith(
+        " The differences between the rerankers are not significant."
+    )
+    different = finding_texts(replace(tested, significant_reranker_differences=1))
+    assert different[0][1].endswith(
+        " 1 of 3 comparisons between rerankers found a significant difference."
     )
 
 

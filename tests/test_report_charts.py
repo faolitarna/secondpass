@@ -40,6 +40,13 @@ def test_quality_chart_labels_score_and_gain() -> None:
     assert "BM25  0.333" in chart.get_text()
 
 
+def test_setup_diagram_uses_the_color_of_the_reranker_in_the_charts() -> None:
+    html = BeautifulSoup(render_report(_report()), "html.parser")
+    box = html.select_one(".pipeline-diagram .pipeline-reranker")
+    assert box is not None
+    assert html.select(f'#chart-quality svg [fill="{box["fill"]}"]')
+
+
 def test_efficiency_charts_show_actual_rates_and_skip_unknown_costs() -> None:
     html = BeautifulSoup(render_report(_report()), "html.parser")
     for name, value in (("cost", ": $1;"), ("latency", ": 0.5;")):

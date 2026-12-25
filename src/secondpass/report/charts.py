@@ -14,20 +14,23 @@ from secondpass.variants.catalog import VariantName
 if TYPE_CHECKING:
     from secondpass.report.data import ReportData
 
-_COLORS = {
+VARIANT_COLORS = {
     VariantName.local_bge: "#255ca7",
     VariantName.openrouter_cohere: "#ad4c15",
     VariantName.openrouter_typesafe_jev: "#007563",
 }
-_INK = "#182f39"
-_GUIDE = "#dbe4e6"
+_INK = "#111111"
+_MUTED = "#555553"
+_REFERENCE = "#7a7a78"
+_GUIDE = "#d4d4d2"
 # The README picture for dark themes replaces each dark color with a light one.
 _DARK_THEME_COLORS = {
-    _COLORS[VariantName.local_bge]: "#79b0f5",
-    _COLORS[VariantName.openrouter_cohere]: "#f0935a",
-    _COLORS[VariantName.openrouter_typesafe_jev]: "#3fc1a5",
-    _INK: "#e6edf3",
-    _GUIDE: "#3d444d",
+    VARIANT_COLORS[VariantName.local_bge]: "#79b0f5",
+    VARIANT_COLORS[VariantName.openrouter_cohere]: "#f0935a",
+    VARIANT_COLORS[VariantName.openrouter_typesafe_jev]: "#3fc1a5",
+    _INK: "#f2f2f0",
+    _REFERENCE: "#a3a3a0",
+    _GUIDE: "#4a4a48",
 }
 # The y position, in pixels, of a label just above the quality chart.
 _LABEL_ABOVE_Y = -15
@@ -54,7 +57,7 @@ def _reference_lines(
         )
     ).encode(x=alt.X("score:Q", scale=scale, axis=None))
     rules = references.copy()
-    rules.mark = alt.MarkDef(type="rule", color="#81939a", strokeDash=[4, 4])
+    rules.mark = alt.MarkDef(type="rule", color=_REFERENCE, strokeDash=[4, 4])
     labels = references.encode(text="name:N", y=alt.Y("pos:Q", scale=None, axis=None))
     labels.mark = alt.MarkDef(type="text", fontSize=13, color=_INK)
     return rules, labels
@@ -129,14 +132,14 @@ def _scatter(
             f"{field}:Q",
             title=title,
             axis=alt.Axis(
-                format="$~g" if cost else "~g", tickCount=5, gridColor="#e9eef0"
+                format="$~g" if cost else "~g", tickCount=5, gridColor=_GUIDE
             ),
         ),
         y=alt.Y(
             "quality:Q",
             title=NDCG,
             scale=alt.Scale(domain=domain, zero=False),
-            axis=alt.Axis(format=".3f", tickCount=5, gridColor="#e9eef0"),
+            axis=alt.Axis(format=".3f", tickCount=5, gridColor=_GUIDE),
         ),
         color=alt.Color("color:N", scale=None),
         opacity=alt.condition(
@@ -155,8 +158,15 @@ def _scatter(
         ],
     )
     label = chart.encode(text="method:N")
+    # A centered label on a point at zero would cross the vertical axis.
+    at_zero = f"datum.{field} === 0"
     label.mark = alt.MarkDef(
-        type="text", fontWeight="bold", fontSize=13, dy=alt.ExprRef(expr="datum.offset")
+        type="text",
+        fontWeight="bold",
+        fontSize=13,
+        align=alt.ExprRef(expr=f"{at_zero} ? 'left' : 'center'"),
+        dx=alt.ExprRef(expr=f"{at_zero} ? 6 : 0"),
+        dy=alt.ExprRef(expr="datum.offset"),
     )
     chart.mark = alt.MarkDef(type="circle", size=110)
     return alt.LayerChart(
@@ -205,7 +215,7 @@ def _distribution(data: ReportData, rows: list[dict[str, Any]]) -> alt.LayerChar
                 axis=alt.Axis(
                     values=[-1, -0.5, 0, 0.5, 1],
                     labelExpr="datum.value === 0 ? '0' : format(datum.value, '+.1f')",
-                    gridColor="#e9eef0",
+                    gridColor=_GUIDE,
                     titlePadding=10,
                 ),
             ),
@@ -230,7 +240,7 @@ def _distribution(data: ReportData, rows: list[dict[str, Any]]) -> alt.LayerChar
         .add_params(selection)
     )
     zero = alt.Chart(alt.Data(values=[{"zero": 0}])).encode(x="zero:Q")
-    zero.mark = alt.MarkDef(type="rule", color="#657b84", strokeDash=[4, 4])
+    zero.mark = alt.MarkDef(type="rule", color=_REFERENCE, strokeDash=[4, 4])
     annotations = alt.Chart(alt.Data(values=rows)).encode(y=y, x=alt.value(-110))
     labels = annotations.encode(text="method:N")
     labels.mark = alt.MarkDef(
@@ -238,7 +248,7 @@ def _distribution(data: ReportData, rows: list[dict[str, Any]]) -> alt.LayerChar
     )
     regressions = annotations.encode(text="regressions:N")
     regressions.mark = alt.MarkDef(
-        type="text", align="left", dy=10, fontSize=12, color="#49606b"
+        type="text", align="left", dy=10, fontSize=12, color=_MUTED
     )
     return alt.LayerChart(
         layer=[zero, dots, labels, regressions], width=width, height=80 * len(rows)
@@ -255,7 +265,7 @@ def chart_specs(data: ReportData) -> dict[str, dict[str, Any]]:
         {
             "method": row.label.method_text,
             "regressions": f"{row.losses} regressed",
-            "color": _COLORS.get(row.label.method, _INK),
+            "color": VARIANT_COLORS.get(row.label.method, _INK),
             "quality": row.mean,
             "cost": row.cost_per_1000,
             "latency": row.p50,

@@ -61,6 +61,18 @@ def _latency_text(lead: LatencyLead, variant_count: int) -> tuple[str, str]:
     return value, description
 
 
+def _reranker_difference_text(findings: Findings) -> str:
+    different = findings.significant_reranker_differences
+    if different is None:
+        return ""
+    if different == 0:
+        return " The differences between the rerankers are not significant."
+    return (
+        f" {different} of {findings.reranker_comparisons} comparisons between "
+        "rerankers found a significant difference."
+    )
+
+
 def finding_texts(findings: Findings | None) -> list[tuple[str, str]]:
     """Each key finding as its value and the statement that the data supports."""
     if findings is None:
@@ -75,6 +87,7 @@ def finding_texts(findings: Findings | None) -> list[tuple[str, str]]:
             description += (
                 f" {improved} of {variant_count} rerankers improved significantly."
             )
+    description += _reranker_difference_text(findings)
     texts = [(_span(findings.changes, "+.3f"), description)]
     if findings.headroom_shares:
         texts.append(
@@ -230,6 +243,7 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
     """Render quality per method, paired comparisons, and latency per Run."""
     from jinja2 import Environment, PackageLoader, select_autoescape
 
+    from secondpass.report.charts import VARIANT_COLORS
     from secondpass.variants import bge, cohere, jev
 
     env = Environment(
@@ -254,6 +268,8 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
             VariantName.openrouter_typesafe_jev: jev.MODEL,
         },
         model_labels=_MODEL_LABELS,
+        variant_colors=VARIANT_COLORS,
+        decision_model=VariantName.openrouter_typesafe_jev,
         local_methods={name for name, v in VARIANTS.items() if v.torch_device},
         charts=charts,
         scripts=scripts,

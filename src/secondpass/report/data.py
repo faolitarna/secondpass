@@ -158,12 +158,17 @@ class Findings:
 
     `significant_improvements` counts the Variants that beat local BM25
     significantly. It is `None` unless every Variant has an adjusted p-value.
+    `significant_reranker_differences` counts the comparisons of two Variants
+    that show a significant difference, out of `reranker_comparisons`. It is
+    `None` unless every such comparison has an adjusted p-value.
     `latency` is `None` unless every Variant has a median latency.
     """
 
     variant_count: int
     changes: tuple[float, ...]
     significant_improvements: int | None
+    significant_reranker_differences: int | None
+    reranker_comparisons: int
     headroom_shares: tuple[float, ...]
     latency: LatencyLead | None
     wins: tuple[int, ...]
@@ -385,12 +390,20 @@ class ReportData:
         tested = [
             pair for pair in self.bm25_comparisons if pair.adjusted_p_value is not None
         ]
+        reranker_pairs = self.reranker_comparisons
+        rerankers_tested = bool(reranker_pairs) and all(
+            pair.adjusted_p_value is not None for pair in reranker_pairs
+        )
         return Findings(
             variant_count=len(rows),
             changes=tuple(row.change for row in rows),
             significant_improvements=(
                 self.significant_improvements if len(tested) == len(rows) else None
             ),
+            significant_reranker_differences=(
+                self.significant_reranker_differences if rerankers_tested else None
+            ),
+            reranker_comparisons=len(reranker_pairs),
             headroom_shares=tuple(row.share for row in rows if row.share is not None),
             latency=_latency_lead(rows),
             wins=tuple(row.wins for row in rows),
