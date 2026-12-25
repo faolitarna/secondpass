@@ -14,7 +14,7 @@ from secondpass.variants.catalog import VariantName
 if TYPE_CHECKING:
     from secondpass.report.data import ReportData
 
-VARIANT_COLORS = {
+_VARIANT_COLORS = {
     VariantName.local_bge: "#255ca7",
     VariantName.openrouter_cohere: "#ad4c15",
     VariantName.openrouter_typesafe_jev: "#007563",
@@ -25,15 +25,20 @@ _REFERENCE = "#7a7a78"
 _GUIDE = "#d4d4d2"
 # The README picture for dark themes replaces each dark color with a light one.
 _DARK_THEME_COLORS = {
-    VARIANT_COLORS[VariantName.local_bge]: "#79b0f5",
-    VARIANT_COLORS[VariantName.openrouter_cohere]: "#f0935a",
-    VARIANT_COLORS[VariantName.openrouter_typesafe_jev]: "#3fc1a5",
+    _VARIANT_COLORS[VariantName.local_bge]: "#79b0f5",
+    _VARIANT_COLORS[VariantName.openrouter_cohere]: "#f0935a",
+    _VARIANT_COLORS[VariantName.openrouter_typesafe_jev]: "#3fc1a5",
     _INK: "#f2f2f0",
     _REFERENCE: "#a3a3a0",
     _GUIDE: "#4a4a48",
 }
 # The y position, in pixels, of a label just above the quality chart.
 _LABEL_ABOVE_Y = -15
+
+
+def variant_color(method: str) -> str:
+    """The color that identifies a Variant in every figure of the report."""
+    return _VARIANT_COLORS.get(method, _INK)
 
 
 def _reference_lines(
@@ -265,7 +270,7 @@ def chart_specs(data: ReportData) -> dict[str, dict[str, Any]]:
         {
             "method": row.label.method_text,
             "regressions": f"{row.losses} regressed",
-            "color": VARIANT_COLORS.get(row.label.method, _INK),
+            "color": variant_color(row.label.method),
             "quality": row.mean,
             "cost": row.cost_per_1000,
             "latency": row.p50,

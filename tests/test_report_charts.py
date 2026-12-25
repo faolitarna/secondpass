@@ -57,6 +57,17 @@ def test_efficiency_charts_show_actual_rates_and_skip_unknown_costs() -> None:
     assert not unknown.select("#chart-cost svg")
 
 
+def test_the_label_of_a_free_reranker_starts_right_of_the_axis() -> None:
+    for cost, anchor in ((0.0, "start"), (0.003, "middle")):
+        html = BeautifulSoup(render_report(_report(cost)), "html.parser")
+        labels = [
+            text
+            for text in html.select("#chart-cost svg text")
+            if text.get_text() == "Cohere"
+        ]
+        assert [label["text-anchor"] for label in labels] == [anchor]
+
+
 def test_distribution_preserves_one_signed_difference_per_query() -> None:
     html = BeautifulSoup(render_report(_report()), "html.parser")
     marks = html.select('#chart-distribution svg [aria-label*="Query:"]')

@@ -48,8 +48,8 @@
 <header>
   <div>
     <svg width="32" height="26" viewBox="0 0 32 26" fill="none" aria-hidden="true">
-      <path d="M1 4H9L23 22H31M1 13H31" stroke="#7a7a78" stroke-width="3"/>
-      <path d="M1 22H9L23 4H31" stroke="#111111" stroke-width="4"/>
+      <path d="M1 4H9L23 22H31M1 13H31" style="stroke: var(--steel)" stroke-width="3"/>
+      <path d="M1 22H9L23 4H31" style="stroke: var(--ink)" stroke-width="4"/>
     </svg>
     <b>secondpass</b><a href="#appendix">Appendix ↓</a>
   </div>
@@ -78,7 +78,7 @@
       <h2 id="setup-heading">Experimental setup</h2>
       <p>For each TREC query, local BM25 searches MS MARCO. We score the original
         ranking and each reranked version against the same relevance grades.</p>
-      {% if decision_model in variants|map(attribute="label.method") %}
+      {% if decision_model_variant in variants|map(attribute="label.method") %}
       <p>Jev is a decision model. It answers different kinds of questions about a text
         and gives each answer a probability. We include it to test whether a decision model
         can replace a dedicated reranker, which only scores relevance.</p>
@@ -86,6 +86,8 @@
     </div>
     {% set row_height = 64 %}
     {% set box_height = 50 %}
+    {% set half_box = box_height // 2 %}
+    {% set first_row = half_box + 2 %}
     {% set diagram_height = variants|length * row_height + box_height + 4 %}
     {% set midpoint = diagram_height // 2 %}
     <figure class="pipeline">
@@ -98,29 +100,29 @@
           We evaluate the top ten in each ranking with {{ ndcg }}.</desc>
         <path class="pipeline-paths" d="M 150 {{ midpoint }} H 196 M 564 {{ midpoint }} H 598
         {%- for branch in range(variants|length + 1) %}
-          {% set y = 27 + branch * row_height %}
+          {% set y = first_row + branch * row_height %}
           M 194.5 {{ midpoint }} V {{ y }} H 228 M 520 {{ y }} H 565.5 V {{ midpoint }}
         {%- endfor %}" />
         <path class="pipeline-arrow" d="M 610 {{ midpoint }} l -13 -8 v 16 z
         {%- for branch in range(variants|length + 1) %}
-          M 240 {{ 27 + branch * row_height }} l -13 -8 v 16 z
+          M 240 {{ first_row + branch * row_height }} l -13 -8 v 16 z
         {%- endfor %}" />
         <g class="pipeline-box">
-          <rect x="0" y="{{ midpoint - 25 }}" width="150" height="{{ box_height }}" />
-          <rect x="240" y="2" width="280" height="{{ box_height }}" />
-          <rect x="610" y="{{ midpoint - 25 }}" width="150" height="{{ box_height }}" />
+          <rect x="0" y="{{ midpoint - half_box }}" width="150" height="{{ box_height }}" />
+          <rect x="240" y="{{ first_row - half_box }}" width="280" height="{{ box_height }}" />
+          <rect x="610" y="{{ midpoint - half_box }}" width="150" height="{{ box_height }}" />
         </g>
         {% for v in variants %}
-        <rect class="pipeline-reranker" fill="{{ variant_colors.get(v.label.method, '#111111') }}"
-              x="240" y="{{ 2 + loop.index * row_height }}" width="280" height="{{ box_height }}" />
+        <rect class="pipeline-reranker" fill="{{ variant_color(v.label.method) }}"
+              x="240" y="{{ first_row - half_box + loop.index * row_height }}" width="280" height="{{ box_height }}" />
         {% endfor %}
         <g text-anchor="middle" aria-hidden="true">
           <text x="75" y="{{ midpoint - 3 }}">Local BM25</text>
           <text class="pipeline-detail" x="75" y="{{ midpoint + 16 }}">100 candidates</text>
-          <text x="380" y="24">Original order</text>
-          <text class="pipeline-detail" x="380" y="43">Baseline</text>
+          <text x="380" y="{{ first_row - 3 }}">Original order</text>
+          <text class="pipeline-detail" x="380" y="{{ first_row + 16 }}">Baseline</text>
           {% for v in variants %}
-          {% set y = 27 + loop.index * row_height %}
+          {% set y = first_row + loop.index * row_height %}
           <text class="pipeline-on-color" x="380" y="{{ y - 3 }}">{{ model_labels.get(v.label.method, v.label.method_text) }}</text>
           <text class="pipeline-detail pipeline-on-color" x="380" y="{{ y + 16 }}">{{ run_context(v, local_methods) }}</text>
           {% endfor %}
@@ -134,7 +136,7 @@
         <ul class="pipeline-rankings" aria-label="Rankings of the same candidates">
           <li><strong>Original order</strong><span>Baseline</span></li>
           {% for v in variants %}
-          <li class="pipeline-reranker" style="background: {{ variant_colors.get(v.label.method, '#111111') }}"><strong>{{ model_labels.get(v.label.method, v.label.method_text) }}</strong><span>{{ run_context(v, local_methods) }}</span></li>
+          <li class="pipeline-reranker" style="background: {{ variant_color(v.label.method) }}"><strong>{{ model_labels.get(v.label.method, v.label.method_text) }}</strong><span>{{ run_context(v, local_methods) }}</span></li>
           {% endfor %}
         </ul>
         <div class="pipeline-down" aria-hidden="true">↓</div>

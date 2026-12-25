@@ -243,7 +243,7 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
     """Render quality per method, paired comparisons, and latency per Run."""
     from jinja2 import Environment, PackageLoader, select_autoescape
 
-    from secondpass.report.charts import VARIANT_COLORS
+    from secondpass.report.charts import variant_color
     from secondpass.variants import bge, cohere, jev
 
     env = Environment(
@@ -268,8 +268,8 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
             VariantName.openrouter_typesafe_jev: jev.MODEL,
         },
         model_labels=_MODEL_LABELS,
-        variant_colors=VARIANT_COLORS,
-        decision_model=VariantName.openrouter_typesafe_jev,
+        variant_color=variant_color,
+        decision_model_variant=VariantName.openrouter_typesafe_jev,
         local_methods={name for name, v in VARIANTS.items() if v.torch_device},
         charts=charts,
         scripts=scripts,
