@@ -43,6 +43,7 @@ p { margin: 12px 0; }
   font: italic clamp(20px, 2vw, 24px)/1.4 var(--serif);
   margin-top: 18px;
 }
+.byline { font: 16px/1.45 var(--sans); }
 .tag {
   color: var(--muted);
   font: 600 13px var(--sans);
@@ -199,6 +200,8 @@ tbody tr:hover { background: var(--light-concrete); }
 .key { background: var(--concrete); color: var(--ink); padding: 1px 6px; }
 .up { color: var(--better); font-weight: 600; }
 .down { color: var(--worse); font-weight: 600; }
+.options thead th { white-space: nowrap; }
+.options :is(th, td):nth-child(2) { text-align: left; white-space: normal; min-width: 150px; }
 .spread table { margin-top: 0; }
 .spread h3 + .table-scroll { margin-top: 8px; }
 .example {

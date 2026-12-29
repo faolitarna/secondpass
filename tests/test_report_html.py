@@ -15,6 +15,8 @@ from secondpass.report.evaluate import Evaluation, RunDetails, evaluate
 from secondpass.report.latency import Latency, LatencyRow, latency_of
 from secondpass.report.render import (
     KeyNumber,
+    conclusion,
+    experiment_month,
     key_numbers,
     render_report,
     significance_summary,
@@ -320,3 +322,45 @@ def test_a_report_with_only_jev_claims_no_tests_and_no_other_rerankers() -> None
     assert "The test results are not available" in note.get_text()
     assert "Holm-adjusted" not in note.get_text()
     assert not page.select(".matrix .better, .matrix .worse")
+
+
+def _measured(name: VariantName, seconds: float, cost: float) -> LatencyRow:
+    attempts = [
+        Attempt(q, seconds, "ok", Usage(cost), {}, "2026-12-18T20:00:00+00:00")
+        for q in ("a", "b")
+    ]
+    return LatencyRow(name, latency_of(attempts), None, cost)
+
+
+def test_the_conclusion_appears_only_when_the_results_support_its_text() -> None:
+    hit = [ScoredCandidate("d", 1.0)]
+    queries = ["a", "b"]
+    evaluation = evaluate(
+        {
+            LOCAL_RUN_NAME: dict.fromkeys(queries, [ScoredCandidate("x", 2.0), *hit]),
+            **{name: dict.fromkeys(queries, hit) for name in VariantName},
+        },
+        [(q, "d", 3) for q in queries],
+        "development",
+        queries,
+        run_details={name: RunDetails(name, 1) for name in VariantName},
+    )
+    bge = _measured(VariantName.local_bge, 2.0, 0.0)
+    cohere = _measured(VariantName.openrouter_cohere, 0.5, 0.001)
+    jev = _measured(VariantName.openrouter_typesafe_jev, 0.3, 0.002)
+    data = ReportData(evaluation, (bge, cohere, jev))
+
+    found = conclusion(data)
+    assert found is not None
+    assert (found.lowest_p50, found.highest_p50) == (0.3, 2.0)
+    assert [option.cost_per_1000 for option in found.options] == [0, 0, 0.5, 1]
+    assert experiment_month(data) == "December 2026"
+    page = BeautifulSoup(render_report(data), "html.parser")
+    section = page.select_one("#conclusion")
+    assert section is not None
+    assert "an extra 0.30 to 2.00 seconds" in " ".join(section.get_text().split())
+
+    slow_jev = _measured(VariantName.openrouter_typesafe_jev, 0.9, 0.002)
+    assert conclusion(ReportData(evaluation, (bge, cohere, slow_jev))) is None
+    assert conclusion(ReportData(evaluation, ())) is None
+    assert experiment_month(ReportData(evaluation, ())) == ""

@@ -1,6 +1,7 @@
 """Write the HTML report: the text and the layout of what `data` calculates."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from secondpass.first_stage.retrieve import FIRST_STAGE_RUN_NAMES
@@ -26,6 +27,12 @@ _MODEL_LABELS = {
     VariantName.local_bge: "BGE Reranker v2 M3",
     VariantName.openrouter_cohere: "Cohere Rerank 5 Pro",
     VariantName.openrouter_typesafe_jev: "TypeSafe Jev 1.14",
+}
+
+_GOOD_FITS = {
+    VariantName.local_bge: "Data must stay on your machine",
+    VariantName.openrouter_cohere: "Cost matters more than latency",
+    VariantName.openrouter_typesafe_jev: "Latency matters more than cost",
 }
 
 _COUNT_WORDS = {1: "One", 2: "Two", 3: "Three"}
@@ -98,6 +105,78 @@ def significance_summary(findings: Findings | None) -> str:
         f"{text} {different} of {findings.reranker_comparisons} comparisons between "
         "rerankers found a significant difference."
     )
+
+
+@dataclass(frozen=True)
+class Option:
+    """One row of the conclusion: a method, when it fits and what it measured."""
+
+    name: str
+    good_fit: str
+    quality: float
+    cost_per_1000: float | None
+    p50: float | None
+
+
+@dataclass(frozen=True)
+class Conclusion:
+    """The options, and the range of the median latency that reranking adds."""
+
+    options: tuple[Option, ...]
+    lowest_p50: float
+    highest_p50: float
+
+
+def conclusion(data: ReportData) -> Conclusion | None:
+    """The answer to the report's title, `None` when the results do not support it.
+
+    The text of the conclusion is written for one outcome: every reranker is
+    significantly better than BM25 and closes more than half of the gap to the
+    oracle, no reranker is significantly better than another, Cohere is the cheaper
+    API and Jev the faster one. Another outcome needs another text.
+    """
+    findings = data.findings
+    rows = {row.label.method: row for row in data.variants}
+    if findings is None or rows.keys() != _GOOD_FITS.keys():
+        return None
+    fastest = findings.latency.leaders if findings.latency else ()
+    cheapest_api = findings.api_cost.leaders if findings.api_cost else ()
+    is_supported = (
+        findings.significant_improvements == len(rows)
+        and findings.significant_reranker_differences == 0
+        and all(row.share is not None and row.share > 0.5 for row in rows.values())
+        and fastest == (RunLabel(VariantName.openrouter_typesafe_jev),)
+        and cheapest_api == (RunLabel(VariantName.openrouter_cohere),)
+    )
+    if not is_supported:
+        return None
+    medians = [row.p50 for row in rows.values() if row.p50 is not None]
+    baseline = Option(
+        "BM25 alone", "No added latency is acceptable", findings.baseline, 0.0, None
+    )
+    rerankers = (
+        Option(
+            _MODEL_LABELS[method],
+            good_fit,
+            rows[method].mean,
+            rows[method].cost_per_1000,
+            rows[method].p50,
+        )
+        for method, good_fit in _GOOD_FITS.items()
+    )
+    return Conclusion((baseline, *rerankers), min(medians), max(medians))
+
+
+def experiment_month(data: ReportData) -> str:
+    """The month of the last Run, empty when no Run has a start time."""
+    starts = [
+        row.latency.last_started_at
+        for row in data.latency_rows
+        if row.latency.last_started_at is not None
+    ]
+    if not starts:
+        return ""
+    return f"{datetime.fromisoformat(max(starts)):%B %Y}"
 
 
 @dataclass(frozen=True)
@@ -270,6 +349,8 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
         variants=data.variants,
         reranker_count=_COUNT_WORDS.get(len(data.variants), len(data.variants)),
         key_numbers=key_numbers(data.findings),
+        conclusion=conclusion(data),
+        experiment_month=experiment_month(data),
         significance_summary=significance_summary(data.findings),
         comparison_matrix=data.comparison_matrix,
         ndcg=NDCG,

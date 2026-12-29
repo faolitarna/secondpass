@@ -57,11 +57,14 @@
   <p class="lead">{{ reranker_count }} {{ "reranker reorders" if variants|length == 1 else "rerankers reorder" }} the same 100 search results
     for {{ query_count }} {{ "query" if query_count == 1 else "queries" }} from TREC DL 2019 and 2020.
     The report compares ranking quality, API cost and latency.</p>
+  <p class="byline">By Szymon Kramarczyk{% if experiment_month %} · {{ experiment_month }}{% endif %} ·
+    <a href="https://github.com/faolitarna/secondpass">Code, data and method on GitHub</a></p>
   <nav aria-label="Report sections">
     <a href="#gain">Quality</a><a href="#cost">Cost &amp; latency</a>
     <a href="#consistency">Consistency</a><a href="#reliability">Reliability</a>
     <a href="#limits">Limits</a>
     {% if examples %}<a href="#examples">Examples</a>{% endif %}
+    {% if conclusion %}<a href="#conclusion">Conclusion</a>{% endif %}
   </nav>
 
   <dl class="findings" aria-label="Key findings">
@@ -362,6 +365,41 @@
     </div>
     {% endif %}
     {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if conclusion %}
+  <section id="conclusion" class="spread">
+    <div class="section-text">
+      <h2>Which option fits which need?</h2>
+      <p>Reranking pays off when an application can wait an extra {{ "%.2f"|format(conclusion.lowest_p50) }}
+        to {{ "%.2f"|format(conclusion.highest_p50) }} seconds per query. Every reranker closed more than half
+        of the gap between BM25 and the best possible order.</p>
+      <p>The tests found no significant quality difference between the rerankers.
+        Cost, latency and data location decide.</p>
+      <p>In this test, Jev shows that a decision model can replace a dedicated reranker.
+        A larger test could still show a small difference.</p>
+    </div>
+    <div>
+      <div class="table-scroll" tabindex="0">
+        <table class="options">
+          <thead><tr><th>Option</th><th>Good fit</th><th>{{ ndcg }}</th><th>API cost per 1,000 queries</th><th>Median latency</th></tr></thead>
+          <tbody>
+          {% for option in conclusion.options %}
+            <tr>
+              <th scope="row">{{ option.name }}</th>
+              <td>{{ option.good_fit }}</td>
+              <td>{{ "%.3f"|format(option.quality) }}</td>
+              <td>{% if option.cost_per_1000 is none %}unknown{% else %}{{ "$%.2f"|format(option.cost_per_1000) if option.cost_per_1000 else "$0" }}{% endif %}</td>
+              <td>{{ "%.2f s"|format(option.p50) if option.p50 is not none else "not compared" }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="note">The test used {{ query_count }} queries and short English web texts.
+        BGE ran on an Apple M1 Pro laptop. The API latency includes the network.</p>
     </div>
   </section>
   {% endif %}

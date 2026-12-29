@@ -153,6 +153,7 @@ p { margin: 12px 0; }
   font: italic clamp(20px, 2vw, 24px)/1.4 var(--serif);
   margin-top: 18px;
 }
+.byline { font: 16px/1.45 var(--sans); }
 .tag {
   color: var(--muted);
   font: 600 13px var(--sans);
@@ -309,6 +310,8 @@ tbody tr:hover { background: var(--light-concrete); }
 .key { background: var(--concrete); color: var(--ink); padding: 1px 6px; }
 .up { color: var(--better); font-weight: 600; }
 .down { color: var(--worse); font-weight: 600; }
+.options thead th { white-space: nowrap; }
+.options :is(th, td):nth-child(2) { text-align: left; white-space: normal; min-width: 150px; }
 .spread table { margin-top: 0; }
 .spread h3 + .table-scroll { margin-top: 8px; }
 .example {
@@ -398,11 +401,13 @@ dd { margin: 0 0 12px; overflow-wrap: anywhere; }
   <p class="lead">Three rerankers reorder the same 100 search results
     for 97 queries from TREC DL 2019 and 2020.
     The report compares ranking quality, API cost and latency.</p>
+  <p class="byline">By Szymon Kramarczyk · December 2026 ·
+    <a href="https://github.com/faolitarna/secondpass">Code, data and method on GitHub</a></p>
   <nav aria-label="Report sections">
     <a href="#gain">Quality</a><a href="#cost">Cost &amp; latency</a>
     <a href="#consistency">Consistency</a><a href="#reliability">Reliability</a>
     <a href="#limits">Limits</a>
-<a href="#examples">Examples</a>  </nav>
+<a href="#examples">Examples</a><a href="#conclusion">Conclusion</a>  </nav>
 
   <dl class="findings" aria-label="Key findings">
     <div>
@@ -685,6 +690,58 @@ BGE Reranker v2 M3 (Local
         </table>
       </div>
     </details>
+    </div>
+  </section>
+
+  <section id="conclusion" class="spread">
+    <div class="section-text">
+      <h2>Which option fits which need?</h2>
+      <p>Reranking pays off when an application can wait an extra 0.35
+        to 2.48 seconds per query. Every reranker closed more than half
+        of the gap between BM25 and the best possible order.</p>
+      <p>The tests found no significant quality difference between the rerankers.
+        Cost, latency and data location decide.</p>
+      <p>In this test, Jev shows that a decision model can replace a dedicated reranker.
+        A larger test could still show a small difference.</p>
+    </div>
+    <div>
+      <div class="table-scroll" tabindex="0">
+        <table class="options">
+          <thead><tr><th>Option</th><th>Good fit</th><th>nDCG@10</th><th>API cost per 1,000 queries</th><th>Median latency</th></tr></thead>
+          <tbody>
+            <tr>
+              <th scope="row">BM25 alone</th>
+              <td>No added latency is acceptable</td>
+              <td>0.493</td>
+              <td>$0</td>
+              <td>not compared</td>
+            </tr>
+            <tr>
+              <th scope="row">BGE Reranker v2 M3</th>
+              <td>Data must stay on your machine</td>
+              <td>0.710</td>
+              <td>$0</td>
+              <td>2.48 s</td>
+            </tr>
+            <tr>
+              <th scope="row">Cohere Rerank 5 Pro</th>
+              <td>Cost matters more than latency</td>
+              <td>0.729</td>
+              <td>$0.44</td>
+              <td>0.52 s</td>
+            </tr>
+            <tr>
+              <th scope="row">TypeSafe Jev 1.14</th>
+              <td>Latency matters more than cost</td>
+              <td>0.726</td>
+              <td>$0.61</td>
+              <td>0.35 s</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">The test used 97 queries and short English web texts.
+        BGE ran on an Apple M1 Pro laptop. The API latency includes the network.</p>
     </div>
   </section>
 
