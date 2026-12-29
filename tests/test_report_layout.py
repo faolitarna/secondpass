@@ -30,12 +30,10 @@ def test_query_outcomes_without_cost_or_latency() -> None:
     assert labels.count("Cohere") == 1
     assert labels.count("0 regressed") == 1
     assert not consistency.select("table")
-    assert [cell.get_text(strip=True) for cell in page.select("#cost tbody td")] == [
-        "1.000",
-        "unknown",
-        "—",
-        "—",
-    ]
+    cost = page.select_one("#cost")
+    assert cost is not None
+    assert "No cost data available." in cost.get_text()
+    assert "No warm timings available." in cost.get_text()
 
 
 def test_report_explains_how_to_read_grade_and_rank_changes() -> None:

@@ -344,9 +344,6 @@ summary { cursor: pointer; font: 600 17px var(--sans); }
 .appendix-part summary { padding: 12px 0; font-size: 16px; }
 .appendix-part details[open] { padding-bottom: 18px; }
 .appendix tbody tr:hover, .comparison-group { background: var(--concrete); }
-.evidence-details { margin-top: 14px; }
-.evidence-details > summary { padding-block: 4px; }
-.evidence-details[open] > summary { margin-bottom: 8px; }
 dl { font: 16px var(--sans); }
 dd { margin: 0 0 12px; overflow-wrap: anywhere; }
 @media (max-width: 1050px) {
@@ -498,9 +495,7 @@ BGE Reranker v2 M3 (Local
   <section id="gain" class="spread">
     <div class="section-text">
       <h2>How much does reranking improve retrieval quality?</h2>
-      <p>Every reranker improved mean ranking quality over local BM25.
-        The gap between rerankers was smaller than the smallest gain over BM25.
-</p>
+      <p>Every reranker closed 55% to 60% of the gap between BM25 and the best possible order.</p>
     </div>
     <figure>
       <p class="chart-scroll-hint">Scroll sideways to see the full chart.</p>
@@ -528,38 +523,6 @@ BGE Reranker v2 M3 (Local
 <div role="img" aria-label="Mean nDCG@10 against median latency: BGE reranker 0.710 at 2.479 s, Cohere 0.729 at 0.520 s, Jev 0.726 at 0.348 s."><div class="chart" id="chart-latency"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="marks" width="367" height="253" viewBox="0 0 367 253"><rect width="367" height="253" fill="white"/><g fill="none" stroke-miterlimit="10" transform="translate(62,19)"><g class="mark-group role-frame root" role="graphics-object" aria-roledescription="group mark container"><g transform="translate(0,0)"><path class="background" aria-hidden="true" d="M0,0h255v190h-255Z"/><g><g class="mark-group role-axis" aria-hidden="true"><g transform="translate(0.5,190.5)"><path class="background" aria-hidden="true" d="M0,0h0v0h0Z" pointer-events="none"/><g><g class="mark-rule role-axis-grid" pointer-events="none"><line transform="translate(0,-190)" x2="0" y2="190" stroke="#d4d4d2" stroke-width="1" opacity="1"/><line transform="translate(49,-190)" x2="0" y2="190" stroke="#d4d4d2" stroke-width="1" opacity="1"/><line transform="translate(98,-190)" x2="0" y2="190" stroke="#d4d4d2" stroke-width="1" opacity="1"/><line transform="translate(147,-190)" x2="0" y2="190" stroke="#d4d4d2" stroke-width="1" opacity="1"/><line transform="translate(196,-190)" x2="0" y2="190" stroke="#d4d4d2" stroke-width="1" opacity="1"/><line transform="translate(245,-190)" x2="0" y2="190" stroke="#d4d4d2" stroke-width="1" opacity="1"/></g></g><path class="foreground" aria-hidden="true" d="" pointer-events="none" display="none"/></g></g><g class="mark-group role-axis" aria-hidden="true"><g transform="translate(0.5,0.5)"><path class="background" aria-hidden="true" d="M0,0h0v0h0Z" pointer-events="none"/><g><g class="mark-rule role-axis-grid" pointer-events="none"><line transform="translate(0,190)" x2="255" y2="0" stroke="#d4d4d2" stroke-width="1" opacity="1"/><line transform="translate(0,157)" x2="255" y2="0" stroke="#d4d4d2" stroke-width="1" opacity="1"/><line transform="translate(0,124)" x2="255" y2="0" stroke="#d4d4d2" stroke-width="1" opacity="1"/><line transform="translate(0,91)" x2="255" y2="0" stroke="#d4d4d2" stroke-width="1" opacity="1"/><line transform="translate(0,59)" x2="255" y2="0" stroke="#d4d4d2" stroke-width="1" opacity="1"/><line transform="translate(0,26)" x2="255" y2="0" stroke="#d4d4d2" stroke-width="1" opacity="1"/></g></g><path class="foreground" aria-hidden="true" d="" pointer-events="none" display="none"/></g></g><g class="mark-group role-axis" role="graphics-symbol" aria-roledescription="axis" aria-label="X-axis titled 'Seconds per query' for a linear scale with values from 0 to 2.6"><g transform="translate(0.5,190.5)"><path class="background" aria-hidden="true" d="M0,0h0v0h0Z" pointer-events="none"/><g><g class="mark-rule role-axis-tick" pointer-events="none"><line transform="translate(0,0)" x2="0" y2="5" stroke="#888" stroke-width="1" opacity="1"/><line transform="translate(49,0)" x2="0" y2="5" stroke="#888" stroke-width="1" opacity="1"/><line transform="translate(98,0)" x2="0" y2="5" stroke="#888" stroke-width="1" opacity="1"/><line transform="translate(147,0)" x2="0" y2="5" stroke="#888" stroke-width="1" opacity="1"/><line transform="translate(196,0)" x2="0" y2="5" stroke="#888" stroke-width="1" opacity="1"/><line transform="translate(245,0)" x2="0" y2="5" stroke="#888" stroke-width="1" opacity="1"/></g><g class="mark-text role-axis-label" pointer-events="none"><text text-anchor="start" transform="translate(0,16)" font-family="sans-serif" font-size="12px" fill="#111111" opacity="1">0</text><text text-anchor="middle" transform="translate(49.03846153846153,16)" font-family="sans-serif" font-size="12px" fill="#111111" opacity="1">0.5</text><text text-anchor="middle" transform="translate(98.07692307692307,16)" font-family="sans-serif" font-size="12px" fill="#111111" opacity="1">1</text><text text-anchor="middle" transform="translate(147.1153846153846,16)" font-family="sans-serif" font-size="12px" fill="#111111" opacity="1">1.5</text><text text-anchor="middle" transform="translate(196.15384615384613,16)" font-family="sans-serif" font-size="12px" fill="#111111" opacity="1">2</text><text text-anchor="middle" transform="translate(245.19230769230768,16)" font-family="sans-serif" font-size="12px" fill="#111111" opacity="1">2.5</text></g><g class="mark-text role-axis-title" pointer-events="none"><text text-anchor="middle" transform="translate(127.5,31)" font-family="sans-serif" font-size="11px" font-weight="bold" fill="#111111" opacity="1">Seconds per query</text></g></g><path class="foreground" aria-hidden="true" d="" pointer-events="none" display="none"/></g></g><g class="mark-group role-axis" role="graphics-symbol" aria-roledescription="axis" aria-label="Y-axis titled 'nDCG@10' for a linear scale with values from 0.705 to 0.734"><g transform="translate(0.5,0.5)"><path class="background" aria-hidden="true" d="M0,0h0v0h0Z" pointer-events="none"/><g><g class="mark-rule role-axis-tick" pointer-events="none"><line transform="translate(0,190)" x2="-5" y2="0" stroke="#888" stroke-width="1" opacity="1"/><line transform="translate(0,157)" x2="-5" y2="0" stroke="#888" stroke-width="1" opacity="1"/><line transform="translate(0,124)" x2="-5" y2="0" stroke="#888" stroke-width="1" opacity="1"/><line transform="translate(0,91)" x2="-5" y2="0" stroke="#888" stroke-width="1" opacity="1"/><line transform="translate(0,59)" x2="-5" y2="0" stroke="#888" stroke-width="1" opacity="1"/><line transform="translate(0,26)" x2="-5" y2="0" stroke="#888" stroke-width="1" opacity="1"/></g><g class="mark-text role-axis-label" pointer-events="none"><text text-anchor="end" transform="translate(-7,193.83030701634817)" font-family="sans-serif" font-size="12px" fill="#111111" opacity="1">0.705</text><text text-anchor="end" transform="translate(-7,161.02612088581697)" font-family="sans-serif" font-size="12px" fill="#111111" opacity="1">0.710</text><text text-anchor="end" transform="translate(-7,128.22193475528576)" font-family="sans-serif" font-size="12px" fill="#111111" opacity="1">0.715</text><text text-anchor="end" transform="translate(-7,95.41774862475457)" font-family="sans-serif" font-size="12px" fill="#111111" opacity="1">0.720</text><text text-anchor="end" transform="translate(-7,62.61356249422336)" font-family="sans-serif" font-size="12px" fill="#111111" opacity="1">0.725</text><text text-anchor="end" transform="translate(-7,29.80937636369216)" font-family="sans-serif" font-size="12px" fill="#111111" opacity="1">0.730</text></g><g class="mark-text role-axis-title" pointer-events="none"><text text-anchor="middle" transform="translate(-41.029296875,95) rotate(-90) translate(0,-2)" font-family="sans-serif" font-size="11px" font-weight="bold" fill="#111111" opacity="1">nDCG@10</text></g></g><path class="foreground" aria-hidden="true" d="" pointer-events="none" display="none"/></g></g><g class="mark-symbol role-mark layer_0_marks" role="graphics-object" aria-roledescription="symbol mark container"><path aria-label="Seconds per query: 2.47925; nDCG@10: 0.710; color: #255ca7; Method: BGE reranker; Median latency (s): 2.479" role="graphics-symbol" aria-roledescription="circle" transform="translate(243.1576712736457,157.1958138694688)" d="M5.244,0A5.244,5.244,0,1,1,-5.244,0A5.244,5.244,0,1,1,5.244,0" fill="#255ca7" stroke-width="2" opacity="1"/><path aria-label="Seconds per query: 0.519674; nDCG@10: 0.729; color: #ad4c15; Method: Cohere; Median latency (s): 0.520" role="graphics-symbol" aria-roledescription="circle" transform="translate(50.96800039371793,32.80418613053121)" d="M5.244,0A5.244,5.244,0,1,1,-5.244,0A5.244,5.244,0,1,1,5.244,0" fill="#ad4c15" stroke-width="2" opacity="1"/><path aria-label="Seconds per query: 0.348081; nDCG@10: 0.726; color: #007563; Method: Jev; Median latency (s): 0.348" role="graphics-symbol" aria-roledescription="circle" transform="translate(34.138668493463996,53.76027424936513)" d="M5.244,0A5.244,5.244,0,1,1,-5.244,0A5.244,5.244,0,1,1,5.244,0" fill="#007563" stroke-width="2" opacity="1"/></g><g class="mark-text role-mark layer_1_marks" role="graphics-object" aria-roledescription="text mark container"><text aria-label="Seconds per query: 2.47925; nDCG@10: 0.710; color: #255ca7; method: BGE reranker; Method: BGE reranker; Median latency (s): 2.479" role="graphics-symbol" aria-roledescription="text mark" text-anchor="middle" transform="translate(243.1576712736457,144.1958138694688)" font-family="sans-serif" font-size="13px" font-weight="bold" fill="#255ca7" opacity="1">BGE reranker</text><text aria-label="Seconds per query: 0.519674; nDCG@10: 0.729; color: #ad4c15; method: Cohere; Method: Cohere; Median latency (s): 0.520" role="graphics-symbol" aria-roledescription="text mark" text-anchor="middle" transform="translate(50.96800039371793,19.804186130531207)" font-family="sans-serif" font-size="13px" font-weight="bold" fill="#ad4c15" opacity="1">Cohere</text><text aria-label="Seconds per query: 0.348081; nDCG@10: 0.726; color: #007563; method: Jev; Method: Jev; Median latency (s): 0.348" role="graphics-symbol" aria-roledescription="text mark" text-anchor="middle" transform="translate(34.138668493463996,74.76027424936512)" font-family="sans-serif" font-size="13px" font-weight="bold" fill="#007563" opacity="1">Jev</text></g></g><path class="foreground" aria-hidden="true" d="" display="none"/></g></g></g></svg></div></div>        </figure>
       </div>
       <p class="note evidence-caption">The plots share a zoomed quality scale.</p>
-      <details class="evidence-details">
-      <summary>Exact cost and latency, including p95</summary>
-      <div class="table-scroll" tabindex="0">
-        <table>
-          <thead><tr><th>Method</th><th>nDCG@10</th><th>USD / 1,000</th><th>p50 (s)</th><th>p95 (s)</th></tr></thead>
-          <tbody>
-            <tr>
-              <th scope="row"><span title="local-baai-bge-reranker-v2-m3">BGE reranker</span></th>
-              <td>0.710</td>
-              <td>0.00</td>
-              <td>2.479</td>
-              <td>3.045</td>
-            </tr>
-            <tr>
-              <th scope="row"><span title="openrouter-cohere-rerank-5-pro">Cohere</span></th>
-              <td>0.729</td>
-              <td>0.44</td>
-              <td>0.520</td>
-              <td>0.630</td>
-            </tr>
-            <tr>
-              <th scope="row"><span title="openrouter-typesafe-jev-1.14">Jev</span></th>
-              <td>0.726</td>
-              <td>0.61</td>
-              <td>0.348</td>
-              <td>0.461</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="note">p50 is the median. About 95% of calls finished within the p95 time.</p>
-      </details>
     </div>
   </section>
 
@@ -630,13 +593,12 @@ BGE Reranker v2 M3 (Local
   <section id="limits" class="spread">
     <div class="section-text">
       <h2>What limits further improvement?</h2>
-      <p>Local BM25 retrieved 53.8% of known relevant documents on average. Reranking can improve the order of the candidates BM25 found.</p>
+      <p>Local BM25 retrieved 53.8% of known relevant documents on average.</p>
     </div>
     <div class="section-text">
       <p>The best possible order of these candidates scores 0.887 nDCG@10.
         No reranker of the same candidates can score higher. To go further, the first stage must find more relevant documents.</p>
-      <p class="note">Recall@100 counts grades 2 and 3 as relevant. Missing grades contribute zero gain, so unjudged documents can hide real improvements.
-        <a href="#coverage">Appendix A3</a> compares both BM25 sources and the share of possible gain each reranker closed.</p>
+      <p class="note"><a href="#coverage">Appendix A3</a> compares both BM25 sources and the share of possible gain each reranker closed.</p>
     </div>
   </section>
 
@@ -699,10 +661,8 @@ BGE Reranker v2 M3 (Local
     <div class="section-text">
       <h2>Which option fits which need?</h2>
       <p>Reranking pays off when an application can wait an extra 0.35
-        to 2.48 seconds per query. Every reranker closed more than half
-        of the gap between BM25 and the best possible order.</p>
-      <p>The tests found no significant quality difference between the rerankers.
-        Cost, latency and data location decide.</p>
+        to 2.48 seconds per query.</p>
+      <p>No reranker was significantly better than another, so cost, latency and data location decide.</p>
       <p>In this test, Jev shows that a decision model can replace a dedicated reranker.
         A larger test could still show a small difference.</p>
     </div>
@@ -762,7 +722,8 @@ BGE Reranker v2 M3 (Local
     <p class="note">The share of headroom closed is the sum of changes from BM25 divided by the sum of gaps from BM25 to the oracle.
       It is undefined when the total gap is zero.</p>
     <p class="note">API cost per 1,000 queries includes billed retries and uses completed query executions.
-      p50 and p95 pool the successful call times across completed runs.
+      p50 is the median. About 95% of calls finished within the p95 time.
+      Each median in the main report pools the successful call times across completed runs.
       The timing excludes the first call of each run, retry delays and model loading.</p>
     </details>
     </section>
@@ -869,7 +830,7 @@ BGE Reranker v2 M3 (Local
         </tbody>
       </table>
     </div>
-    <p class="note">Recall@100 counts grades 2 and 3 as relevant. Missing grades contribute zero gain.
+    <p class="note">Recall@100 counts grades 2 and 3 as relevant. Missing grades contribute zero gain, so unjudged documents can hide real improvements.
       Judged@10 in A2 shows how many top-ten positions have grades.</p>
     <h3>Share of possible gain by reranker</h3>
     <div class="table-scroll" tabindex="0">

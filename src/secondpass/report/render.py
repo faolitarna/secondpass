@@ -131,9 +131,9 @@ def conclusion(data: ReportData) -> Conclusion | None:
     """The answer to the report's title, `None` when the results do not support it.
 
     The text of the conclusion is written for one outcome: every reranker is
-    significantly better than BM25 and closes more than half of the gap to the
-    oracle, no reranker is significantly better than another, Cohere is the cheaper
-    API and Jev the faster one. Another outcome needs another text.
+    significantly better than BM25, no reranker is significantly better than another,
+    Cohere is the cheaper API and Jev has the lowest latency. Another outcome needs
+    another text.
     """
     findings = data.findings
     rows = {row.label.method: row for row in data.variants}
@@ -144,7 +144,6 @@ def conclusion(data: ReportData) -> Conclusion | None:
     is_supported = (
         findings.significant_improvements == len(rows)
         and findings.significant_reranker_differences == 0
-        and all(row.share is not None and row.share > 0.5 for row in rows.values())
         and fastest == (RunLabel(VariantName.openrouter_typesafe_jev),)
         and cheapest_api == (RunLabel(VariantName.openrouter_cohere),)
     )

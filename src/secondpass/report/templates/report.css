@@ -234,9 +234,6 @@ summary { cursor: pointer; font: 600 17px var(--sans); }
 .appendix-part summary { padding: 12px 0; font-size: 16px; }
 .appendix-part details[open] { padding-bottom: 18px; }
 .appendix tbody tr:hover, .comparison-group { background: var(--concrete); }
-.evidence-details { margin-top: 14px; }
-.evidence-details > summary { padding-block: 4px; }
-.evidence-details[open] > summary { margin-bottom: 8px; }
 dl { font: 16px var(--sans); }
 dd { margin: 0 0 12px; overflow-wrap: anywhere; }
 @media (max-width: 1050px) {

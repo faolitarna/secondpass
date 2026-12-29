@@ -158,11 +158,13 @@
       <h2>How much does reranking improve retrieval quality?</h2>
       {% set improved = variants|selectattr("change", "gt", 0)|list|length %}
       {% if improved == variants|length and variants|length > 1 %}
-      {% set gains = variants|map(attribute="change")|list %}
-      <p>Every reranker improved mean ranking quality over local BM25.
-        {% if (gains|max) - (gains|min) < gains|min %}
-        The gap between rerankers was smaller than the smallest gain over BM25.
-        {% endif %}</p>
+      {% if variants|selectattr("share", "none")|list %}
+      <p>Every reranker improved mean ranking quality over local BM25.</p>
+      {% else %}
+      {% set lowest = "%.0f%%"|format((variants|map(attribute="share")|min) * 100) %}
+      {% set highest = "%.0f%%"|format((variants|map(attribute="share")|max) * 100) %}
+      <p>Every reranker closed {{ lowest }}{% if lowest != highest %} to {{ highest }}{% endif %} of the gap between BM25 and the best possible order.</p>
+      {% endif %}
       {% elif variants|length == 1 %}
       <p>{{ variants[0].label.method_text }} scored {{ "%.3f"|format(variants[0].mean) }} on average, compared with {{ "%.3f"|format(baseline_mean) }} for BM25.</p>
       {% else %}
@@ -216,27 +218,6 @@
       {% set incomplete = variants|selectattr("cost_per_1000", "none")|list or variants|selectattr("p50", "none")|list %}
       <p class="note evidence-caption">The plots share a zoomed quality scale.{% if incomplete %} Methods appear where measurements are available.{% endif %}</p>
       {% endif %}
-      <details class="evidence-details">
-      <summary>Exact cost and latency, including p95</summary>
-      <div class="table-scroll" tabindex="0">
-        <table>
-          <thead><tr><th>Method</th><th>{{ ndcg }}</th><th>USD / 1,000</th><th>p50 (s)</th><th>p95 (s)</th></tr></thead>
-          <tbody>
-          {% for v in variants %}
-            <tr>
-              <th scope="row">{{ label(v.label) }}</th>
-              <td>{{ "%.3f"|format(v.mean) }}</td>
-              <td>{{ "%.2f"|format(v.cost_per_1000) if v.cost_per_1000 is not none else "unknown" }}</td>
-              {% for value in (v.p50, v.p95) %}
-              <td>{{ "%.3f"|format(value) if value is not none else "—" }}</td>
-              {% endfor %}
-            </tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      <p class="note">p50 is the median. About 95% of calls finished within the p95 time.</p>
-      </details>
     </div>
   </section>
 
@@ -316,7 +297,7 @@
     <div class="section-text">
       <h2>What limits further improvement?</h2>
       {% if local_recall is not none %}
-      <p>Local BM25 retrieved {{ "%.1f"|format(local_recall * 100) }}% of known relevant documents on average. Reranking can improve the order of the candidates BM25 found.</p>
+      <p>Local BM25 retrieved {{ "%.1f"|format(local_recall * 100) }}% of known relevant documents on average.</p>
       {% else %}
       <p>Reranking can improve the order of the candidates in a first-stage ranking. Local BM25 coverage is unavailable.</p>
       {% endif %}
@@ -326,8 +307,7 @@
       <p>The best possible order of these candidates scores {{ "%.3f"|format(local_oracle) }} {{ ndcg }}.
         No reranker of the same candidates can score higher. To go further, the first stage must find more relevant documents.</p>
       {% endif %}
-      <p class="note">Recall@100 counts grades 2 and 3 as relevant. Missing grades contribute zero gain, so unjudged documents can hide real improvements.
-        <a href="#coverage">Appendix A3</a> compares both BM25 sources and the share of possible gain each reranker closed.</p>
+      <p class="note"><a href="#coverage">Appendix A3</a> compares both BM25 sources and the share of possible gain each reranker closed.</p>
     </div>
   </section>
   {% endif %}
@@ -380,10 +360,8 @@
     <div class="section-text">
       <h2>Which option fits which need?</h2>
       <p>Reranking pays off when an application can wait an extra {{ "%.2f"|format(conclusion.lowest_p50) }}
-        to {{ "%.2f"|format(conclusion.highest_p50) }} seconds per query. Every reranker closed more than half
-        of the gap between BM25 and the best possible order.</p>
-      <p>The tests found no significant quality difference between the rerankers.
-        Cost, latency and data location decide.</p>
+        to {{ "%.2f"|format(conclusion.highest_p50) }} seconds per query.</p>
+      <p>No reranker was significantly better than another, so cost, latency and data location decide.</p>
       <p>In this test, Jev shows that a decision model can replace a dedicated reranker.
         A larger test could still show a small difference.</p>
     </div>
@@ -428,7 +406,8 @@
       It is undefined when the total gap is zero.</p>
     {% if latency_rows %}
     <p class="note">API cost per 1,000 queries includes billed retries and uses completed query executions.
-      p50 and p95 pool the successful call times across completed runs.
+      p50 is the median. About 95% of calls finished within the p95 time.
+      Each median in the main report pools the successful call times across completed runs.
       The timing excludes the first call of each run, retry delays and model loading.</p>
     {% endif %}
     </details>
@@ -481,7 +460,7 @@
     <details>
     <summary>{% set part.number = part.number + 1 %}A{{ part.number }} &nbsp; Candidate coverage and share of possible gain</summary>
     {% if candidate_table %}{{ score_table(candidate_table) }}{% endif %}
-    <p class="note">Recall@100 counts grades 2 and 3 as relevant. Missing grades contribute zero gain.
+    <p class="note">Recall@100 counts grades 2 and 3 as relevant. Missing grades contribute zero gain, so unjudged documents can hide real improvements.
       Judged@10 in A2 shows how many top-ten positions have grades.</p>
     {% if variants %}
     <h3>Share of possible gain by reranker</h3>

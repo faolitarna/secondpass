@@ -58,7 +58,6 @@ def test_pool_successes_after_each_cold_start_and_bill_all_attempts(
     (row,) = data.variants
     # The four warm times are 1, 2, 3, 10. The six executions cost $0.012.
     assert row.p50 == 2.5
-    assert row.p95 == pytest.approx(8.95)
     assert row.cost_per_1000 == pytest.approx(2)
     assert row.per_query == (0.5, 1, 0)
     assert row.changes == (-0.5, 1, 0)
@@ -74,7 +73,7 @@ def test_pool_successes_after_each_cold_start_and_bill_all_attempts(
 def test_findings_omit_missing_measurements_and_unavailable_tests() -> None:
     data = read_report_data(_evaluation(), {})
     (row,) = data.variants
-    assert (row.cost_per_1000, row.p50, row.p95) == (None, None, None)
+    assert (row.cost_per_1000, row.p50) == (None, None)
     findings = data.findings
     assert findings is not None
     assert findings.quality.value == pytest.approx(0.5)

@@ -128,7 +128,6 @@ class VariantSummary:
     mean: float
     cost_per_1000: float | None
     p50: float | None
-    p95: float | None
     per_query: tuple[float, ...]
     changes: tuple[float, ...]
     run_means: tuple[float, ...]
@@ -300,7 +299,7 @@ class ReportData:
                 if run.run_name in names
                 for seconds in run.latency.warm_seconds
             ]
-            p50, p95 = percentiles(times)
+            p50, _ = percentiles(times)
             rate = None
             if row.total_cost is not None:
                 rate = 1000 * row.total_cost / (len(names) * len(scores))
@@ -312,7 +311,6 @@ class ReportData:
                     row.mean,
                     rate,
                     p50,
-                    p95,
                     scores,
                     changes,
                     tuple(map(fmean, row.quality.runs)),
