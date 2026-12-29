@@ -34,6 +34,8 @@ _DARK_THEME_COLORS = {
 }
 # The y position, in pixels, of a label just above the quality chart.
 _LABEL_ABOVE_Y = -15
+# The empty space, in pixels, around the quality chart in the README.
+_PNG_MARGIN = {"left": 24, "right": 24, "top": 20, "bottom": 14}
 
 
 def variant_color(method: str) -> str:
@@ -357,7 +359,10 @@ def quality_chart_png(data: ReportData, *, dark: bool = False) -> bytes | None:
         return None
     import vl_convert as vlc
 
-    spec = chart_specs(data)["quality"] | {"background": "white"}
+    spec = chart_specs(data)["quality"] | {
+        "background": "white",
+        "padding": _PNG_MARGIN,
+    }
     if dark:
         text = json.dumps(spec | {"background": "transparent"})
         for light_theme_color, dark_theme_color in _DARK_THEME_COLORS.items():

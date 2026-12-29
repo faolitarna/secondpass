@@ -12,14 +12,16 @@ experiment asks two questions:
    only scores relevance. A decision model answers different kinds of questions
    about a text and gives each answer a probability.
 
-**[Read the full report →](https://faolitarna.github.io/secondpass/results/all-judged/report.html)**
+<h3 align="center"><a href="https://faolitarna.github.io/secondpass/results/all-judged/report.html">📊 Read the full report →</a></h3>
 
 ## Results
 
+<table><tr><td>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="results/all-judged/quality-dark.png">
-  <img src="results/all-judged/quality.png" alt="Mean nDCG@10 on 97 queries: BM25 0.493, BGE 0.710, Cohere 0.729, Jev 0.726, oracle 0.887." width="680">
+  <img src="results/all-judged/quality.png" alt="Mean nDCG@10 on 97 queries: BM25 0.493, BGE 0.710, Cohere 0.729, Jev 0.726, oracle 0.887." width="720">
 </picture>
+</td></tr></table>
 
 The chart shows nDCG@10, which scores the order of the first ten documents from
 0 to 1. BM25 is the keyword search. The oracle is the best possible order of the
@@ -58,15 +60,35 @@ relevant documents, and a reranker cannot add the others.
 ## Method
 
 ```mermaid
+---
+config:
+  flowchart:
+    curve: linear
+    padding: 28
+    nodeSpacing: 56
+    rankSpacing: 64
+    wrappingWidth: 400
+---
 flowchart TD
-    Q["<b>97 test queries</b><br>TREC Deep Learning<br>2019 and 2020"] --> S["<b>BM25 search</b><br>searches 8.8M MS MARCO<br>documents for each query"]
+    Q["<b>97 test queries</b><br>TREC Deep Learning 2019 and 2020"] --> S["<b>BM25 search</b><br>8.8M MS MARCO documents"]
     S --> C["<b>Top 100 candidates</b><br>for each query"]
-    C --> B["<b>BGE reranker v2 M3</b><br>local reranker"]
+    C --> B["<b>BGE Reranker v2 M3</b><br>local reranker"]
     C --> R["<b>Cohere Rerank 5 Pro</b><br>reranker API"]
-    C --> J["<b>Jev 1.14</b><br>decision model API"]
-    B --> E["<b>Evaluation</b><br>nDCG@10, cost<br>and latency"]
+    C --> J["<b>TypeSafe Jev 1.14</b><br>decision model API"]
+    B --> E["<b>Evaluation</b><br>nDCG@10, cost, latency"]
     R --> E
     J --> E
+
+    classDef default fill:#D4D4D2,stroke:#D4D4D2,stroke-width:3px,color:#111111
+    classDef focus fill:#2B2B2A,stroke:#F2F2F0,stroke-width:3px,color:#FFFFFF
+    classDef bge fill:#255CA7,stroke:#255CA7,stroke-width:3px,color:#FFFFFF
+    classDef cohere fill:#AD4C15,stroke:#AD4C15,stroke-width:3px,color:#FFFFFF
+    classDef jev fill:#007563,stroke:#007563,stroke-width:3px,color:#FFFFFF
+    linkStyle default stroke:#7A7A78,stroke-width:3px
+    class E focus
+    class B bge
+    class R cohere
+    class J jev
 ```
 
 TREC Deep Learning is a public search benchmark. Its human graders scored how
