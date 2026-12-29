@@ -57,11 +57,14 @@
   <p class="lead">{{ reranker_count }} {{ "reranker reorders" if variants|length == 1 else "rerankers reorder" }} the same 100 search results
     for {{ query_count }} {{ "query" if query_count == 1 else "queries" }} from TREC DL 2019 and 2020.
     The report compares ranking quality, API cost and latency.</p>
+  <p class="byline">By Szymon Kramarczyk{% if experiment_month %} · {{ experiment_month }}{% endif %} ·
+    <a href="https://github.com/faolitarna/secondpass">Code, data and method on GitHub</a></p>
   <nav aria-label="Report sections">
     <a href="#gain">Quality</a><a href="#cost">Cost &amp; latency</a>
     <a href="#consistency">Consistency</a><a href="#reliability">Reliability</a>
     <a href="#limits">Limits</a>
     {% if examples %}<a href="#examples">Examples</a>{% endif %}
+    {% if conclusion %}<a href="#conclusion">Conclusion</a>{% endif %}
   </nav>
 
   <dl class="findings" aria-label="Key findings">
@@ -75,7 +78,7 @@
   {% if significance_summary %}<p class="summary">{{ significance_summary }}</p>{% endif %}
 
   <section class="spread setup" aria-labelledby="setup-heading">
-    <div>
+    <div class="section-text">
       <h2 id="setup-heading">Experiment Setup</h2>
       <p>Local BM25 finds 100 candidates in MS MARCO for each query. Each reranker
         reorders these candidates. The original BM25 order is the baseline. The same
@@ -151,16 +154,17 @@
   </section>
 
   <section id="gain" class="spread">
-    <div>
-      <p class="tag">01 &nbsp; Quality</p>
+    <div class="section-text">
       <h2>How much does reranking improve retrieval quality?</h2>
       {% set improved = variants|selectattr("change", "gt", 0)|list|length %}
       {% if improved == variants|length and variants|length > 1 %}
-      {% set gains = variants|map(attribute="change")|list %}
-      <p>Every reranker improved mean ranking quality over local BM25.
-        {% if (gains|max) - (gains|min) < gains|min %}
-        The gap between rerankers was smaller than the smallest gain over BM25.
-        {% endif %}</p>
+      {% if variants|selectattr("share", "none")|list %}
+      <p>Every reranker improved mean ranking quality over local BM25.</p>
+      {% else %}
+      {% set lowest = "%.0f%%"|format((variants|map(attribute="share")|min) * 100) %}
+      {% set highest = "%.0f%%"|format((variants|map(attribute="share")|max) * 100) %}
+      <p>Every reranker closed {{ lowest }}{% if lowest != highest %} to {{ highest }}{% endif %} of the gap between BM25 and the best possible order.</p>
+      {% endif %}
       {% elif variants|length == 1 %}
       <p>{{ variants[0].label.method_text }} scored {{ "%.3f"|format(variants[0].mean) }} on average, compared with {{ "%.3f"|format(baseline_mean) }} for BM25.</p>
       {% else %}
@@ -177,8 +181,7 @@
   </section>
 
   <section id="cost" class="spread">
-    <div>
-      <p class="tag">02 &nbsp; Efficiency</p>
+    <div class="section-text">
       <h2>What does that improvement cost?</h2>
       {% set timed = variants|rejectattr("p50", "none")|sort(attribute="p50") %}
       {% set local = variants|selectattr("label.method", "in", local_methods)|list %}
@@ -192,6 +195,12 @@
       <p>API charges are available for {{ variants|rejectattr("cost_per_1000", "none")|list|length }} of {{ variants|length }} rerankers. Warm timings are unavailable.</p>
       {% else %}
       <p>API charges and warm timings are unavailable for these runs.</p>
+      {% endif %}
+      {# The study measured $1.67, see research/jev-request-layout.md. #}
+      {% set jev = variants|selectattr("label.method", "equalto", decision_model_variant)|first %}
+      {% if jev and jev.cost_per_1000 is not none and jev.cost_per_1000 < 1.67 %}
+      <p>Jev cost {{ "$%.2f"|format(jev.cost_per_1000) }} per 1,000 queries, because one request holds all 100 candidates.
+        In <a href="https://arxiv.org/abs/2611.35121">an earlier study</a>, one request for each candidate cost about $1.70.</p>
       {% endif %}
     </div>
     <div>
@@ -209,33 +218,11 @@
       {% set incomplete = variants|selectattr("cost_per_1000", "none")|list or variants|selectattr("p50", "none")|list %}
       <p class="note evidence-caption">The plots share a zoomed quality scale.{% if incomplete %} Methods appear where measurements are available.{% endif %}</p>
       {% endif %}
-      <details class="evidence-details">
-      <summary>Exact cost and latency, including p95</summary>
-      <div class="table-scroll" tabindex="0">
-        <table>
-          <thead><tr><th>Method</th><th>{{ ndcg }}</th><th>USD / 1,000</th><th>p50 (s)</th><th>p95 (s)</th></tr></thead>
-          <tbody>
-          {% for v in variants %}
-            <tr>
-              <th scope="row">{{ label(v.label) }}</th>
-              <td>{{ "%.3f"|format(v.mean) }}</td>
-              <td>{{ "%.2f"|format(v.cost_per_1000) if v.cost_per_1000 is not none else "unknown" }}</td>
-              {% for value in (v.p50, v.p95) %}
-              <td>{{ "%.3f"|format(value) if value is not none else "—" }}</td>
-              {% endfor %}
-            </tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      <p class="note">p50 is the median. About 95% of calls finished within the p95 time.</p>
-      </details>
     </div>
   </section>
 
   <section id="consistency" class="spread">
-    <div>
-      <p class="tag">03 &nbsp; Consistency</p>
+    <div class="section-text">
       <h2>How consistently does reranking help?</h2>
       {% set fewest = variants|map(attribute="wins")|min %}
       {% set most = variants|map(attribute="wins")|max %}
@@ -259,12 +246,11 @@
   </section>
 
   <section id="reliability" class="spread">
-    <div>
-      <p class="tag">04 &nbsp; Reliability</p>
+    <div class="section-text">
       <h2>How reliable are the differences?</h2>
       {% if adjusted %}
       <p>{% if baseline_wins == variants|length %}Every reranker beat BM25 at the 5% significance threshold.{% else %}{{ baseline_wins }} of {{ variants|length }} rerankers beat BM25 at the 5% significance threshold.{% endif %}
-        {{ " " }}{% if variant_differences %}The tests found a difference in {{ variant_differences }} of the comparisons between rerankers.{% else %}Differences between rerankers remain unresolved.{% endif %}</p>
+        {{ " " }}{% if variant_differences %}The tests found a difference in {{ variant_differences }} of the comparisons between rerankers.{% else %}The tests found no significant difference between the rerankers.{% endif %}</p>
       {% else %}
       <p>Holm correction requires all {{ comparison_count }} tests. Adjusted p-values are unavailable
         until local BM25 and all three rerankers have scores for at least two queries.</p>
@@ -308,30 +294,27 @@
 
   {% if quality_tables[1:] %}
   <section id="limits" class="spread">
-    <div>
-      <p class="tag">05 &nbsp; Limits</p>
+    <div class="section-text">
       <h2>What limits further improvement?</h2>
       {% if local_recall is not none %}
-      <p>Local BM25 retrieved {{ "%.1f"|format(local_recall * 100) }}% of known relevant documents on average. Reranking can improve the order of the candidates BM25 found.</p>
+      <p>Local BM25 retrieved {{ "%.1f"|format(local_recall * 100) }}% of known relevant documents on average.</p>
       {% else %}
       <p>Reranking can improve the order of the candidates in a first-stage ranking. Local BM25 coverage is unavailable.</p>
       {% endif %}
     </div>
-    <div>
+    <div class="section-text">
       {% if local_oracle is not none %}
       <p>The best possible order of these candidates scores {{ "%.3f"|format(local_oracle) }} {{ ndcg }}.
         No reranker of the same candidates can score higher. To go further, the first stage must find more relevant documents.</p>
       {% endif %}
-      <p class="note">Recall@100 counts grades 2 and 3 as relevant. Missing grades contribute zero gain, so unjudged documents can hide real improvements.
-        <a href="#coverage">Appendix A3</a> compares both BM25 sources and the share of possible gain each reranker closed.</p>
+      <p class="note"><a href="#coverage">Appendix A3</a> compares both BM25 sources and the share of possible gain each reranker closed.</p>
     </div>
   </section>
   {% endif %}
 
   {% if examples %}
   <section id="examples" class="spread">
-    <div>
-      <p class="tag">06 &nbsp; Examples</p>
+    <div class="section-text">
       <h2>What happens to individual documents?</h2>
       {% if example_answer %}<p>{{ example_answer }}</p>
       {% else %}<p>These examples show scores and ranks for individual runs.</p>{% endif %}
@@ -372,6 +355,39 @@
   </section>
   {% endif %}
 
+  {% if conclusion %}
+  <section id="conclusion" class="spread">
+    <div class="section-text">
+      <h2>Which option fits which need?</h2>
+      <p>Reranking pays off when an application can wait an extra {{ "%.2f"|format(conclusion.lowest_p50) }}
+        to {{ "%.2f"|format(conclusion.highest_p50) }} seconds per query.</p>
+      <p>No reranker was significantly better than another, so cost, latency and data location decide.</p>
+      <p>In this test, Jev shows that a decision model can replace a dedicated reranker.
+        A larger test could still show a small difference.</p>
+    </div>
+    <div>
+      <div class="table-scroll" tabindex="0">
+        <table class="options">
+          <thead><tr><th>Option</th><th>Good fit</th><th>{{ ndcg }}</th><th>API cost per 1,000 queries</th><th>Median latency</th></tr></thead>
+          <tbody>
+          {% for option in conclusion.options %}
+            <tr>
+              <th scope="row">{{ option.name }}</th>
+              <td>{{ option.good_fit }}</td>
+              <td>{{ "%.3f"|format(option.quality) }}</td>
+              <td>{% if option.cost_per_1000 is none %}unknown{% else %}{{ "$%.2f"|format(option.cost_per_1000) if option.cost_per_1000 else "$0" }}{% endif %}</td>
+              <td>{{ "%.2f s"|format(option.p50) if option.p50 is not none else "not compared" }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="note">The test used {{ query_count }} queries and short English web texts.
+        BGE ran on an Apple M1 Pro laptop. The API latency includes the network.</p>
+    </div>
+  </section>
+  {% endif %}
+
   <footer id="appendix" class="appendix" aria-labelledby="appendix-heading">
     <p class="tag">Appendix</p>
     <h2 id="appendix-heading">Evidence for independent checking</h2>
@@ -390,7 +406,8 @@
       It is undefined when the total gap is zero.</p>
     {% if latency_rows %}
     <p class="note">API cost per 1,000 queries includes billed retries and uses completed query executions.
-      p50 and p95 pool the successful call times across completed runs.
+      p50 is the median. About 95% of calls finished within the p95 time.
+      Each median in the main report pools the successful call times across completed runs.
       The timing excludes the first call of each run, retry delays and model loading.</p>
     {% endif %}
     </details>
@@ -443,7 +460,7 @@
     <details>
     <summary>{% set part.number = part.number + 1 %}A{{ part.number }} &nbsp; Candidate coverage and share of possible gain</summary>
     {% if candidate_table %}{{ score_table(candidate_table) }}{% endif %}
-    <p class="note">Recall@100 counts grades 2 and 3 as relevant. Missing grades contribute zero gain.
+    <p class="note">Recall@100 counts grades 2 and 3 as relevant. Missing grades contribute zero gain, so unjudged documents can hide real improvements.
       Judged@10 in A2 shows how many top-ten positions have grades.</p>
     {% if variants %}
     <h3>Share of possible gain by reranker</h3>

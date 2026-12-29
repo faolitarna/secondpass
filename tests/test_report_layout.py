@@ -30,12 +30,10 @@ def test_query_outcomes_without_cost_or_latency() -> None:
     assert labels.count("Cohere") == 1
     assert labels.count("0 regressed") == 1
     assert not consistency.select("table")
-    assert [cell.get_text(strip=True) for cell in page.select("#cost tbody td")] == [
-        "1.000",
-        "unknown",
-        "—",
-        "—",
-    ]
+    cost = page.select_one("#cost")
+    assert cost is not None
+    assert "No cost data available." in cost.get_text()
+    assert "No warm timings available." in cost.get_text()
 
 
 def test_report_explains_how_to_read_grade_and_rank_changes() -> None:
@@ -105,3 +103,22 @@ def test_limits_answer_in_prose_and_appendix_starts_collapsed() -> None:
     parts = page.select("#appendix .appendix-part > details")
     assert parts
     assert not any(part.has_attr("open") for part in parts)
+
+
+def test_sections_open_with_their_heading_and_fonts_are_embedded() -> None:
+    hit = [ScoredCandidate("d", 1.0)]
+    evaluation = evaluate(
+        {LOCAL_RUN_NAME: {"a": hit}, "run": {"a": hit}},
+        [("a", "d", 3)],
+        "development",
+        ["a"],
+        run_details={"run": RunDetails(VariantName.openrouter_cohere, 1)},
+    )
+    html = render_report(ReportData(evaluation, ()))
+    page = BeautifulSoup(html, "html.parser")
+    texts = page.select(".spread > .section-text:first-child")
+    assert len(texts) == len(page.select(".spread"))
+    assert all(text.select_one(":scope > h2:first-child") for text in texts)
+    for family in ("Source Serif 4", "Source Sans 3", "Barlow"):
+        assert f"@font-face{{font-family:'{family}'" in html
+    assert "font-style:italic" in html
