@@ -50,32 +50,34 @@ def key_numbers(findings: Findings | None) -> list[KeyNumber]:
         return []
     several = findings.variant_count > 1
     numbers = [
-        (findings.quality, ".3f", "", f"Highest {NDCG}" if several else NDCG),
+        (
+            findings.quality,
+            "{:.3f}",
+            f"Highest {NDCG}" if several else NDCG,
+        ),
         (
             findings.latency,
-            ".2f",
-            " s",
+            "{:.2f} s",
             "Lowest median latency" if several else "Median latency",
         ),
         (
             findings.api_cost,
-            ".2f",
-            "",
-            "Lowest API cost per 1,000 queries"
+            "${:.2f}",
+            "Cheapest paid API per 1,000 queries"
             if several
             else "API cost per 1,000 queries",
         ),
     ]
     return [
         KeyNumber(
-            f"{'$' if lead is findings.api_cost else ''}{lead.value:{spec}}{unit}",
+            template.format(lead.value),
             measure,
             ", ".join(
                 _MODEL_LABELS.get(label.method, label.method_text)
                 for label in lead.leaders
             ),
         )
-        for lead, spec, unit, measure in numbers
+        for lead, template, measure in numbers
         if lead is not None
     ]
 

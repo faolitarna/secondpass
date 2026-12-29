@@ -177,8 +177,13 @@ def _lead(
     known = [(value, label) for value, label in values if value is not None]
     if not known or len(known) != len(values):
         return None
-    lead = best(value for value, _ in known)
-    return Lead(lead, tuple(label for value, label in known if value == lead))
+    best_value = best(value for value, _ in known)
+    leaders = tuple(label for value, label in known if value == best_value)
+    return Lead(best_value, leaders)
+
+
+def _is_significant(adjusted_p_value: float | None) -> bool:
+    return adjusted_p_value is not None and adjusted_p_value < SIGNIFICANCE_THRESHOLD
 
 
 @dataclass(frozen=True)
@@ -190,10 +195,7 @@ class ComparisonCell:
 
     @property
     def is_significant(self) -> bool:
-        return (
-            self.adjusted_p_value is not None
-            and self.adjusted_p_value < SIGNIFICANCE_THRESHOLD
-        )
+        return _is_significant(self.adjusted_p_value)
 
 
 @dataclass(frozen=True)
@@ -350,10 +352,7 @@ class ReportData:
     def significant_comparisons(self) -> list[Comparison]:
         """The comparisons below the significance threshold after adjustment."""
         return [
-            pair
-            for pair in self.comparisons
-            if pair.adjusted_p_value is not None
-            and pair.adjusted_p_value < SIGNIFICANCE_THRESHOLD
+            pair for pair in self.comparisons if _is_significant(pair.adjusted_p_value)
         ]
 
     @property

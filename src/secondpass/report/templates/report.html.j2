@@ -82,8 +82,11 @@
         relevance grades score every ranking.</p>
       {% if decision_model_variant in variants|map(attribute="label.method") %}
       <p>Jev is a decision model. It answers different kinds of questions about a text
-        and gives each answer a probability. The other rerankers only score relevance.
-        The experiment tests whether a decision model can replace them.</p>
+        and gives each answer a probability.
+        {% if variants|length > 1 %}
+        The other rerankers only score relevance.
+        The experiment tests whether a decision model can replace them.
+        {% endif %}</p>
       {% endif %}
     </div>
     {% set row_height = 64 %}
@@ -288,11 +291,15 @@
       </table>
       </div>
       <p class="note">Each cell shows the mean {{ ndcg }} of the row minus the column.
+        {% if adjusted %}
         <span class="key better">Green</span> means that the row is significantly better,
         <span class="key worse">red</span> that it is significantly worse, and
         <span class="key">grey</span> that the test found no significant difference.
         The p-values are Holm-adjusted for all {{ comparison_count }} tests.
-        <a href="#comparisons">Appendix A4</a> gives the exact values.</p>
+        <a href="#comparisons">Appendix A4</a> gives the exact values.
+        {% else %}
+        The test results are not available, so no cell has a color.
+        {% endif %}</p>
     </div>
   </section>
   {% else %}

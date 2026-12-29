@@ -235,7 +235,9 @@ def test_key_numbers_give_one_value_and_its_method() -> None:
     assert key_numbers(_FINDINGS) == [
         KeyNumber("0.700", "Highest nDCG@10", "Cohere Rerank 5 Pro"),
         KeyNumber("0.35 s", "Lowest median latency", "TypeSafe Jev 1.14"),
-        KeyNumber("$0.44", "Lowest API cost per 1,000 queries", "Cohere Rerank 5 Pro"),
+        KeyNumber(
+            "$0.44", "Cheapest paid API per 1,000 queries", "Cohere Rerank 5 Pro"
+        ),
     ]
 
 
@@ -292,3 +294,26 @@ def test_matrix_colors_only_the_significant_differences() -> None:
         (better,) = row.select("td.better")
         assert better.get_text(" ", strip=True) == "+1.000 p < 0.001"
         assert not row.select("td.worse")
+    note = page.select_one("#reliability .note")
+    assert note is not None
+    assert "Holm-adjusted for all 6 tests" in note.get_text()
+
+
+def test_a_report_with_only_jev_claims_no_tests_and_no_other_rerankers() -> None:
+    hit = [ScoredCandidate("d", 1.0)]
+    jev = VariantName.openrouter_typesafe_jev
+    evaluation = evaluate(
+        {LOCAL_RUN_NAME: {"a": [], "b": hit}, jev: {"a": hit, "b": hit}},
+        [("a", "d", 3), ("b", "d", 3)],
+        "development",
+        ["a", "b"],
+        run_details={jev: RunDetails(jev, 1)},
+    )
+    page = BeautifulSoup(render_report(ReportData(evaluation, ())), "html.parser")
+    assert "Jev is a decision model" in page.get_text()
+    assert "The other rerankers" not in page.get_text()
+    note = page.select_one("#reliability .note")
+    assert note is not None
+    assert "The test results are not available" in note.get_text()
+    assert "Holm-adjusted" not in note.get_text()
+    assert not page.select(".matrix .better, .matrix .worse")
