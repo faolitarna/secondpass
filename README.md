@@ -111,13 +111,15 @@ recorded the expected values before the full runs. Most come from
 Jev cost less because one request held all 100 candidates. Gruber sent one
 request for each candidate.
 
-## Work with AI
+## Why this experiment
 
-AI agents wrote most of the code and research notes. I chose the question, the
-dataset, the models and the measurements, and approved the design. The
-repository keeps this process visible: [research notes](research/),
-[design decisions](docs/adr/) and
-[closed issues](https://github.com/faolitarna/secondpass/issues?q=is%3Aissue+is%3Aclosed).
+Decision models are new, and the usual examples are routing a ticket or checking
+whether a text is safe. I wanted to see what happens when one has to sort search
+results. It nearly tied with the best dedicated reranker, and it was the fastest
+of the three.
+
+Built with AI agents. Their instructions are in [AGENTS.md](AGENTS.md), and the
+reading behind the experiment is in [research](research/).
 
 ## Setup
 
