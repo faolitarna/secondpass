@@ -5,6 +5,9 @@
   --concrete: #d4d4d2;
   --light-concrete: #f2f2f0;
   --focus: #2b2b2a;
+  --orange: #ff5f00;
+  --better: #5c7a4a;
+  --worse: #96444a;
   --sans: "Source Sans 3", system-ui, sans-serif;
   --serif: "Source Serif 4", Georgia, serif;
 }
@@ -28,7 +31,7 @@ header a { margin-left: auto; color: inherit; font: 15px var(--sans); }
 main { max-width: 1230px; margin: auto; padding: 0 28px; }
 h1, h2, h3, figure, p { margin: 0; }
 h1, h2 { font-weight: normal; text-wrap: balance; }
-h1 { font: normal clamp(40px, 4vw, 56px)/1.07 Georgia, serif; letter-spacing: -.045em; }
+h1 { font: 700 clamp(32px, 3.4vw, 44px)/1.15 var(--sans); margin-top: 44px; }
 h2 { font-size: 30px; letter-spacing: -.022em; line-height: 1.18; }
 h3 { font: 600 18px var(--sans); }
 h3:not(:first-child) { margin-top: 25px; }
@@ -42,11 +45,8 @@ p { margin: 12px 0; }
 .tag {
   color: var(--muted);
   font: 600 13px var(--sans);
-  letter-spacing: .11em;
-  text-transform: uppercase;
   margin: 0 0 12px;
 }
-main > .tag { margin-top: 44px; }
 nav {
   display: flex;
   flex-wrap: wrap;
@@ -57,23 +57,19 @@ nav {
   margin: 23px auto 0;
 }
 .findings {
-  list-style: none;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 30px;
   padding: 24px 28px 27px;
-  margin: 22px 0 24px;
+  margin: 22px 0 14px;
   background: var(--focus);
   color: white;
   font: 18px/1.4 var(--sans);
 }
-.findings li { max-width: 33ch; }
-.findings strong {
-  display: block;
-  font: 650 clamp(25px, 2.6vw, 34px)/1.13 var(--sans);
-  letter-spacing: -.025em;
-  margin-bottom: 5px;
-}
+.findings dt { font-weight: 400; }
+.findings dd { margin: 0; font-weight: 600; }
+.findings strong { display: block; font-size: 44px; font-weight: 700; line-height: 1.15; }
+.summary { font: 600 18px/1.45 var(--sans); margin-bottom: 24px; }
 .spread {
   margin-top: 54px;
   border-top: 1px solid var(--concrete);
@@ -90,8 +86,8 @@ nav {
 .setup { margin-top: 0; padding-top: 30px; align-items: center; }
 .setup > :first-child, #consistency > :first-child { position: static; }
 .spread h2 {
-  font: normal clamp(26px, 2.5vw, 32px)/1.17 Georgia, serif;
-  letter-spacing: -.025em;
+  font: 700 clamp(24px, 2.2vw, 28px)/1.2 var(--sans);
+  letter-spacing: 0;
 }
 .spread h2 ~ p:not(.note) { font: 18px/1.5 Georgia, serif; }
 .pipeline { container-type: inline-size; }
@@ -177,11 +173,20 @@ th, dt { font-weight: 600; }
 tr > :first-child { text-align: left; padding-left: 0; white-space: normal; }
 thead th { color: var(--muted); font-size: 14px; white-space: normal; vertical-align: bottom; }
 tbody tr:hover { background: var(--light-concrete); }
-.reliability-table thead { background: var(--concrete); }
-.reliability-table :is(th, td) { padding: 6px 9px; }
-.reliability-table thead span { white-space: nowrap; }
-.reliability-table tbody + tbody > tr:first-child > * { border-top: 3px solid var(--ink); }
-.reliability-table sup { line-height: 0; }
+.matrix { table-layout: fixed; border-collapse: separate; border-spacing: 4px; }
+.matrix :is(td, th) { border: 0; padding: 12px 8px; text-align: center; white-space: normal; }
+.matrix thead :is(td, th) { padding-block: 4px; color: var(--ink); font-size: 16px; }
+.matrix tbody th { text-align: left; padding-left: 0; }
+.matrix tbody td { background: var(--concrete); }
+.matrix tbody tr:hover { background: none; }
+.matrix td strong { display: block; font-size: 22px; line-height: 1.2; }
+.matrix td span { font-size: 15px; }
+.matrix tbody .matrix-self { background: none; color: var(--steel); }
+.matrix tbody .better, .key.better { background: var(--better); color: white; }
+.matrix tbody .worse, .key.worse { background: var(--worse); color: white; }
+.key { background: var(--concrete); color: var(--ink); padding: 1px 6px; }
+.up { color: var(--better); font-weight: 600; }
+.down { color: var(--worse); font-weight: 600; }
 .spread table { margin-top: 0; }
 .spread h3 + .table-scroll { margin-top: 8px; }
 .example {
@@ -222,21 +227,23 @@ dd { margin: 0 0 12px; overflow-wrap: anywhere; }
 @media (max-width: 850px) {
   main { padding-inline: 18px; }
   header > div { padding: 12px 18px; }
-  main > .tag { margin-top: 28px; }
+  h1 { margin-top: 28px; }
   .spread, .pair, .findings { display: block; }
   .spread > :first-child { position: static; margin-bottom: 18px; }
   .spread:not(.setup) { margin-top: 34px; }
   .appendix { margin-top: 48px; padding: 28px 0 48px; }
   .findings { padding: 21px 20px 24px; }
-  .findings li + li { margin-top: 18px; }
+  .findings div + div { margin-top: 18px; }
   .pair figure + figure { margin-top: 14px; }
-  .findings li { max-width: 40ch; }
   h2 { font-size: 26px; }
   table, thead th { font-size: 14px; }
   td, th { padding: 7px 4px; }
   .table-scroll tr > :first-child { white-space: nowrap; }
-  .reliability-table :is(th, td) { padding-inline: 5px; }
-  .table-scroll .reliability-table tr > :first-child { white-space: normal; }
+  .table-scroll .matrix tr > :first-child { white-space: normal; }
+  .matrix { border-spacing: 2px; }
+  .matrix :is(td, th) { padding: 10px 2px; }
+  .matrix thead :is(td, th), .matrix td span { font-size: 13px; }
+  .matrix td strong { font-size: 16px; }
 }
 @media (max-width: 585px) {
   .chart-scroll-hint {

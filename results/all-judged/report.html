@@ -111,6 +111,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   --concrete: #d4d4d2;
   --light-concrete: #f2f2f0;
   --focus: #2b2b2a;
+  --orange: #ff5f00;
+  --better: #5c7a4a;
+  --worse: #96444a;
   --sans: "Source Sans 3", system-ui, sans-serif;
   --serif: "Source Serif 4", Georgia, serif;
 }
@@ -134,7 +137,7 @@ header a { margin-left: auto; color: inherit; font: 15px var(--sans); }
 main { max-width: 1230px; margin: auto; padding: 0 28px; }
 h1, h2, h3, figure, p { margin: 0; }
 h1, h2 { font-weight: normal; text-wrap: balance; }
-h1 { font: normal clamp(40px, 4vw, 56px)/1.07 Georgia, serif; letter-spacing: -.045em; }
+h1 { font: 700 clamp(32px, 3.4vw, 44px)/1.15 var(--sans); margin-top: 44px; }
 h2 { font-size: 30px; letter-spacing: -.022em; line-height: 1.18; }
 h3 { font: 600 18px var(--sans); }
 h3:not(:first-child) { margin-top: 25px; }
@@ -148,11 +151,8 @@ p { margin: 12px 0; }
 .tag {
   color: var(--muted);
   font: 600 13px var(--sans);
-  letter-spacing: .11em;
-  text-transform: uppercase;
   margin: 0 0 12px;
 }
-main > .tag { margin-top: 44px; }
 nav {
   display: flex;
   flex-wrap: wrap;
@@ -163,23 +163,19 @@ nav {
   margin: 23px auto 0;
 }
 .findings {
-  list-style: none;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 30px;
   padding: 24px 28px 27px;
-  margin: 22px 0 24px;
+  margin: 22px 0 14px;
   background: var(--focus);
   color: white;
   font: 18px/1.4 var(--sans);
 }
-.findings li { max-width: 33ch; }
-.findings strong {
-  display: block;
-  font: 650 clamp(25px, 2.6vw, 34px)/1.13 var(--sans);
-  letter-spacing: -.025em;
-  margin-bottom: 5px;
-}
+.findings dt { font-weight: 400; }
+.findings dd { margin: 0; font-weight: 600; }
+.findings strong { display: block; font-size: 44px; font-weight: 700; line-height: 1.15; }
+.summary { font: 600 18px/1.45 var(--sans); margin-bottom: 24px; }
 .spread {
   margin-top: 54px;
   border-top: 1px solid var(--concrete);
@@ -196,8 +192,8 @@ nav {
 .setup { margin-top: 0; padding-top: 30px; align-items: center; }
 .setup > :first-child, #consistency > :first-child { position: static; }
 .spread h2 {
-  font: normal clamp(26px, 2.5vw, 32px)/1.17 Georgia, serif;
-  letter-spacing: -.025em;
+  font: 700 clamp(24px, 2.2vw, 28px)/1.2 var(--sans);
+  letter-spacing: 0;
 }
 .spread h2 ~ p:not(.note) { font: 18px/1.5 Georgia, serif; }
 .pipeline { container-type: inline-size; }
@@ -283,11 +279,20 @@ th, dt { font-weight: 600; }
 tr > :first-child { text-align: left; padding-left: 0; white-space: normal; }
 thead th { color: var(--muted); font-size: 14px; white-space: normal; vertical-align: bottom; }
 tbody tr:hover { background: var(--light-concrete); }
-.reliability-table thead { background: var(--concrete); }
-.reliability-table :is(th, td) { padding: 6px 9px; }
-.reliability-table thead span { white-space: nowrap; }
-.reliability-table tbody + tbody > tr:first-child > * { border-top: 3px solid var(--ink); }
-.reliability-table sup { line-height: 0; }
+.matrix { table-layout: fixed; border-collapse: separate; border-spacing: 4px; }
+.matrix :is(td, th) { border: 0; padding: 12px 8px; text-align: center; white-space: normal; }
+.matrix thead :is(td, th) { padding-block: 4px; color: var(--ink); font-size: 16px; }
+.matrix tbody th { text-align: left; padding-left: 0; }
+.matrix tbody td { background: var(--concrete); }
+.matrix tbody tr:hover { background: none; }
+.matrix td strong { display: block; font-size: 22px; line-height: 1.2; }
+.matrix td span { font-size: 15px; }
+.matrix tbody .matrix-self { background: none; color: var(--steel); }
+.matrix tbody .better, .key.better { background: var(--better); color: white; }
+.matrix tbody .worse, .key.worse { background: var(--worse); color: white; }
+.key { background: var(--concrete); color: var(--ink); padding: 1px 6px; }
+.up { color: var(--better); font-weight: 600; }
+.down { color: var(--worse); font-weight: 600; }
 .spread table { margin-top: 0; }
 .spread h3 + .table-scroll { margin-top: 8px; }
 .example {
@@ -328,21 +333,23 @@ dd { margin: 0 0 12px; overflow-wrap: anywhere; }
 @media (max-width: 850px) {
   main { padding-inline: 18px; }
   header > div { padding: 12px 18px; }
-  main > .tag { margin-top: 28px; }
+  h1 { margin-top: 28px; }
   .spread, .pair, .findings { display: block; }
   .spread > :first-child { position: static; margin-bottom: 18px; }
   .spread:not(.setup) { margin-top: 34px; }
   .appendix { margin-top: 48px; padding: 28px 0 48px; }
   .findings { padding: 21px 20px 24px; }
-  .findings li + li { margin-top: 18px; }
+  .findings div + div { margin-top: 18px; }
   .pair figure + figure { margin-top: 14px; }
-  .findings li { max-width: 40ch; }
   h2 { font-size: 26px; }
   table, thead th { font-size: 14px; }
   td, th { padding: 7px 4px; }
   .table-scroll tr > :first-child { white-space: nowrap; }
-  .reliability-table :is(th, td) { padding-inline: 5px; }
-  .table-scroll .reliability-table tr > :first-child { white-space: normal; }
+  .table-scroll .matrix tr > :first-child { white-space: normal; }
+  .matrix { border-spacing: 2px; }
+  .matrix :is(td, th) { padding: 10px 2px; }
+  .matrix thead :is(td, th), .matrix td span { font-size: 13px; }
+  .matrix td strong { font-size: 16px; }
 }
 @media (max-width: 585px) {
   .chart-scroll-hint {
@@ -360,48 +367,59 @@ dd { margin: 0 0 12px; overflow-wrap: anywhere; }
 <header>
   <div>
     <svg width="32" height="26" viewBox="0 0 32 26" fill="none" aria-hidden="true">
-      <path d="M1 4H9L23 22H31M1 13H31" style="stroke: var(--steel)" stroke-width="3"/>
-      <path d="M1 22H9L23 4H31" style="stroke: var(--ink)" stroke-width="4"/>
+      <path d="M1 13H31" style="stroke: var(--steel)" stroke-width="3"/>
+      <path d="M1 4H9L23 22H31" style="stroke: var(--ink)" stroke-width="4"/>
+      <path d="M1 22H9L23 4H31" style="stroke: var(--orange)" stroke-width="4"/>
     </svg>
     <b>secondpass</b><a href="#appendix">Appendix ↓</a>
   </div>
 </header>
 <main>
-  <p class="tag">TREC DL 2019 + 2020 &nbsp; / &nbsp; all judged subset
-    &nbsp; / &nbsp; 97 queries</p>
   <h1>When does reranking pay off?</h1>
-  <p class="lead">We measure top-ten quality, latency and API cost after reranking the same 100 search results.</p>
+  <p class="lead">Three rerankers reorder the same 100 search results
+    for 97 queries from TREC DL 2019 and 2020.
+    The report compares ranking quality, API cost and latency.</p>
   <nav aria-label="Report sections">
     <a href="#gain">Quality</a><a href="#cost">Cost &amp; latency</a>
     <a href="#consistency">Consistency</a><a href="#reliability">Reliability</a>
     <a href="#limits">Limits</a>
 <a href="#examples">Examples</a>  </nav>
 
-  <ul class="findings" aria-label="Key findings">
-    <li><strong>+0.217 to +0.236</strong> change in mean nDCG@10 relative to local BM25. Every reranker improved significantly. The differences between the rerankers are not significant.</li>
-    <li><strong>55.0% to 59.8%</strong> of the gap to the best possible order was closed.</li>
-    <li><strong>0.348 s</strong> Jev had the fastest median latency. Cohere had lower API charges than Jev.</li>
-  </ul>
-
+  <dl class="findings" aria-label="Key findings">
+    <div>
+      <dt>Highest nDCG@10</dt>
+      <dd><strong>0.729</strong> Cohere Rerank 5 Pro</dd>
+    </div>
+    <div>
+      <dt>Lowest median latency</dt>
+      <dd><strong>0.35 s</strong> TypeSafe Jev 1.14</dd>
+    </div>
+    <div>
+      <dt>Lowest API cost per 1,000 queries</dt>
+      <dd><strong>$0.44</strong> Cohere Rerank 5 Pro</dd>
+    </div>
+  </dl>
+<p class="summary">Every reranker scored significantly higher than BM25 (0.493). The differences between the rerankers are not significant.</p>
   <section class="spread setup" aria-labelledby="setup-heading">
     <div>
-      <h2 id="setup-heading">Experimental setup</h2>
-      <p>For each TREC query, local BM25 searches MS MARCO. We score the original
-        ranking and each reranked version against the same relevance grades.</p>
+      <h2 id="setup-heading">Experiment Setup</h2>
+      <p>Local BM25 finds 100 candidates in MS MARCO for each query. Each reranker
+        reorders these candidates. The original BM25 order is the baseline. The same
+        relevance grades score every ranking.</p>
       <p>Jev is a decision model. It answers different kinds of questions about a text
-        and gives each answer a probability. We include it to test whether a decision model
-        can replace a dedicated reranker, which only scores relevance.</p>
+        and gives each answer a probability. The other rerankers only score relevance.
+        The experiment tests whether a decision model can replace them.</p>
     </div>
     <figure class="pipeline">
       <svg class="pipeline-diagram" viewBox="0 0 760 246"
            role="img" aria-labelledby="pipeline-title" aria-describedby="pipeline-description">
         <title id="pipeline-title">From search to evaluation</title>
         <desc id="pipeline-description">Local BM25 retrieves 100 candidates.
-          We keep the original order as the baseline and give the same candidates to
+          The original order is the baseline. The same candidates go to
 BGE Reranker v2 M3 (Local
   · 3 runs), Cohere Rerank 5 Pro (API
   · 3 runs), TypeSafe Jev 1.14 (API
-  · 3 runs).          We evaluate the top ten in each ranking with nDCG@10.</desc>
+  · 3 runs).          nDCG@10 scores the top ten of each ranking.</desc>
         <path class="pipeline-paths" d="M 150 123 H 196 M 564 123 H 598          M 194.5 123 V 27 H 228 M 520 27 H 565.5 V 123          M 194.5 123 V 91 H 228 M 520 91 H 565.5 V 123          M 194.5 123 V 155 H 228 M 520 155 H 565.5 V 123          M 194.5 123 V 219 H 228 M 520 219 H 565.5 V 123" />
         <path class="pipeline-arrow" d="M 610 123 l -13 -8 v 16 z          M 240 27 l -13 -8 v 16 z          M 240 91 l -13 -8 v 16 z          M 240 155 l -13 -8 v 16 z          M 240 219 l -13 -8 v 16 z" />
         <g class="pipeline-box">
@@ -541,44 +559,46 @@ BGE Reranker v2 M3 (Local
     </div>
     <div>
       <div class="table-scroll" tabindex="0">
-      <table class="reliability-table">
-        <thead><tr><th scope="col">Comparison</th><th scope="col">Mean nDCG@10 difference</th><th scope="col"><span>Holm-adjusted</span> <span>p-value</span></th></tr></thead>
-        <tbody aria-label="Rerankers vs local BM25">
+      <table class="matrix">
+        <thead><tr><td></td><th scope="col">vs <span title="local-bm25-pyterrier">Local BM25</span></th><th scope="col">vs <span title="local-baai-bge-reranker-v2-m3">BGE reranker</span></th><th scope="col">vs <span title="openrouter-cohere-rerank-5-pro">Cohere</span></th><th scope="col">vs <span title="openrouter-typesafe-jev-1.14">Jev</span></th></tr></thead>
+        <tbody>
           <tr>
-            <th scope="row"><span title="local-baai-bge-reranker-v2-m3">BGE reranker</span> − <span title="local-bm25-pyterrier">Local BM25</span></th>
-            <td>+0.217</td>
-            <td>2.72 × 10<sup>−15</sup></td>
+            <th scope="row"><span title="local-bm25-pyterrier">Local BM25</span></th>
+            <td class="matrix-self">—</td>
+            <td class="worse"><strong>−0.217</strong> <span>p &lt; 0.001</span></td>
+            <td class="worse"><strong>−0.236</strong> <span>p &lt; 0.001</span></td>
+            <td class="worse"><strong>−0.232</strong> <span>p &lt; 0.001</span></td>
           </tr>
           <tr>
-            <th scope="row"><span title="openrouter-cohere-rerank-5-pro">Cohere</span> − <span title="local-bm25-pyterrier">Local BM25</span></th>
-            <td>+0.236</td>
-            <td>5.59 × 10<sup>−16</sup></td>
+            <th scope="row"><span title="local-baai-bge-reranker-v2-m3">BGE reranker</span></th>
+            <td class="better"><strong>+0.217</strong> <span>p &lt; 0.001</span></td>
+            <td class="matrix-self">—</td>
+            <td><strong>−0.019</strong> <span>p = 0.294</span></td>
+            <td><strong>−0.016</strong> <span>p = 0.326</span></td>
           </tr>
           <tr>
-            <th scope="row"><span title="openrouter-typesafe-jev-1.14">Jev</span> − <span title="local-bm25-pyterrier">Local BM25</span></th>
-            <td>+0.232</td>
-            <td>2.21 × 10<sup>−16</sup></td>
-          </tr>
-        </tbody>
-        <tbody aria-label="Reranker vs reranker">
-          <tr>
-            <th scope="row"><span title="local-baai-bge-reranker-v2-m3">BGE reranker</span> − <span title="openrouter-cohere-rerank-5-pro">Cohere</span></th>
-            <td>-0.019</td>
-            <td>0.294</td>
+            <th scope="row"><span title="openrouter-cohere-rerank-5-pro">Cohere</span></th>
+            <td class="better"><strong>+0.236</strong> <span>p &lt; 0.001</span></td>
+            <td><strong>+0.019</strong> <span>p = 0.294</span></td>
+            <td class="matrix-self">—</td>
+            <td><strong>+0.003</strong> <span>p = 0.702</span></td>
           </tr>
           <tr>
-            <th scope="row"><span title="local-baai-bge-reranker-v2-m3">BGE reranker</span> − <span title="openrouter-typesafe-jev-1.14">Jev</span></th>
-            <td>-0.016</td>
-            <td>0.326</td>
-          </tr>
-          <tr>
-            <th scope="row"><span title="openrouter-cohere-rerank-5-pro">Cohere</span> − <span title="openrouter-typesafe-jev-1.14">Jev</span></th>
-            <td>+0.003</td>
-            <td>0.702</td>
+            <th scope="row"><span title="openrouter-typesafe-jev-1.14">Jev</span></th>
+            <td class="better"><strong>+0.232</strong> <span>p &lt; 0.001</span></td>
+            <td><strong>+0.016</strong> <span>p = 0.326</span></td>
+            <td><strong>−0.003</strong> <span>p = 0.702</span></td>
+            <td class="matrix-self">—</td>
           </tr>
         </tbody>
       </table>
       </div>
+      <p class="note">Each cell shows the mean nDCG@10 of the row minus the column.
+        <span class="key better">Green</span> means that the row is significantly better,
+        <span class="key worse">red</span> that it is significantly worse, and
+        <span class="key">grey</span> that the test found no significant difference.
+        The p-values are Holm-adjusted for all 6 tests.
+        <a href="#comparisons">Appendix A4</a> gives the exact values.</p>
     </div>
   </section>
 
@@ -601,22 +621,23 @@ BGE Reranker v2 M3 (Local
       <p class="tag">06 &nbsp; Examples</p>
       <h2>What happens to individual documents?</h2>
 <p>One document rose from rank 90 to 3. One document fell from rank 1 to 19.</p>
-      <p class="note">↑ means the document moved up. ↓ means it moved down.
+      <p class="note"><span class="up">↑</span> means the document moved up. <span class="down">↓</span> means it moved down.
         A missing grade means the relevance is unknown. Grade 0 means irrelevant.</p>
     </div>
     <div>
     <details class="example">
       <summary>
         <span>Largest improvement</span>
-        <span class="example-summary">Query 938400 · Cohere · run 1 · BM25 0.022 → 0.911 · oracle 0.957</span>
+        <span class="example-summary">Query 938400 · Cohere · run 1 · BM25 0.022
+          → <strong class="up">0.911</strong> · oracle 0.957</span>
       </summary>
       <div class="table-scroll" tabindex="0">
         <table>
           <thead><tr><th>Document ID</th><th>Grade</th><th>BM25 rank</th><th>Run rank</th></tr></thead>
           <tbody>
-            <tr><th scope="row">3914686</th><td>3</td><td>28</td><td>1 <span class="rank-move">↑27</span></td></tr>
-            <tr><th scope="row">3088747</th><td>3</td><td>16</td><td>2 <span class="rank-move">↑14</span></td></tr>
-            <tr><th scope="row">4956057</th><td>3</td><td>90</td><td>3 <span class="rank-move">↑87</span></td></tr>
+            <tr><th scope="row">3914686</th><td>3</td><td>28</td><td>1 <span class="rank-move up">↑27</span></td></tr>
+            <tr><th scope="row">3088747</th><td>3</td><td>16</td><td>2 <span class="rank-move up">↑14</span></td></tr>
+            <tr><th scope="row">4956057</th><td>3</td><td>90</td><td>3 <span class="rank-move up">↑87</span></td></tr>
           </tbody>
         </table>
       </div>
@@ -624,15 +645,16 @@ BGE Reranker v2 M3 (Local
     <details class="example">
       <summary>
         <span>Largest regression, also most remaining headroom</span>
-        <span class="example-summary">Query 405163 · Jev · run 1 · BM25 0.561 → 0.069 · oracle 1.000</span>
+        <span class="example-summary">Query 405163 · Jev · run 1 · BM25 0.561
+          → <strong class="down">0.069</strong> · oracle 1.000</span>
       </summary>
 <h3 class="example-table-title">Largest regression</h3>      <div class="table-scroll" tabindex="0">
         <table>
           <thead><tr><th>Document ID</th><th>Grade</th><th>BM25 rank</th><th>Run rank</th></tr></thead>
           <tbody>
-            <tr><th scope="row">978353</th><td>3</td><td>1</td><td>19 <span class="rank-move">↓18</span></td></tr>
-            <tr><th scope="row">6945009</th><td>3</td><td>3</td><td>16 <span class="rank-move">↓13</span></td></tr>
-            <tr><th scope="row">2748170</th><td>3</td><td>8</td><td>11 <span class="rank-move">↓3</span></td></tr>
+            <tr><th scope="row">978353</th><td>3</td><td>1</td><td>19 <span class="rank-move down">↓18</span></td></tr>
+            <tr><th scope="row">6945009</th><td>3</td><td>3</td><td>16 <span class="rank-move down">↓13</span></td></tr>
+            <tr><th scope="row">2748170</th><td>3</td><td>8</td><td>11 <span class="rank-move down">↓3</span></td></tr>
           </tbody>
         </table>
       </div>
@@ -640,9 +662,9 @@ BGE Reranker v2 M3 (Local
         <table>
           <thead><tr><th>Document ID</th><th>Grade</th><th>BM25 rank</th><th>Run rank</th></tr></thead>
           <tbody>
-            <tr><th scope="row">7622492</th><td>3</td><td>4</td><td>8 <span class="rank-move">↓4</span></td></tr>
-            <tr><th scope="row">2748170</th><td>3</td><td>8</td><td>11 <span class="rank-move">↓3</span></td></tr>
-            <tr><th scope="row">1352545</th><td>3</td><td>24</td><td>13 <span class="rank-move">↑11</span></td></tr>
+            <tr><th scope="row">7622492</th><td>3</td><td>4</td><td>8 <span class="rank-move down">↓4</span></td></tr>
+            <tr><th scope="row">2748170</th><td>3</td><td>8</td><td>11 <span class="rank-move down">↓3</span></td></tr>
+            <tr><th scope="row">1352545</th><td>3</td><td>24</td><td>13 <span class="rank-move up">↑11</span></td></tr>
           </tbody>
         </table>
       </div>
@@ -659,13 +681,13 @@ BGE Reranker v2 M3 (Local
     <section id="definitions" class="appendix-part">
     <details>
     <summary>A1 &nbsp; Metric definitions and measurement rules</summary>
-    <p class="note">For nDCG@10, we divide each grade in the first ten positions by log₂(rank + 1).
-      We sum these gains and divide by the best possible sum across all graded documents for that query.
+    <p class="note">For nDCG@10, each grade in the first ten positions is divided by log₂(rank + 1).
+      The sum of these gains is divided by the best possible sum across all graded documents for that query.
       A query with no positive gain in the ideal ranking scores zero.</p>
-    <p class="note">We divide the sum of changes from BM25 by the sum of gaps from BM25 to the oracle.
-      This share of headroom closed is undefined when the total gap is zero.</p>
+    <p class="note">The share of headroom closed is the sum of changes from BM25 divided by the sum of gaps from BM25 to the oracle.
+      It is undefined when the total gap is zero.</p>
     <p class="note">API cost per 1,000 queries includes billed retries and uses completed query executions.
-      We pool successful call times across completed runs for p50 and p95.
+      p50 and p95 pool the successful call times across completed runs.
       The timing excludes the first call of each run, retry delays and model loading.</p>
     </details>
     </section>

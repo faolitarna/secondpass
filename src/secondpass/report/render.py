@@ -1,15 +1,13 @@
 """Write the HTML report: the text and the layout of what `data` calculates."""
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from secondpass.first_stage.retrieve import FIRST_STAGE_RUN_NAMES, LOCAL_RUN_NAME
+from secondpass.first_stage.retrieve import FIRST_STAGE_RUN_NAMES
 from secondpass.report.comparison import COMPARISON_COUNT
 from secondpass.report.data import (
     SIGNIFICANCE_THRESHOLD,
     Findings,
-    LatencyLead,
     QualityRow,
     ReportData,
     RunLabel,
@@ -30,84 +28,74 @@ _MODEL_LABELS = {
     VariantName.openrouter_typesafe_jev: "TypeSafe Jev 1.14",
 }
 
+_COUNT_WORDS = {1: "One", 2: "Two", 3: "Three"}
+
 
 def _quality_cost(row: QualityRow) -> str:
     return format_cost(row.total_cost) if row.has_cost_data else "-"
 
 
-def _span(values: Sequence[float], spec: str) -> str:
-    low = format(min(values), spec)
-    high = format(max(values), spec)
-    return low if low == high else f"{low} to {high}"
+@dataclass(frozen=True)
+class KeyNumber:
+    """One number of the key findings, what it measures and who reached it."""
+
+    value: str
+    measure: str
+    methods: str
 
 
-def _latency_text(lead: LatencyLead, variant_count: int) -> tuple[str, str]:
-    value = f"{lead.median:.3f} s"
-    if len(lead.fastest) > 1:
-        return value, f"{len(lead.fastest)} rerankers shared the fastest median."
-    title = lead.fastest[0].method_text
-    if variant_count == 1:
-        description = "median latency."
-        if lead.cost_per_1000 is not None:
-            description += (
-                f" API charges per 1,000 queries were ${lead.cost_per_1000:.2f}."
-            )
-        return value, description
-    description = f"{title} had the fastest median latency."
-    if lead.cheaper_api is not None:
-        description += (
-            f" {lead.cheaper_api.method_text} had lower API charges than {title}."
-        )
-    return value, description
-
-
-def _reranker_difference_text(findings: Findings) -> str:
-    different = findings.significant_reranker_differences
-    if different is None:
-        return ""
-    if different == 0:
-        return " The differences between the rerankers are not significant."
-    return (
-        f" {different} of {findings.reranker_comparisons} comparisons between "
-        "rerankers found a significant difference."
-    )
-
-
-def finding_texts(findings: Findings | None) -> list[tuple[str, str]]:
-    """Each key finding as its value and the statement that the data supports."""
+def key_numbers(findings: Findings | None) -> list[KeyNumber]:
+    """The best quality, latency and API cost, without the unknown ones."""
     if findings is None:
         return []
-    variant_count = findings.variant_count
-    description = f"change in mean {NDCG} relative to local BM25."
-    improved = findings.significant_improvements
-    if improved is not None:
-        if improved == variant_count:
-            description += " Every reranker improved significantly."
-        else:
-            description += (
-                f" {improved} of {variant_count} rerankers improved significantly."
-            )
-    description += _reranker_difference_text(findings)
-    texts = [(_span(findings.changes, "+.3f"), description)]
-    if findings.headroom_shares:
-        texts.append(
-            (
-                _span(findings.headroom_shares, ".1%"),
-                "of the gap to the best possible order was closed.",
-            )
+    several = findings.variant_count > 1
+    numbers = [
+        (findings.quality, ".3f", "", f"Highest {NDCG}" if several else NDCG),
+        (
+            findings.latency,
+            ".2f",
+            " s",
+            "Lowest median latency" if several else "Median latency",
+        ),
+        (
+            findings.api_cost,
+            ".2f",
+            "",
+            "Lowest API cost per 1,000 queries"
+            if several
+            else "API cost per 1,000 queries",
+        ),
+    ]
+    return [
+        KeyNumber(
+            f"{'$' if lead is findings.api_cost else ''}{lead.value:{spec}}{unit}",
+            measure,
+            ", ".join(
+                _MODEL_LABELS.get(label.method, label.method_text)
+                for label in lead.leaders
+            ),
         )
-    else:
-        texts.append(("No headroom", "Local BM25 already matches the oracle."))
-    if findings.latency is not None:
-        texts.append(_latency_text(findings.latency, variant_count))
-    else:
-        texts.append(
-            (
-                f"{_span(findings.wins, '.0f')} of {findings.query_count}",
-                "queries improved over local BM25.",
-            )
-        )
-    return texts
+        for lead, spec, unit, measure in numbers
+        if lead is not None
+    ]
+
+
+def significance_summary(findings: Findings | None) -> str:
+    """What the significance tests say, empty when they are not available."""
+    if findings is None or findings.significant_improvements is None:
+        return ""
+    improved, count = findings.significant_improvements, findings.variant_count
+    who = "Every reranker" if improved == count else f"{improved} of {count} rerankers"
+    text = f"{who} scored significantly higher than BM25 ({findings.baseline:.3f})."
+    different = findings.significant_reranker_differences
+    if different is None:
+        return text
+    if different == 0:
+        return f"{text} The differences between the rerankers are not significant."
+    return (
+        f"{text} {different} of {findings.reranker_comparisons} comparisons between "
+        "rerankers found a significant difference."
+    )
 
 
 @dataclass(frozen=True)
@@ -158,7 +146,8 @@ class ReportExample:
     """One Query and Run in the report, with a table for each title it fills."""
 
     title: str
-    summary: str
+    label: RunLabel | None
+    example: Example | None
     tables: tuple[tuple[str, Example], ...]
 
 
@@ -171,15 +160,11 @@ def report_examples(data: ReportData) -> list[ReportExample]:
         )
         example = entries[0][1]
         if example is None:
-            result.append(ReportExample(title, "No qualifying example.", ()))
+            result.append(ReportExample(title, None, None, ()))
             continue
         label = run_label(data.evaluation, example.run_name)
-        summary = (
-            f"Query {example.query_id} · {label} · BM25 {example.baseline:.3f}"
-            f" → {example.score:.3f} · oracle {example.oracle:.3f}"
-        )
         tables = tuple((name, found) for name, found in entries if found)
-        result.append(ReportExample(title, summary, tables))
+        result.append(ReportExample(title, label, example, tables))
     return result
 
 
@@ -276,10 +261,12 @@ def render_report(data: ReportData, *, interactive: bool = False) -> str:
         fonts=_fonts(),
         interactive=interactive,
         variants=data.variants,
-        findings=finding_texts(data.findings),
+        reranker_count=_COUNT_WORDS.get(len(data.variants), len(data.variants)),
+        key_numbers=key_numbers(data.findings),
+        significance_summary=significance_summary(data.findings),
+        comparison_matrix=data.comparison_matrix,
         ndcg=NDCG,
         baseline_mean=data.local_bm25_mean(NDCG),
-        baseline_method=LOCAL_RUN_NAME,
         local_recall=data.local_bm25_mean(RECALL),
         local_oracle=data.local_bm25_mean(ORACLE),
         subset=evaluation.subset,
