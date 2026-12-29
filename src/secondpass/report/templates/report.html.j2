@@ -278,7 +278,7 @@
       </div>
       <p class="note">Each cell shows the mean {{ ndcg }} of the row minus the column.
         {% if adjusted %}
-        <span class="key better">Green</span> means that the row is significantly better,
+        <span class="key better">Green</span> means that the row is significantly better at the {{ "%.0f"|format(threshold * 100) }}% level,
         <span class="key worse">red</span> that it is significantly worse, and
         <span class="key">grey</span> that the test found no significant difference.
         The p-values are Holm-adjusted for all {{ comparison_count }} tests.
