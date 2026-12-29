@@ -194,6 +194,12 @@
       {% else %}
       <p>API charges and warm timings are unavailable for these runs.</p>
       {% endif %}
+      {# The study measured $1.67, see research/jev-request-layout.md. #}
+      {% set jev = variants|selectattr("label.method", "equalto", decision_model_variant)|first %}
+      {% if jev and jev.cost_per_1000 is not none and jev.cost_per_1000 < 1.67 %}
+      <p>Jev cost {{ "$%.2f"|format(jev.cost_per_1000) }} per 1,000 queries, because one request holds all 100 candidates.
+        In <a href="https://arxiv.org/abs/2611.35121">an earlier study</a>, one request for each candidate cost about $1.70.</p>
+      {% endif %}
     </div>
     <div>
       <div class="pair">

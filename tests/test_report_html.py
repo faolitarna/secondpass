@@ -359,6 +359,9 @@ def test_the_conclusion_appears_only_when_the_results_support_its_text() -> None
     section = page.select_one("#conclusion")
     assert section is not None
     assert "an extra 0.30 to 2.00 seconds" in " ".join(section.get_text().split())
+    cost = page.select_one("#cost")
+    assert cost is not None
+    assert "Jev cost $1.00 per 1,000 queries" in cost.get_text()
 
     slow_jev = _measured(VariantName.openrouter_typesafe_jev, 0.9, 0.002)
     assert conclusion(ReportData(evaluation, (bge, cohere, slow_jev))) is None
