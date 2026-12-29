@@ -249,8 +249,8 @@
     <div class="section-text">
       <h2>How reliable are the differences?</h2>
       {% if adjusted %}
-      <p>{% if baseline_wins == variants|length %}Every reranker beat BM25 at the 5% significance threshold.{% else %}{{ baseline_wins }} of {{ variants|length }} rerankers beat BM25 at the 5% significance threshold.{% endif %}
-        {{ " " }}{% if variant_differences %}The tests found a difference in {{ variant_differences }} of the comparisons between rerankers.{% else %}The tests found no significant difference between the rerankers.{% endif %}</p>
+      <p>{% if baseline_wins == variants|length %}Every reranker beat BM25.{% else %}{{ baseline_wins }} of {{ variants|length }} rerankers beat BM25 at the 5% significance threshold.{% endif %}
+        {{ " " }}{% if variant_differences %}The tests found a difference in {{ variant_differences }} of the comparisons between rerankers.{% else %}The gaps between the rerankers could be chance.{% endif %}</p>
       {% else %}
       <p>Holm correction requires all {{ comparison_count }} tests. Adjusted p-values are unavailable
         until local BM25 and all three rerankers have scores for at least two queries.</p>
@@ -278,7 +278,7 @@
       </div>
       <p class="note">Each cell shows the mean {{ ndcg }} of the row minus the column.
         {% if adjusted %}
-        <span class="key better">Green</span> means that the row is significantly better,
+        <span class="key better">Green</span> means that the row is significantly better at the {{ "%.0f"|format(threshold * 100) }}% level,
         <span class="key worse">red</span> that it is significantly worse, and
         <span class="key">grey</span> that the test found no significant difference.
         The p-values are Holm-adjusted for all {{ comparison_count }} tests.
@@ -362,8 +362,7 @@
       <p>Reranking pays off when an application can wait an extra {{ "%.2f"|format(conclusion.lowest_p50) }}
         to {{ "%.2f"|format(conclusion.highest_p50) }} seconds per query.</p>
       <p>No reranker was significantly better than another, so cost, latency and data location decide.</p>
-      <p>In this test, Jev shows that a decision model can replace a dedicated reranker.
-        A larger test could still show a small difference.</p>
+      <p>On these {{ query_count }} queries, the decision model did the job of a dedicated reranker.</p>
     </div>
     <div>
       <div class="table-scroll" tabindex="0">
@@ -393,8 +392,7 @@
     <h2 id="appendix-heading">Evidence for independent checking</h2>
     {# A1 and A2 always appear, so the coverage part is always A3. #}
     {% set part = namespace(number=0) %}
-    <p class="note appendix-lead">The main report does not depend on these details.
-      They give the definitions and the measurements behind each number.</p>
+    <p class="note appendix-lead">Definitions and measurements behind each number.</p>
 
     <section id="definitions" class="appendix-part">
     <details>

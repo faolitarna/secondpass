@@ -542,7 +542,7 @@ BGE Reranker v2 M3 (Local
   <section id="reliability" class="spread">
     <div class="section-text">
       <h2>How reliable are the differences?</h2>
-      <p>Every reranker beat BM25 at the 5% significance threshold.         The tests found no significant difference between the rerankers.</p>
+      <p>Every reranker beat BM25.         The gaps between the rerankers could be chance.</p>
     </div>
     <div>
       <div class="table-scroll" tabindex="0">
@@ -581,7 +581,7 @@ BGE Reranker v2 M3 (Local
       </table>
       </div>
       <p class="note">Each cell shows the mean nDCG@10 of the row minus the column.
-        <span class="key better">Green</span> means that the row is significantly better,
+        <span class="key better">Green</span> means that the row is significantly better at the 5% level,
         <span class="key worse">red</span> that it is significantly worse, and
         <span class="key">grey</span> that the test found no significant difference.
         The p-values are Holm-adjusted for all 6 tests.
@@ -663,8 +663,7 @@ BGE Reranker v2 M3 (Local
       <p>Reranking pays off when an application can wait an extra 0.35
         to 2.48 seconds per query.</p>
       <p>No reranker was significantly better than another, so cost, latency and data location decide.</p>
-      <p>In this test, Jev shows that a decision model can replace a dedicated reranker.
-        A larger test could still show a small difference.</p>
+      <p>On these 97 queries, the decision model did the job of a dedicated reranker.</p>
     </div>
     <div>
       <div class="table-scroll" tabindex="0">
@@ -710,8 +709,7 @@ BGE Reranker v2 M3 (Local
   <footer id="appendix" class="appendix" aria-labelledby="appendix-heading">
     <p class="tag">Appendix</p>
     <h2 id="appendix-heading">Evidence for independent checking</h2>
-    <p class="note appendix-lead">The main report does not depend on these details.
-      They give the definitions and the measurements behind each number.</p>
+    <p class="note appendix-lead">Definitions and measurements behind each number.</p>
 
     <section id="definitions" class="appendix-part">
     <details>
