@@ -69,7 +69,6 @@ Write each fact in one place:
 - Record each dataset with its source and its license.
 - Record a decision only when the owner states it. Write the decision, the
   reason and the date in plain words. Do not quote the owner.
-- Keep the project free of ties to any employer: no company or brand names.
 - Commit research notes and docs straight to `main`. Code goes through a
   branch and a pull request.
 
