@@ -1,7 +1,9 @@
-Source Serif 4 and Source Sans 3, Latin variable fonts from Fontsource 5.3.2
+Source Serif 4 and Source Sans 3, Latin fonts from Fontsource 5.3.2
+Barlow ExtraBold, Latin font from Fontsource 5.3.1
 Copyright 2014 - 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries.
 Copyright 2010-2024 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries.
 Google Inc.
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

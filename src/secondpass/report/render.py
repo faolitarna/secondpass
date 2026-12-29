@@ -184,11 +184,16 @@ def _fonts() -> str:
 
     fonts = files("secondpass.report").joinpath("templates", "fonts")
     css = ["/*" + fonts.joinpath("OFL.txt").read_text() + "*/"]
-    for family in ("Source Serif 4", "Source Sans 3"):
-        name = family.lower().replace(" ", "-")
+    for family, name, style, weights in (
+        ("Source Serif 4", "source-serif-4", "normal", "200 900"),
+        ("Source Serif 4", "source-serif-4-italic", "italic", "400"),
+        ("Source Sans 3", "source-sans-3", "normal", "200 900"),
+        ("Barlow", "barlow", "normal", "800"),
+    ):
         encoded = b64encode(fonts.joinpath(f"{name}.woff2").read_bytes()).decode()
         css.append(
-            f"@font-face{{font-family:'{family}';font-weight:200 900;"
+            f"@font-face{{font-family:'{family}';font-style:{style};"
+            f"font-weight:{weights};"
             f"src:url(data:font/woff2;base64,{encoded}) format('woff2')}}"
         )
     return "\n".join(css)

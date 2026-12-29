@@ -8,6 +8,7 @@
   --orange: #ff5f00;
   --better: #5c7a4a;
   --worse: #96444a;
+  --display: "Barlow", var(--sans);
   --sans: "Source Sans 3", system-ui, sans-serif;
   --serif: "Source Serif 4", Georgia, serif;
 }
@@ -31,7 +32,7 @@ header a { margin-left: auto; color: inherit; font: 15px var(--sans); }
 main { max-width: 1230px; margin: auto; padding: 0 28px; }
 h1, h2, h3, figure, p { margin: 0; }
 h1, h2 { font-weight: normal; text-wrap: balance; }
-h1 { font: 700 clamp(32px, 3.4vw, 44px)/1.15 var(--sans); margin-top: 44px; }
+h1 { font: 800 clamp(32px, 3.4vw, 44px)/1.15 var(--display); margin-top: 44px; }
 h2 { font-size: 30px; letter-spacing: -.022em; line-height: 1.18; }
 h3 { font: 600 18px var(--sans); }
 h3:not(:first-child) { margin-top: 25px; }
@@ -39,7 +40,7 @@ p { margin: 12px 0; }
 .lead {
   max-width: 760px;
   color: var(--muted);
-  font: clamp(20px, 2vw, 24px)/1.4 Georgia, serif;
+  font: italic clamp(20px, 2vw, 24px)/1.4 var(--serif);
   margin-top: 18px;
 }
 .tag {
@@ -68,7 +69,7 @@ nav {
 }
 .findings dt { font-weight: 400; }
 .findings dd { margin: 0; font-weight: 600; }
-.findings strong { display: block; font-size: 44px; font-weight: 700; line-height: 1.15; }
+.findings strong { display: block; font: 800 44px/1.15 var(--display); }
 .summary { font: 600 18px/1.45 var(--sans); margin-bottom: 24px; }
 .spread {
   margin-top: 54px;
@@ -78,7 +79,7 @@ nav {
 .spread {
   display: grid;
   grid-template-columns: 1fr 2fr;
-  gap: 26px;
+  gap: 56px;
   align-items: start;
 }
 .spread > :first-child { position: sticky; top: 20px; }
@@ -86,10 +87,14 @@ nav {
 .setup { margin-top: 0; padding-top: 30px; align-items: center; }
 .setup > :first-child, #consistency > :first-child { position: static; }
 .spread h2 {
-  font: 700 clamp(24px, 2.2vw, 28px)/1.2 var(--sans);
+  font: 800 clamp(24px, 2.2vw, 28px)/1.2 var(--display);
   letter-spacing: 0;
 }
-.spread h2 ~ p:not(.note) { font: 18px/1.5 Georgia, serif; }
+.section-text p:not(.note) { font: 18px/1.5 var(--serif); }
+/* Narrow lines leave wide gaps when justified, so only the two-column layout is. */
+@media (min-width: 1001px) {
+  .section-text p:not(.note) { text-align: justify; hyphens: auto; }
+}
 .pipeline { container-type: inline-size; }
 .pipeline-diagram { display: block; width: 100%; height: auto; }
 .pipeline-diagram text { font: 650 17px var(--sans); fill: var(--ink); }
@@ -154,6 +159,7 @@ figcaption, .note, .example-summary {
   font: 16px/1.45 var(--sans);
   margin: 10px 0;
 }
+figcaption, .evidence-caption, .table-scroll + .note { font: italic 16px/1.45 var(--serif); }
 .table-scroll { overflow-x: auto; }
 table, .pipeline, .findings { font-variant-numeric: tabular-nums; }
 table {
@@ -212,7 +218,7 @@ summary { cursor: pointer; font: 600 17px var(--sans); }
   clip-path: inset(0 -100vmax);
   font: 16px/1.5 var(--sans);
 }
-.appendix h2 { font: 600 24px/1.25 var(--sans); letter-spacing: -.01em; }
+.appendix h2 { font: 800 24px/1.25 var(--display); letter-spacing: 0; }
 .appendix-lead { max-width: 70ch; margin-bottom: 18px; }
 .appendix-part { border-top: 1px solid var(--concrete); }
 .appendix-part details { margin: 0; }
@@ -224,12 +230,15 @@ summary { cursor: pointer; font: 600 17px var(--sans); }
 .evidence-details[open] > summary { margin-bottom: 8px; }
 dl { font: 16px var(--sans); }
 dd { margin: 0 0 12px; overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+  .spread { display: block; }
+  .spread > :first-child { position: static; margin-bottom: 24px; }
+}
 @media (max-width: 850px) {
   main { padding-inline: 18px; }
   header > div { padding: 12px 18px; }
   h1 { margin-top: 28px; }
-  .spread, .pair, .findings { display: block; }
-  .spread > :first-child { position: static; margin-bottom: 18px; }
+  .pair, .findings { display: block; }
   .spread:not(.setup) { margin-top: 34px; }
   .appendix { margin-top: 48px; padding: 28px 0 48px; }
   .findings { padding: 21px 20px 24px; }

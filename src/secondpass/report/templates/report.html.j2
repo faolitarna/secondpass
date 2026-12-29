@@ -75,7 +75,7 @@
   {% if significance_summary %}<p class="summary">{{ significance_summary }}</p>{% endif %}
 
   <section class="spread setup" aria-labelledby="setup-heading">
-    <div>
+    <div class="section-text">
       <h2 id="setup-heading">Experiment Setup</h2>
       <p>Local BM25 finds 100 candidates in MS MARCO for each query. Each reranker
         reorders these candidates. The original BM25 order is the baseline. The same
@@ -151,8 +151,7 @@
   </section>
 
   <section id="gain" class="spread">
-    <div>
-      <p class="tag">01 &nbsp; Quality</p>
+    <div class="section-text">
       <h2>How much does reranking improve retrieval quality?</h2>
       {% set improved = variants|selectattr("change", "gt", 0)|list|length %}
       {% if improved == variants|length and variants|length > 1 %}
@@ -177,8 +176,7 @@
   </section>
 
   <section id="cost" class="spread">
-    <div>
-      <p class="tag">02 &nbsp; Efficiency</p>
+    <div class="section-text">
       <h2>What does that improvement cost?</h2>
       {% set timed = variants|rejectattr("p50", "none")|sort(attribute="p50") %}
       {% set local = variants|selectattr("label.method", "in", local_methods)|list %}
@@ -234,8 +232,7 @@
   </section>
 
   <section id="consistency" class="spread">
-    <div>
-      <p class="tag">03 &nbsp; Consistency</p>
+    <div class="section-text">
       <h2>How consistently does reranking help?</h2>
       {% set fewest = variants|map(attribute="wins")|min %}
       {% set most = variants|map(attribute="wins")|max %}
@@ -259,8 +256,7 @@
   </section>
 
   <section id="reliability" class="spread">
-    <div>
-      <p class="tag">04 &nbsp; Reliability</p>
+    <div class="section-text">
       <h2>How reliable are the differences?</h2>
       {% if adjusted %}
       <p>{% if baseline_wins == variants|length %}Every reranker beat BM25 at the 5% significance threshold.{% else %}{{ baseline_wins }} of {{ variants|length }} rerankers beat BM25 at the 5% significance threshold.{% endif %}
@@ -308,8 +304,7 @@
 
   {% if quality_tables[1:] %}
   <section id="limits" class="spread">
-    <div>
-      <p class="tag">05 &nbsp; Limits</p>
+    <div class="section-text">
       <h2>What limits further improvement?</h2>
       {% if local_recall is not none %}
       <p>Local BM25 retrieved {{ "%.1f"|format(local_recall * 100) }}% of known relevant documents on average. Reranking can improve the order of the candidates BM25 found.</p>
@@ -317,7 +312,7 @@
       <p>Reranking can improve the order of the candidates in a first-stage ranking. Local BM25 coverage is unavailable.</p>
       {% endif %}
     </div>
-    <div>
+    <div class="section-text">
       {% if local_oracle is not none %}
       <p>The best possible order of these candidates scores {{ "%.3f"|format(local_oracle) }} {{ ndcg }}.
         No reranker of the same candidates can score higher. To go further, the first stage must find more relevant documents.</p>
@@ -330,8 +325,7 @@
 
   {% if examples %}
   <section id="examples" class="spread">
-    <div>
-      <p class="tag">06 &nbsp; Examples</p>
+    <div class="section-text">
       <h2>What happens to individual documents?</h2>
       {% if example_answer %}<p>{{ example_answer }}</p>
       {% else %}<p>These examples show scores and ranks for individual runs.</p>{% endif %}

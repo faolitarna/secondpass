@@ -131,7 +131,10 @@ def test_report_has_no_latency_table_without_variant_runs() -> None:
     html = render_report(ReportData(_evaluation(), ()))
 
     assert not _rows(html, "latency")
-    assert "p95" not in html
+    # The embedded font data can contain any letters, so check only the body.
+    body = BeautifulSoup(html, "html.parser").body
+    assert body is not None
+    assert "p95" not in body.get_text()
 
 
 def test_report_escapes_the_hardware() -> None:
