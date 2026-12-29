@@ -202,8 +202,13 @@ nav {
 }
 .section-text p:not(.note) { font: 18px/1.5 var(--serif); }
 /* Narrow lines leave wide gaps when justified, so only the two-column layout is. */
-@media (min-width: 1001px) {
-  .section-text p:not(.note) { text-align: justify; hyphens: auto; }
+@media (min-width: 1051px) {
+  .section-text p:not(.note) {
+    text-align: justify;
+    hyphens: auto;
+    /* The last limit is 4, because browsers count a comma after the word. */
+    hyphenate-limit-chars: 7 3 4;
+  }
 }
 .pipeline { container-type: inline-size; }
 .pipeline-diagram { display: block; width: 100%; height: auto; }
@@ -264,6 +269,7 @@ nav {
 .pair h3 { margin-bottom: 10px; }
 .chart { margin: 12px 0; }
 .chart svg { display: block; width: 100%; height: auto; }
+.chart svg text { font-family: var(--sans); }
 figcaption, .note, .example-summary {
   color: var(--muted);
   font: 16px/1.45 var(--sans);
@@ -340,7 +346,7 @@ summary { cursor: pointer; font: 600 17px var(--sans); }
 .evidence-details[open] > summary { margin-bottom: 8px; }
 dl { font: 16px var(--sans); }
 dd { margin: 0 0 12px; overflow-wrap: anywhere; }
-@media (max-width: 1000px) {
+@media (max-width: 1050px) {
   .spread { display: block; }
   .spread > :first-child { position: static; margin-bottom: 24px; }
 }
@@ -566,7 +572,7 @@ BGE Reranker v2 M3 (Local
   <section id="reliability" class="spread">
     <div class="section-text">
       <h2>How reliable are the differences?</h2>
-      <p>Every reranker beat BM25 at the 5% significance threshold.         Differences between rerankers remain unresolved.</p>
+      <p>Every reranker beat BM25 at the 5% significance threshold.         The tests found no significant difference between the rerankers.</p>
     </div>
     <div>
       <div class="table-scroll" tabindex="0">

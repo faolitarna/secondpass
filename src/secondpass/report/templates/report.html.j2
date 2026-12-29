@@ -260,7 +260,7 @@
       <h2>How reliable are the differences?</h2>
       {% if adjusted %}
       <p>{% if baseline_wins == variants|length %}Every reranker beat BM25 at the 5% significance threshold.{% else %}{{ baseline_wins }} of {{ variants|length }} rerankers beat BM25 at the 5% significance threshold.{% endif %}
-        {{ " " }}{% if variant_differences %}The tests found a difference in {{ variant_differences }} of the comparisons between rerankers.{% else %}Differences between rerankers remain unresolved.{% endif %}</p>
+        {{ " " }}{% if variant_differences %}The tests found a difference in {{ variant_differences }} of the comparisons between rerankers.{% else %}The tests found no significant difference between the rerankers.{% endif %}</p>
       {% else %}
       <p>Holm correction requires all {{ comparison_count }} tests. Adjusted p-values are unavailable
         until local BM25 and all three rerankers have scores for at least two queries.</p>
