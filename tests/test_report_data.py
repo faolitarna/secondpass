@@ -3,7 +3,13 @@ from pathlib import Path
 import pytest
 
 from secondpass.first_stage.retrieve import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
-from secondpass.report.data import ReportData, RunLabel, read_report_data, run_label
+from secondpass.report.data import (
+    Lead,
+    ReportData,
+    RunLabel,
+    read_report_data,
+    run_label,
+)
 from secondpass.report.evaluate import Evaluation, RunDetails, evaluate
 from secondpass.shared.runs import ScoredCandidate
 from secondpass.variants.call_log import Attempt, Usage, append_attempt
@@ -59,14 +65,10 @@ def test_pool_successes_after_each_cold_start_and_bill_all_attempts(
     assert row.run_means == (1 / 3, 2 / 3)
     assert (row.wins, row.ties, row.losses) == (1, 1, 1)
     assert data.findings is not None
-    lead = data.findings.latency
-    assert lead is not None
-    assert (lead.median, lead.fastest, lead.cheaper_api) == (
-        2.5,
-        (RunLabel(MODEL),),
-        None,
-    )
-    assert lead.cost_per_1000 == pytest.approx(2)
+    assert data.findings.latency == Lead(2.5, (RunLabel(MODEL),))
+    cost = data.findings.api_cost
+    assert cost is not None
+    assert cost.value == pytest.approx(2)
 
 
 def test_findings_omit_missing_measurements_and_unavailable_tests() -> None:
@@ -75,11 +77,10 @@ def test_findings_omit_missing_measurements_and_unavailable_tests() -> None:
     assert (row.cost_per_1000, row.p50, row.p95) == (None, None, None)
     findings = data.findings
     assert findings is not None
-    assert findings.changes == pytest.approx((1 / 6,))
+    assert findings.quality.value == pytest.approx(0.5)
+    assert findings.baseline == pytest.approx(1 / 3)
     assert findings.significant_improvements is None
-    assert findings.headroom_shares == pytest.approx((0.25,))
-    assert findings.latency is None
-    assert (findings.wins, findings.query_count) == ((1,), 3)
+    assert (findings.latency, findings.api_cost) == (None, None)
     assert findings.variant_count == 1
 
 
@@ -99,6 +100,19 @@ def test_findings_count_only_significant_improvements_over_baseline() -> None:
     data = read_report_data(evaluation, {})
     assert data.findings is not None
     assert data.findings.significant_improvements == len(VariantName)
+    # All Variants have the same score, so they share the lead.
+    assert len(data.findings.quality.leaders) == len(VariantName)
+
+
+def test_the_matrix_shows_each_pair_in_both_directions() -> None:
+    matrix = read_report_data(_evaluation(), {}).comparison_matrix
+    assert [label.method for label, _ in matrix] == [LOCAL_RUN_NAME, MODEL]
+    (itself, down), (up, _) = (cells for _, cells in matrix)
+    assert itself is None
+    assert down is not None and up is not None
+    assert up.difference == pytest.approx(1 / 6)
+    assert down.difference == pytest.approx(-1 / 6)
+    assert not up.is_significant
 
 
 def test_one_missing_run_cost_prevents_reporting_partial_spend(data_in: Path) -> None:

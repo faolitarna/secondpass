@@ -6,14 +6,19 @@ from bs4 import BeautifulSoup
 from secondpass.first_stage.retrieve import LOCAL_RUN_NAME, PUBLISHED_RUN_NAME
 from secondpass.report.data import (
     Findings,
-    LatencyLead,
+    Lead,
     ReportData,
     RunLabel,
     read_report_data,
 )
 from secondpass.report.evaluate import Evaluation, RunDetails, evaluate
 from secondpass.report.latency import Latency, LatencyRow, latency_of
-from secondpass.report.render import finding_texts, render_report
+from secondpass.report.render import (
+    KeyNumber,
+    key_numbers,
+    render_report,
+    significance_summary,
+)
 from secondpass.shared.runs import ScoredCandidate
 from secondpass.variants.call_log import Attempt, Usage, append_attempt
 from secondpass.variants.catalog import VariantName
@@ -212,67 +217,103 @@ def test_report_data_is_read_once_from_the_files_of_each_variant_run(
     ]
 
 
+_COHERE = RunLabel(VariantName.openrouter_cohere)
+_JEV = RunLabel(VariantName.openrouter_typesafe_jev)
 _FINDINGS = Findings(
-    variant_count=1,
-    changes=(1 / 6,),
-    significant_improvements=None,
-    headroom_shares=(0.25,),
-    latency=None,
-    wins=(1,),
-    query_count=3,
+    variant_count=2,
+    baseline=0.4,
+    quality=Lead(0.7, (_COHERE,)),
+    latency=Lead(0.348, (_JEV,)),
+    api_cost=Lead(0.436, (_COHERE,)),
+    significant_improvements=2,
+    significant_reranker_differences=0,
+    reranker_comparisons=3,
 )
-_TWO_VARIANTS = replace(_FINDINGS, variant_count=2, changes=(0.1, 0.3), wins=(1, 2))
 
 
-def test_findings_without_tests_or_latency_count_the_improved_queries() -> None:
-    assert finding_texts(_FINDINGS) == [
-        ("+0.167", "change in mean nDCG@10 relative to local BM25."),
-        ("25.0%", "of the gap to the best possible order was closed."),
-        ("1 of 3", "queries improved over local BM25."),
+def test_key_numbers_give_one_value_and_its_method() -> None:
+    assert key_numbers(_FINDINGS) == [
+        KeyNumber("0.700", "Highest nDCG@10", "Cohere Rerank 5 Pro"),
+        KeyNumber("0.35 s", "Lowest median latency", "TypeSafe Jev 1.14"),
+        KeyNumber(
+            "$0.44", "Cheapest paid API per 1,000 queries", "Cohere Rerank 5 Pro"
+        ),
     ]
 
 
-def test_findings_name_the_significant_rerankers_and_the_single_latency() -> None:
-    lead = LatencyLead(2.5, (RunLabel(VariantName.openrouter_cohere),), 2.0, None)
-    texts = finding_texts(replace(_FINDINGS, significant_improvements=1, latency=lead))
-    assert texts[0][1].endswith(" Every reranker improved significantly.")
-    assert texts[2] == (
-        "2.500 s",
-        "median latency. API charges per 1,000 queries were $2.00.",
-    )
+def test_key_numbers_name_every_method_that_shares_the_lead() -> None:
+    shared = replace(_FINDINGS, quality=Lead(0.7, (_COHERE, _JEV)))
+    assert key_numbers(shared)[0].methods == "Cohere Rerank 5 Pro, TypeSafe Jev 1.14"
 
 
-def test_findings_compare_the_fastest_reranker_with_a_cheaper_api() -> None:
-    cohere, jev = (
-        RunLabel(VariantName.openrouter_cohere),
-        RunLabel(VariantName.openrouter_typesafe_jev),
-    )
-    lead = LatencyLead(1.0, (cohere,), 3.0, jev)
-    texts = finding_texts(
-        replace(_TWO_VARIANTS, significant_improvements=1, latency=lead)
-    )
-    assert texts[0] == (
-        "+0.100 to +0.300",
-        "change in mean nDCG@10 relative to local BM25. "
-        "1 of 2 rerankers improved significantly.",
-    )
-    assert texts[2] == (
-        "1.000 s",
-        "Cohere had the fastest median latency. Jev had lower API charges than Cohere.",
-    )
-    shared = LatencyLead(1.0, (cohere, jev), None, None)
-    assert finding_texts(replace(_TWO_VARIANTS, latency=shared))[2] == (
-        "1.000 s",
-        "2 rerankers shared the fastest median.",
-    )
+def test_key_numbers_leave_out_unknown_values_and_superlatives_for_one() -> None:
+    single = replace(_FINDINGS, variant_count=1, latency=None, api_cost=None)
+    assert key_numbers(single) == [KeyNumber("0.700", "nDCG@10", "Cohere Rerank 5 Pro")]
 
 
-def test_no_findings_without_variants() -> None:
-    assert finding_texts(None) == []
+def test_significance_summary_says_what_the_tests_found() -> None:
+    assert significance_summary(_FINDINGS) == (
+        "Every reranker scored significantly higher than BM25 (0.400). "
+        "The differences between the rerankers are not significant."
+    )
+    mixed = replace(
+        _FINDINGS, significant_improvements=1, significant_reranker_differences=1
+    )
+    assert significance_summary(mixed) == (
+        "1 of 2 rerankers scored significantly higher than BM25 (0.400). "
+        "1 of 3 comparisons between rerankers found a significant difference."
+    )
+    untested = replace(_FINDINGS, significant_reranker_differences=None)
+    assert significance_summary(untested).endswith("BM25 (0.400).")
 
 
-def test_findings_without_headroom_or_a_known_cost() -> None:
-    lead = LatencyLead(2.5, (RunLabel(VariantName.local_bge),), None, None)
-    texts = finding_texts(replace(_FINDINGS, headroom_shares=(), latency=lead))
-    assert texts[1] == ("No headroom", "Local BM25 already matches the oracle.")
-    assert texts[2] == ("2.500 s", "median latency.")
+def test_no_findings_without_variants_or_tests() -> None:
+    assert key_numbers(None) == []
+    assert significance_summary(None) == ""
+    assert significance_summary(replace(_FINDINGS, significant_improvements=None)) == ""
+
+
+def test_matrix_colors_only_the_significant_differences() -> None:
+    hit = [ScoredCandidate("d", 1.0)]
+    queries = ["a", "b"]
+    evaluation = evaluate(
+        {
+            LOCAL_RUN_NAME: dict.fromkeys(queries, []),
+            **{name: dict.fromkeys(queries, hit) for name in VariantName},
+        },
+        [(q, "d", 3) for q in queries],
+        "development",
+        queries,
+        run_details={name: RunDetails(name, 1) for name in VariantName},
+    )
+    page = BeautifulSoup(render_report(ReportData(evaluation, ())), "html.parser")
+    baseline, *rerankers = page.select(".matrix tbody tr")
+    assert len(baseline.select("td.worse")) == 3
+    assert not baseline.select("td.better")
+    for row in rerankers:
+        (better,) = row.select("td.better")
+        assert better.get_text(" ", strip=True) == "+1.000 p < 0.001"
+        assert not row.select("td.worse")
+    note = page.select_one("#reliability .note")
+    assert note is not None
+    assert "Holm-adjusted for all 6 tests" in note.get_text()
+
+
+def test_a_report_with_only_jev_claims_no_tests_and_no_other_rerankers() -> None:
+    hit = [ScoredCandidate("d", 1.0)]
+    jev = VariantName.openrouter_typesafe_jev
+    evaluation = evaluate(
+        {LOCAL_RUN_NAME: {"a": [], "b": hit}, jev: {"a": hit, "b": hit}},
+        [("a", "d", 3), ("b", "d", 3)],
+        "development",
+        ["a", "b"],
+        run_details={jev: RunDetails(jev, 1)},
+    )
+    page = BeautifulSoup(render_report(ReportData(evaluation, ())), "html.parser")
+    assert "Jev is a decision model" in page.get_text()
+    assert "The other rerankers" not in page.get_text()
+    note = page.select_one("#reliability .note")
+    assert note is not None
+    assert "The test results are not available" in note.get_text()
+    assert "Holm-adjusted" not in note.get_text()
+    assert not page.select(".matrix .better, .matrix .worse")

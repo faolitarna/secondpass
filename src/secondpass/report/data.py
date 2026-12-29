@@ -3,7 +3,7 @@
 No sentences and no number formats: `render` writes those.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
 from math import fsum
@@ -138,67 +138,64 @@ class VariantSummary:
 
 
 @dataclass(frozen=True)
-class LatencyLead:
-    """The fastest median latency of the Variants.
+class Lead:
+    """The best value that a Variant reached, and every Variant that reached it."""
 
-    `cost_per_1000` is the cost of the fastest Variant when only one is fastest.
-    `cheaper_api` is an API Variant with lower charges than the fastest one, when
-    the fastest one is also an API Variant with a known cost.
-    """
-
-    median: float
-    fastest: tuple[RunLabel, ...]
-    cost_per_1000: float | None
-    cheaper_api: RunLabel | None
+    value: float
+    leaders: tuple[RunLabel, ...]
 
 
 @dataclass(frozen=True)
 class Findings:
     """The facts behind the key findings of the report.
 
+    `latency` is the fastest median latency. It is `None` unless every Variant has
+    one. `api_cost` is the lowest API charge per 1,000 Queries. It is `None` unless
+    every API Variant has a known charge.
     `significant_improvements` counts the Variants that beat local BM25
     significantly. It is `None` unless every Variant has an adjusted p-value.
-    `latency` is `None` unless every Variant has a median latency.
+    `significant_reranker_differences` counts the comparisons of two Variants
+    that show a significant difference, out of `reranker_comparisons`. It is
+    `None` unless every such comparison has an adjusted p-value.
     """
 
     variant_count: int
-    changes: tuple[float, ...]
+    baseline: float
+    quality: Lead
+    latency: Lead | None
+    api_cost: Lead | None
     significant_improvements: int | None
-    headroom_shares: tuple[float, ...]
-    latency: LatencyLead | None
-    wins: tuple[int, ...]
-    query_count: int
+    significant_reranker_differences: int | None
+    reranker_comparisons: int
 
 
-def _cheaper_api(
-    rows: Sequence[VariantSummary], fastest: VariantSummary
-) -> RunLabel | None:
-    api_methods = {
-        name for name, variant in VARIANTS.items() if not variant.torch_device
-    }
-    priced = [
-        (row.cost_per_1000, row)
-        for row in rows
-        if row.label.method in api_methods and row.cost_per_1000 is not None
-    ]
-    fastest_cost = next((cost for cost, row in priced if row is fastest), None)
-    if fastest_cost is None:
+def _lead(
+    values: Sequence[tuple[float | None, RunLabel]],
+    best: Callable[[Iterable[float]], float],
+) -> Lead | None:
+    """The best of `values`, `None` when there are none or one is unknown."""
+    known = [(value, label) for value, label in values if value is not None]
+    if not known or len(known) != len(values):
         return None
-    cheapest_cost, cheapest = min(priced, key=lambda priced_row: priced_row[0])
-    return cheapest.label if cheapest_cost < fastest_cost else None
+    best_value = best(value for value, _ in known)
+    leaders = tuple(label for value, label in known if value == best_value)
+    return Lead(best_value, leaders)
 
 
-def _latency_lead(rows: Sequence[VariantSummary]) -> LatencyLead | None:
-    timings = [(row.p50, row) for row in rows if row.p50 is not None]
-    if len(timings) != len(rows):
-        return None
-    median = min(seconds for seconds, _ in timings)
-    fastest = [row for seconds, row in timings if seconds == median]
-    if len(fastest) > 1:
-        return LatencyLead(median, tuple(row.label for row in fastest), None, None)
-    (first,) = fastest
-    cheaper = _cheaper_api(rows, first) if len(rows) > 1 else None
-    return LatencyLead(median, (first.label,), first.cost_per_1000, cheaper)
+def _is_significant(adjusted_p_value: float | None) -> bool:
+    return adjusted_p_value is not None and adjusted_p_value < SIGNIFICANCE_THRESHOLD
+
+
+@dataclass(frozen=True)
+class ComparisonCell:
+    """The mean difference of the row method minus the column method."""
+
+    difference: float
+    adjusted_p_value: float | None
+
+    @property
+    def is_significant(self) -> bool:
+        return _is_significant(self.adjusted_p_value)
 
 
 @dataclass(frozen=True)
@@ -355,10 +352,7 @@ class ReportData:
     def significant_comparisons(self) -> list[Comparison]:
         """The comparisons below the significance threshold after adjustment."""
         return [
-            pair
-            for pair in self.comparisons
-            if pair.adjusted_p_value is not None
-            and pair.adjusted_p_value < SIGNIFICANCE_THRESHOLD
+            pair for pair in self.comparisons if _is_significant(pair.adjusted_p_value)
         ]
 
     @property
@@ -377,24 +371,62 @@ class ReportData:
         )
 
     @property
+    def comparison_matrix(self) -> list[tuple[RunLabel, list[ComparisonCell | None]]]:
+        """Each compared method against each other one, `None` against itself."""
+        cells: dict[tuple[str, str], ComparisonCell] = {}
+        methods: dict[str, None] = {}
+        for pair in self.comparisons:
+            methods |= {pair.first: None, pair.second: None}
+            p_value = pair.adjusted_p_value
+            cells[pair.first, pair.second] = ComparisonCell(
+                pair.mean_difference, p_value
+            )
+            cells[pair.second, pair.first] = ComparisonCell(
+                0.0 - pair.mean_difference, p_value
+            )
+        return [
+            (RunLabel(row), [cells.get((row, column)) for column in methods])
+            for row in methods
+        ]
+
+    @property
     def findings(self) -> Findings | None:
         """The facts behind the key findings, `None` without Variants."""
         rows = self.variants
-        if not rows:
+        baseline = self.local_bm25_mean(NDCG)
+        quality = _lead([(row.mean, row.label) for row in rows], max)
+        if quality is None or baseline is None:
             return None
+        api_methods = {
+            name for name, variant in VARIANTS.items() if not variant.torch_device
+        }
         tested = [
             pair for pair in self.bm25_comparisons if pair.adjusted_p_value is not None
         ]
+        reranker_pairs = self.reranker_comparisons
+        rerankers_tested = bool(reranker_pairs) and all(
+            pair.adjusted_p_value is not None for pair in reranker_pairs
+        )
         return Findings(
             variant_count=len(rows),
-            changes=tuple(row.change for row in rows),
+            baseline=baseline,
+            quality=quality,
+            latency=_lead([(row.p50, row.label) for row in rows], min),
+            api_cost=_lead(
+                [
+                    (row.cost_per_1000, row.label)
+                    for row in rows
+                    if row.label.method in api_methods
+                ],
+                min,
+            ),
             significant_improvements=(
                 self.significant_improvements if len(tested) == len(rows) else None
             ),
-            headroom_shares=tuple(row.share for row in rows if row.share is not None),
-            latency=_latency_lead(rows),
-            wins=tuple(row.wins for row in rows),
-            query_count=len(self.evaluation.query_ids),
+            significant_reranker_differences=(
+                self.significant_reranker_differences if rerankers_tested else None
+            ),
+            reranker_comparisons=len(reranker_pairs),
         )
 
 

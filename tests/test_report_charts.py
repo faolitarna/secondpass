@@ -40,6 +40,13 @@ def test_quality_chart_labels_score_and_gain() -> None:
     assert "BM25  0.333" in chart.get_text()
 
 
+def test_setup_diagram_uses_the_color_of_the_reranker_in_the_charts() -> None:
+    html = BeautifulSoup(render_report(_report()), "html.parser")
+    box = html.select_one(".pipeline-diagram .pipeline-reranker")
+    assert box is not None
+    assert html.select(f'#chart-quality svg [fill="{box["fill"]}"]')
+
+
 def test_efficiency_charts_show_actual_rates_and_skip_unknown_costs() -> None:
     html = BeautifulSoup(render_report(_report()), "html.parser")
     for name, value in (("cost", ": $1;"), ("latency", ": 0.5;")):
@@ -48,6 +55,17 @@ def test_efficiency_charts_show_actual_rates_and_skip_unknown_costs() -> None:
         assert value in str(point["aria-label"])
     unknown = BeautifulSoup(render_report(_report(None)), "html.parser")
     assert not unknown.select("#chart-cost svg")
+
+
+def test_the_label_of_a_free_reranker_starts_right_of_the_axis() -> None:
+    for cost, anchor in ((0.0, "start"), (0.003, "middle")):
+        html = BeautifulSoup(render_report(_report(cost)), "html.parser")
+        labels = [
+            text
+            for text in html.select("#chart-cost svg text")
+            if text.get_text() == "Cohere"
+        ]
+        assert [label["text-anchor"] for label in labels] == [anchor]
 
 
 def test_distribution_preserves_one_signed_difference_per_query() -> None:

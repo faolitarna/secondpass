@@ -53,7 +53,8 @@ def test_report_explains_how_to_read_grade_and_rank_changes() -> None:
         run_details={"run": RunDetails(VariantName.local_bge, 1)},
     )
     page = BeautifulSoup(render_report(ReportData(evaluation, (), runs)), "html.parser")
-    assert "↑1" in page.get_text()
+    assert {move.get_text() for move in page.select("td .up")} == {"↑1"}
+    assert not page.select("td .down")
     assert "missing" in page.get_text().lower()
     assert "↑ means" in page.get_text()
 
@@ -77,6 +78,8 @@ def test_one_query_and_run_that_fill_two_titles_appear_once() -> None:
         span.get_text() for span in page.select("#examples summary > span:first-child")
     ]
     assert titles == ["Largest regression, also most remaining headroom"]
+    assert {move.get_text() for move in page.select("td .down")} == {"↓1"}
+    assert not page.select("td .up")
     captions = [title.get_text() for title in page.select(".example-table-title")]
     assert captions == ["Largest regression", "Most remaining headroom"]
     examples = page.select_one("#examples")
