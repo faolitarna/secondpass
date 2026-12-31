@@ -16,6 +16,11 @@ unless the owner approves repeating them.
 - Checks: `mise exec -- ./run-code-checks` (format, lint, complexity,
   types, tests). The tests of `local-bm25-pyterrier` need the `JAVA_HOME`
   that `mise exec` sets. A task is done only when the checks pass.
+- Real-data check: a change to the behaviour of `retrieve`, `rerank` or
+  `evaluate` is done only after a run on the Development subset, from the
+  changed command to `evaluate`. Delete the stale Development files first. The
+  owner approves these repeated API calls up to $0.02 per run. Report the
+  result and the cost.
 - Setup, options and output files: `docs/setup-and-usage.md`.
 - Pipeline: `mise exec -- uv run secondpass retrieve|rerank|evaluate
   --subset development|all-judged`. `mise exec` sets `JAVA_HOME` for
