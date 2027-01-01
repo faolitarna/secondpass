@@ -128,8 +128,8 @@ def retrieve(
             f"[yellow]Kept the existing {name} run. To redo it, delete "
             f"{paths.run_file(subset, name)}.[/yellow]"
         )
-    evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
     try:
+        evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
         measurements = {
             name: read_measurements(subset, name) for name in evaluation.run_names
         }
@@ -248,33 +248,37 @@ def evaluate(
             "The BM25 verification needs both First stage Runs. "
             f"Run {command_hint('retrieve', subset)} first."
         )
-    evaluation = evaluate_runs(
-        checked.runs,
-        trec_dl.qrels(),
-        subset,
-        list(queries),
-        run_details={
-            name: RunDetails(run.variant, run.run_number)
-            for name, run in checked.variant_runs.items()
-        },
-    )
-
     try:
+        evaluation = evaluate_runs(
+            checked.runs,
+            trec_dl.qrels(),
+            subset,
+            list(queries),
+            run_details={
+                name: RunDetails(run.variant, run.run_number)
+                for name, run in checked.variant_runs.items()
+            },
+        )
         data = read_report_data(evaluation, checked.variant_runs, rankings=checked.runs)
     except InvalidDataError as err:
         _stop(str(err))
+
+    # Create all output before the first write, so that a failure leaves no new
+    # scores next to an old report.
+    report_html = render_report(data)
+    interactive_html = render_report(data, interactive=True)
+    charts = {dark: quality_chart_png(data, dark=dark) for dark in (False, True)}
 
     out = paths.scores_file(subset)
     evaluation.save(out)
     if bm25_verification:
         console.print(difference_table(evaluation, queries))
     report = paths.report_file(subset)
-    report.write_text(render_report(data))
+    report.write_text(report_html)
     interactive = paths.interactive_report_file(subset)
     interactive.parent.mkdir(parents=True, exist_ok=True)
-    interactive.write_text(render_report(data, interactive=True))
-    for dark in (False, True):
-        chart = quality_chart_png(data, dark=dark)
+    interactive.write_text(interactive_html)
+    for dark, chart in charts.items():
         if chart is not None:
             paths.quality_chart_file(subset, dark=dark).write_bytes(chart)
     console.print(f"Wrote {out}.")

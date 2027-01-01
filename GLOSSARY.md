@@ -84,6 +84,11 @@ A ranked **Run** of a BM25 **First stage** that another group published for
 the same **Queries**. It checks our own **First stage**.
 _Avoid_: official run, scoreddocs, top1000, baseline
 
+**Subset**:
+A named, fixed set of **Queries** that a command works on. Each **Subset** has
+its own **Runs** and its own **Evaluation**. There are two: the **Development
+subset** and the **All-judged subset**.
+
 **Development subset**:
 A small fixed set of **Queries** for building and checking the pipeline
 quickly. It stays in the **All-judged subset**.

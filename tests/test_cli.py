@@ -15,6 +15,7 @@ from secondpass.first_stage.retrieve import (
     PUBLISHED_RUN_NAME,
     Measurements,
 )
+from secondpass.report import charts
 from secondpass.shared import paths, trec_dl
 from secondpass.shared.document_texts import read_document_texts
 from secondpass.shared.runs import Run, ScoredCandidate, read_run
@@ -169,6 +170,50 @@ def test_retrieve_stops_with_a_message_at_damaged_measurements(pipeline: Path) -
 
     assert result.exit_code == 1
     assert measurements_file.name in _one_line(result.output)
+
+
+@pytest.mark.parametrize("command", ["retrieve", "evaluate"])
+def test_a_run_that_lost_a_query_stops_the_command_with_a_message(
+    pipeline: Path, command: str
+) -> None:
+    runner.invoke(app, ["retrieve"])
+    path = paths.run_file("development", PUBLISHED_RUN_NAME)
+    lost, *_ = _development_query_ids()
+    kept = [
+        line
+        for line in path.read_text().splitlines(keepends=True)
+        if line.split()[0] != lost
+    ]
+    path.write_text("".join(kept))
+
+    result = runner.invoke(app, [command])
+
+    assert result.exit_code == 1
+    assert f"{PUBLISHED_RUN_NAME}hasnoCandidates" in _one_line(result.output)
+    assert lost in result.output
+    assert not paths.scores_file("development").exists()
+
+
+def test_a_failed_rendering_leaves_the_old_files_unchanged(
+    pipeline: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for command in ("retrieve", "evaluate"):
+        assert runner.invoke(app, [command]).exit_code == 0
+    scores = paths.scores_file("development")
+    report = paths.report_file("development")
+    scores.write_text("old scores")
+    report.write_text("old report")
+
+    def fail(*args: object, **options: object) -> bytes:
+        raise RuntimeError("The chart is broken.")
+
+    # The charts are the last output that `evaluate` creates.
+    monkeypatch.setattr(charts, "quality_chart_png", fail)
+    result = runner.invoke(app, ["evaluate"])
+
+    assert isinstance(result.exception, RuntimeError)
+    assert scores.read_text() == "old scores"
+    assert report.read_text() == "old report"
 
 
 def test_evaluate_with_bm25_verification_shows_the_difference_of_each_query(

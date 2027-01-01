@@ -8,7 +8,7 @@ from statistics import fmean
 from typing import TYPE_CHECKING, Any
 
 from secondpass.first_stage.retrieve import FIRST_STAGE_RUN_NAMES
-from secondpass.shared.files import replace_file
+from secondpass.shared.files import InvalidDataError, replace_file
 from secondpass.shared.runs import Run, rank
 
 if TYPE_CHECKING:
@@ -22,7 +22,7 @@ RECALL = "Recall@100"
 ORACLE = f"Oracle {NDCG}"
 
 
-class MissingQueryError(ValueError):
+class MissingQueryError(InvalidDataError):
     """A Query of the subset has no Candidates in a Run, or no score."""
 
 
