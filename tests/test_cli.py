@@ -15,7 +15,7 @@ from secondpass.first_stage.retrieve import (
     PUBLISHED_RUN_NAME,
     Measurements,
 )
-from secondpass.report import render
+from secondpass.report import charts
 from secondpass.shared import paths, trec_dl
 from secondpass.shared.document_texts import read_document_texts
 from secondpass.shared.runs import Run, ScoredCandidate, read_run
@@ -204,10 +204,11 @@ def test_a_failed_rendering_leaves_the_old_files_unchanged(
     scores.write_text("old scores")
     report.write_text("old report")
 
-    def fail(*args: object, **options: object) -> str:
-        raise RuntimeError("The template is broken.")
+    def fail(*args: object, **options: object) -> bytes:
+        raise RuntimeError("The chart is broken.")
 
-    monkeypatch.setattr(render, "render_report", fail)
+    # The charts are the last output that `evaluate` creates.
+    monkeypatch.setattr(charts, "quality_chart_png", fail)
     result = runner.invoke(app, ["evaluate"])
 
     assert isinstance(result.exception, RuntimeError)
@@ -680,3 +681,24 @@ def test_reports_show_quality_and_examples_without_any_text(
     assert "+0.369" in interactive
     assert runner.invoke(app, ["evaluate", "--subset", subset]).exit_code == 0
     assert paths.report_file(subset).read_text() == html
+
+
+@pytest.mark.parametrize(
+    ("replacement", "message"),
+    [(" different ", "Candidatesdiffer"), (" ", "expected6fields")],
+    ids=["other-candidates", "malformed-line"],
+)
+def test_evaluate_stops_with_a_message_at_a_changed_variant_run(
+    pipeline: Path, reranker: SameScoreVariant, replacement: str, message: str
+) -> None:
+    for command in ("retrieve", "rerank"):
+        assert runner.invoke(app, [command]).exit_code == 0
+    run = _run_file(VARIANT, ".run")
+    run.write_text(run.read_text().replace(" other ", replacement, 1))
+
+    result = runner.invoke(app, ["evaluate"])
+
+    assert result.exit_code == 1
+    assert message in _one_line(result.output)
+    assert run.stem in _one_line(result.output)
+    assert not paths.scores_file("development").exists()
