@@ -535,20 +535,23 @@ def test_evaluate_reports_the_runs_of_every_variant(
     ]
 
 
-def test_rerank_stops_at_a_damaged_call_log_with_its_file_and_line(
-    pipeline: Path, reranker: SameScoreVariant
+@pytest.mark.parametrize("command", ["rerank", "evaluate"])
+def test_bad_call_log_stops_command_with_file_and_line(
+    pipeline: Path, reranker: SameScoreVariant, command: str
 ) -> None:
     assert runner.invoke(app, ["retrieve"]).exit_code == 0
     assert runner.invoke(app, ["rerank"]).exit_code == 0
-    _run_file(VARIANT, ".run").unlink()
+    if command == "rerank":
+        _run_file(VARIANT, ".run").unlink()
     log = _run_file(VARIANT, ".calls.jsonl")
     log.write_text("{")
 
-    result = runner.invoke(app, ["rerank"])
+    result = runner.invoke(app, [command])
 
     assert result.exit_code == 1
     assert log.name in _one_line(result.output)
     assert "line1" in _one_line(result.output)
+    assert not paths.scores_file("development").exists()
 
 
 def test_rerank_runs_resume_and_evaluate_the_current_set(
