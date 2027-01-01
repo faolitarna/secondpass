@@ -15,6 +15,7 @@ from secondpass.first_stage.retrieve import (
     PUBLISHED_RUN_NAME,
     Measurements,
 )
+from secondpass.report import render
 from secondpass.shared import paths, trec_dl
 from secondpass.shared.document_texts import read_document_texts
 from secondpass.shared.runs import Run, ScoredCandidate, read_run
@@ -169,6 +170,49 @@ def test_retrieve_stops_with_a_message_at_damaged_measurements(pipeline: Path) -
 
     assert result.exit_code == 1
     assert measurements_file.name in _one_line(result.output)
+
+
+@pytest.mark.parametrize("command", ["retrieve", "evaluate"])
+def test_a_run_that_lost_a_query_stops_the_command_with_a_message(
+    pipeline: Path, command: str
+) -> None:
+    runner.invoke(app, ["retrieve"])
+    path = paths.run_file("development", PUBLISHED_RUN_NAME)
+    lost, *_ = _development_query_ids()
+    kept = [
+        line
+        for line in path.read_text().splitlines(keepends=True)
+        if line.split()[0] != lost
+    ]
+    path.write_text("".join(kept))
+
+    result = runner.invoke(app, [command])
+
+    assert result.exit_code == 1
+    assert f"{PUBLISHED_RUN_NAME}hasnoCandidates" in _one_line(result.output)
+    assert lost in result.output
+    assert not paths.scores_file("development").exists()
+
+
+def test_a_failed_rendering_leaves_the_old_files_unchanged(
+    pipeline: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for command in ("retrieve", "evaluate"):
+        assert runner.invoke(app, [command]).exit_code == 0
+    scores = paths.scores_file("development")
+    report = paths.report_file("development")
+    scores.write_text("old scores")
+    report.write_text("old report")
+
+    def fail(*args: object, **options: object) -> str:
+        raise RuntimeError("The template is broken.")
+
+    monkeypatch.setattr(render, "render_report", fail)
+    result = runner.invoke(app, ["evaluate"])
+
+    assert isinstance(result.exception, RuntimeError)
+    assert scores.read_text() == "old scores"
+    assert report.read_text() == "old report"
 
 
 def test_evaluate_with_bm25_verification_shows_the_difference_of_each_query(
@@ -490,23 +534,20 @@ def test_evaluate_reports_the_runs_of_every_variant(
     ]
 
 
-@pytest.mark.parametrize("command", ["rerank", "evaluate"])
-def test_bad_call_log_stops_command_with_file_and_line(
-    pipeline: Path, reranker: SameScoreVariant, command: str
+def test_rerank_stops_at_a_damaged_call_log_with_its_file_and_line(
+    pipeline: Path, reranker: SameScoreVariant
 ) -> None:
     assert runner.invoke(app, ["retrieve"]).exit_code == 0
     assert runner.invoke(app, ["rerank"]).exit_code == 0
-    if command == "rerank":
-        _run_file(VARIANT, ".run").unlink()
+    _run_file(VARIANT, ".run").unlink()
     log = _run_file(VARIANT, ".calls.jsonl")
     log.write_text("{")
 
-    result = runner.invoke(app, [command])
+    result = runner.invoke(app, ["rerank"])
 
     assert result.exit_code == 1
     assert log.name in _one_line(result.output)
     assert "line1" in _one_line(result.output)
-    assert not paths.scores_file("development").exists()
 
 
 def test_rerank_runs_resume_and_evaluate_the_current_set(
@@ -639,24 +680,3 @@ def test_reports_show_quality_and_examples_without_any_text(
     assert "+0.369" in interactive
     assert runner.invoke(app, ["evaluate", "--subset", subset]).exit_code == 0
     assert paths.report_file(subset).read_text() == html
-
-
-@pytest.mark.parametrize(
-    ("replacement", "message"),
-    [(" different ", "Candidatesdiffer"), (" ", "expected6fields")],
-    ids=["other-candidates", "malformed-line"],
-)
-def test_evaluate_stops_with_a_message_at_a_changed_variant_run(
-    pipeline: Path, reranker: SameScoreVariant, replacement: str, message: str
-) -> None:
-    for command in ("retrieve", "rerank"):
-        assert runner.invoke(app, [command]).exit_code == 0
-    run = _run_file(VARIANT, ".run")
-    run.write_text(run.read_text().replace(" other ", replacement, 1))
-
-    result = runner.invoke(app, ["evaluate"])
-
-    assert result.exit_code == 1
-    assert message in _one_line(result.output)
-    assert run.stem in _one_line(result.output)
-    assert not paths.scores_file("development").exists()

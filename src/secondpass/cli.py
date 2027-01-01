@@ -12,7 +12,6 @@ from secondpass.checked_runs import (
     CANDIDATE_COUNT,
     check_first_stage,
     first_stages,
-    read_checked_runs,
 )
 from secondpass.first_stage.retrieve import (
     FIRST_STAGE_RUN_NAMES,
@@ -128,8 +127,8 @@ def retrieve(
             f"[yellow]Kept the existing {name} run. To redo it, delete "
             f"{paths.run_file(subset, name)}.[/yellow]"
         )
-    evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
     try:
+        evaluation = evaluate_runs(runs, trec_dl.qrels(), subset, list(queries))
         measurements = {
             name: read_measurements(subset, name) for name in evaluation.run_names
         }
@@ -225,58 +224,38 @@ def evaluate(
 ) -> None:
     """Score each run against the qrels and write the HTML reports."""
     from secondpass.report.charts import quality_chart_png
-    from secondpass.report.data import read_report_data
-    from secondpass.report.evaluate import RunDetails
-    from secondpass.report.evaluate import evaluate as evaluate_runs
     from secondpass.report.render import render_report
-    from secondpass.shared import trec_dl
+    from secondpass.subset_evaluation import evaluate_subset
 
     queries = subset_queries(subset)
     try:
-        checked = read_checked_runs(subset, queries, first_stages())
+        data = evaluate_subset(subset, queries)
     except (StaleFileError, InvalidDataError) as err:
         _stop(str(err))
-    if not checked.runs:
-        _stop(
-            f"No run files in {paths.runs_dir(subset)}. "
-            f"Run {command_hint('retrieve', subset)} first."
-        )
-    if bm25_verification and not all(
-        name in checked.runs for name in FIRST_STAGE_RUN_NAMES
-    ):
-        _stop(
-            "The BM25 verification needs both First stage Runs. "
-            f"Run {command_hint('retrieve', subset)} first."
-        )
-    evaluation = evaluate_runs(
-        checked.runs,
-        trec_dl.qrels(),
-        subset,
-        list(queries),
-        run_details={
-            name: RunDetails(run.variant, run.run_number)
-            for name, run in checked.variant_runs.items()
-        },
-    )
-
-    try:
-        data = read_report_data(evaluation, checked.variant_runs, rankings=checked.runs)
-    except InvalidDataError as err:
-        _stop(str(err))
-
-    out = paths.scores_file(subset)
-    evaluation.save(out)
     if bm25_verification:
-        console.print(difference_table(evaluation, queries))
+        if not all(name in data.runs for name in FIRST_STAGE_RUN_NAMES):
+            _stop(
+                "The BM25 verification needs both First stage Runs. "
+                f"Run {command_hint('retrieve', subset)} first."
+            )
+        console.print(difference_table(data.evaluation, queries))
+
+    # Create all output before the first write, so that a failure leaves no new
+    # scores next to an old report.
+    report_html = render_report(data)
+    interactive_html = render_report(data, interactive=True)
+    charts = {dark: quality_chart_png(data, dark=dark) for dark in (False, True)}
+
+    scores = paths.scores_file(subset)
+    data.evaluation.save(scores)
     report = paths.report_file(subset)
-    report.write_text(render_report(data))
+    report.write_text(report_html)
     interactive = paths.interactive_report_file(subset)
     interactive.parent.mkdir(parents=True, exist_ok=True)
-    interactive.write_text(render_report(data, interactive=True))
-    for dark in (False, True):
-        chart = quality_chart_png(data, dark=dark)
+    interactive.write_text(interactive_html)
+    for dark, chart in charts.items():
         if chart is not None:
             paths.quality_chart_file(subset, dark=dark).write_bytes(chart)
-    console.print(f"Wrote {out}.")
+    console.print(f"Wrote {scores}.")
     console.print(f"Report: {report.as_uri()}")
     console.print(f"Interactive: {interactive.as_uri()}")
